@@ -23,8 +23,8 @@ const CLASSES: Record<AppTheme, Record<WordmarkPlace, WordmarkClasses>> = {
   classic: {
     sidebar: { root: "text-2xl text-th-acc font-rancho", accent: null },
     drawer: { root: "text-2xl text-th-acc font-rancho", accent: null },
-    // The auth panel sets the colour (`text-th-auth-ink`), as today.
-    auth: { root: "text-2xl font-rancho", accent: null },
+    // R2: the auth header logo (board 06) is the shell's logo, so Classic's word is the sidebar's.
+    auth: { root: "text-2xl text-th-acc font-rancho", accent: null },
     loader: { root: "font-rancho text-[30px] md:text-[36px] leading-none tracking-[.01em] text-th-acc-t", accent: null },
   },
   calm: {

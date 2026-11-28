@@ -13,7 +13,7 @@ describe("ThemeWordmark (plan 53b §3)", () => {
   it("Classic is today's Rancho 'Get it Done!' in each place", () => {
     expect(html("classic")).toContain("Get it Done!");
     expect(wordmarkClasses("classic", "sidebar").root).toBe("text-2xl text-th-acc font-rancho");
-    expect(wordmarkClasses("classic", "auth").root).toBe("text-2xl font-rancho");
+    expect(wordmarkClasses("classic", "auth").root).toBe("text-2xl text-th-acc font-rancho");
     expect(wordmarkClasses("classic", "loader").root).toContain("text-th-acc-t");
   });
 
