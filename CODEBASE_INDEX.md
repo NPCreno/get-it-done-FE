@@ -6,9 +6,9 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/layout.tsx` — root layout (async server component): reads the `gid_appearance` cookie and renders `<html data-theme data-mode data-pref>` plus the `next/font` variables and the inline no-flash script; wraps children in `FormProvider` → `AppearanceSync` → `QueryProvider` (RD-1)
 - `src/app/fonts.ts` — `next/font/google`: Lato (300–900) and Rancho preloaded; Poppins, Instrument Serif and Manrope as variables, not preloaded (RD-1)
 - `src/app/page.tsx` — landing page
-- `src/app/(auth)/login/page.tsx` — login page, hosts `LoginForm`
-- `src/app/(auth)/signup/page.tsx` — signup page, hosts `SignupForm`
-- `src/app/(auth)/forgot-password/page.tsx` — forgot-password page, a static placeholder (self-service reset is not available yet)
+- `src/app/(auth)/login/page.tsx` — login page (R2, board 06): `AuthLayout` + `LoginForm`, `warmUp()`, `resumeConsentIfSignedIn()`
+- `src/app/(auth)/signup/page.tsx` — signup page (R2): `AuthLayout` + `SignupForm`, then today's "Congratulations!" state and the redirect
+- `src/app/(auth)/forgot-password/page.tsx` — R2: board 06's page (`ForgotPasswordView`), but it redirects to `/login` while `PASSWORD_RESET_ENABLED` is off (until FEAT-02)
 - `src/app/(routes)/dashboard/page.tsx` — dashboard: `<MainLayout><DashboardView/></MainLayout>` only
 - `src/app/(routes)/projects/page.tsx` — projects: `<MainLayout><ProjectsView/></MainLayout>` only
 - `src/app/(routes)/notifications/page.tsx` — notifications list
@@ -30,6 +30,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `apiTransport.ts` — `installApiTransport(transport) → release`, `getActiveApiTransport()`: optional seam that replaces the network (one owner, ownership-checked idempotent release); used only by the demo
 - `openRoutes.ts` — `openRoutes = ["/demo"]`, pure `isOpenRoute(pathname)` used by the middleware
 - `resumeConsent.ts` — FEAT-07d `resumeConsentIfSignedIn()`: the login page continues a signed-in user to the consent page after a cross-site arrival (SameSite=Strict cookies were not sent)
+- `passwordReset.ts` — R2 flags: `PASSWORD_RESET_ENABLED` (FEAT-01 phase 1, off until FEAT-02) and `LEGAL_LINKS` (null until real Terms/Privacy pages)
 - `safeNext.ts` — FEAT-07d `safeNext` (only the consent page may be a post-login target), `loginPathFor` (middleware), `withNext`, `currentNext`
 - `oauthConsent.ts` — FEAT-07d `readAuthorizeParams`, `isSafeRedirectTarget`, `isLoopbackHost`, `isFatalConsentFailure`, `consentPathOf`
 - `__tests__/safeNext.test.ts`, `oauthConsent.test.ts`, `oauthGrants.test.ts`, `resumeConsent.test.ts` — FEAT-07d; the `oauth-*.json` fixtures are FE-only, captured from a local BE (the BE exports none)
@@ -67,8 +68,13 @@ All return `ApiResult<T>`; callers check `result.ok`.
 ## Components (`src/app/components/`)
 - `ServerWakeBanner.tsx` — UX-03 "Waking up the server" banner in `MainLayout` (states A–D); `WakeIcon.tsx` — the sleeping-moon circle; `auth/WakeHint.tsx` — the login/signup hint after 5 s pending
 Auth (`auth/`)
-- `LoginForm.tsx` — login form, posts to `/api/auth/login`
-- `SignupForm.tsx` — signup form, creates user then logs in through `/api/auth/login`
+- `AuthLayout.tsx` (R2, board 06) — the auth frame: header (logo tile + `ThemeWordmark place="auth"`, the "New here? / Have an account?" line from 768), the 440 form column (`main`), the ≥ 1200 side panel ("Example daily summary"), no footer; exports `AuthTitle`, `AuthAltLine`, `AUTH_TEXT_LINK`, `AUTH_INLINE_LINK`, `AUTH_SMALL`
+- `authCopy.ts` — board 06's copy word for word and the pure rules: `loginAlertFor` (401 → wrong-credentials sentence, BUG-08 lockout text, else today's), `wrongCredentialsParts`, `passwordHint` (live "N characters. Long enough."), `SIGNUP_FIELDS`, `showTermsLine`; tests in `auth/__tests__/authCopy.test.ts`
+- `authHooks.ts` — `useNextAwareHref` (log in / sign up links keep a validated `next`), `useFocusFirstInvalid`, `useFocusOnFailure`
+- `PasswordField.tsx` — the kit input with the show/hide password icon button and an optional label-row link
+- `LoginForm.tsx` — login form ("Email" label, still takes a username), posts to `/api/auth/login`; the alert gets focus on failure
+- `SignupForm.tsx` — signup form (name, today's username, email, password; no confirm field), creates the user then logs in through `/api/auth/login`
+- `ForgotPasswordView.tsx` — board 06's reset page (sent state: success alert, "Send the link again"); unreachable until FEAT-02
 
 Modals (`modals/`)
 - `taskModal.tsx` — create and edit tasks and subtasks
@@ -82,6 +88,7 @@ Layout and navigation
 - `shell/AppShell.tsx` — R1 board 07 shell, presentational (also `/demo`): 248 px sidebar ≥ 1200, 76 px rail 768–1199, top bar with bell and account menu, sheet below 768, content max 1040; `shell/shellNav.ts` — nav entries (Today, Projects, Notifications, Settings), `bellLabel`, `countLabelFor`, `shellLayoutAt`, `SHELL_CLASSES` (scroll box `relative`, BUG-06); `shell/LogoTile.tsx`; `shell/ShellPomodoro.tsx` — the Pomodoro mini and dialog in the top bar; tests in `shell/__tests__/shell.test.ts`, `__tests__/bug05.test.ts`, `__tests__/bug06.test.ts`
 - `ui/` — R1 board 02 kit: `button.tsx`, `field.tsx` (`TextField`, `Input`, `FieldHint`, `controlClasses`), `select.tsx`, `display.tsx` (`InlineAlert`, `Card`, `Badge`, `Avatar`, `ProgressBar`, `DailySegments`, `EmptyState`), `controls.tsx` (`Tabs`, `NavItem`, `isActivePath`, `Switch`, `RadioCards`), `overlay.tsx` (`Dialog`, `ConfirmDialog`, `Sheet`), `toast.tsx` (`ToastView`, `TOAST_REGION_CLASSES`), `DoneCheck.tsx` + `doneMoment.ts` (the done moment); tests in `ui/__tests__/`
 - `src/app/dev/kit/` — `/dev/kit` gallery (`page.dev.tsx`, development only; `KitGallery.tsx`)
+- `src/app/dev/auth/` — `/dev/auth?page=login|signup|forgot` (`page.dev.tsx`, development only; `AuthPreview.tsx`): the auth pages in board 06's drawn states, `&reset=1` shows the reset links, `&state=empty`
 - `src/lib/logOut.ts` — `logOutAndLeave()` (account menu and Settings)
 - `tasks/TaskDeleteConfirm.tsx`, `tasks/deleteConfirmState.ts` — BUG-05 "Delete this task?" (pure request/confirm/cancel and copy); tests in `components/__tests__/bug05.test.ts`
 - `DashboardSearch.tsx` — expandable search box with its own state, so typing does not re-render the dashboard page (it filters nothing yet)
