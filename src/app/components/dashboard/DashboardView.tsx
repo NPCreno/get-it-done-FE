@@ -47,15 +47,8 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
       {
         title: type === "error" ? "Something Went Wrong" : "Task update",
         description: message,
-        className: type === "success"
-          ? "text-th-ok-t"
-          : type === "error"
-            ? "text-th-danger-t"
-            : type === "warning"
-              ? "text-th-warn-t"
-              : "text-th-acc-t",
-      },
-      { displayMs: 3000 }
+        tone: type === "error" ? "error" : type === "warning" ? "warning" : "success",
+      }
     );
   };
 

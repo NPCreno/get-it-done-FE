@@ -350,6 +350,7 @@ const config: Config = {
   			'on-error': 'var(--on-error)',
   			'focus-ring': 'var(--focus-ring)',
   			scrim: 'var(--scrim)',
+  			knob: 'var(--knob)',
   			primary: {
   				...PRIMARY_PALETTE,
   				// shadcn's primary = the primary button = accent-fill (board 02)
