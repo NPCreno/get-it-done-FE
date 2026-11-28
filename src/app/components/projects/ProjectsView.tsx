@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import ToastHost from "@/app/components/ToastHost";
+import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import LoadingPage from "@/app/components/loader";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
 import ViewProjectModal from "@/app/components/modals/viewProject";
@@ -69,7 +70,8 @@ export default function ProjectsView() {
   }, [isViewProjectModalOpen, editor.isOpen]);
 
   return (
-    <>
+    // R1: the task rows below show the done moment's toast ("Done. That's N today." with Undo) here.
+    <TaskToastContext.Provider value={toast}>
       <ToastHost controller={toast} />
       <div className="main flex justify-center h-full w-full">
         {/* Main Page */}
@@ -158,6 +160,6 @@ export default function ProjectsView() {
       <TaskEditorDialog editor={editor} projects={projectOptions} preselectedProject={selectedProject} />
 
       <TaskDeleteConfirm flow={taskDelete} />
-    </>
+    </TaskToastContext.Provider>
   );
 }

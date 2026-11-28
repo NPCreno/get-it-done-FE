@@ -11,7 +11,7 @@ export default function ToastHost({ controller }: { controller: ToastController 
   const { toast, exiting, id } = useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getSnapshot);
   if (!toast) return null;
   return (
-    <div className={TOAST_REGION_CLASSES}>
+    <div className={TOAST_REGION_CLASSES} data-toast-region="">
       <ToastView key={id} toast={toast} exiting={exiting} onAction={controller.act} onPause={controller.pause} onResume={controller.resume} />
     </div>
   );

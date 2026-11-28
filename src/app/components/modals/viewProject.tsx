@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { IProject } from '@/app/interface/IProject';
 import { ITask } from '@/app/interface/ITask';
-import { useSetTaskStatus } from '@/lib/query/mutations';
-import { failureOf } from '@/lib/query/unwrap';
-import { isUserFacing } from '@/lib/apiClient';
 import LoadError from '../LoadError';
 import type { LoadState } from '@/lib/query/loadState';
-import { CheckCircleIcon, TrashIcon } from '../icons/AppIcons';
+import { TrashIcon } from '../icons/AppIcons';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/app/components/shadcn/dialog';
 import AssigneeChip from '@/app/components/tasks/AssigneeChip';
 import { canDeleteTask } from '@/app/components/tasks/assignee';
+import { useTaskDone } from '@/app/components/tasks/useTaskDone';
+import { DoneCheck } from '@/app/components/ui/DoneCheck';
+import { doneTitleClasses } from '@/app/components/ui/doneMoment';
 interface ViewProjectModalProps {
   onClose: () => void;
   project: IProject;
@@ -120,7 +120,8 @@ interface TaskCardProps {
 }
 
 const TaskCard = ({ task, handleUpdateTask, onStatusError, handleDeleteTask }: TaskCardProps) => {
-  const setStatus = useSetTaskStatus(task.task_id);
+  // R1 the done moment: Complete → "Done. That's N today." with Undo (the page's toast).
+  const taskDone = useTaskDone(task, { onError: onStatusError });
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   // Priority chip colours: theme tokens (Classic = today's chips in each mode)
@@ -137,21 +138,12 @@ const TaskCard = ({ task, handleUpdateTask, onStatusError, handleDeleteTask }: T
       : "text-th-vprio-high-t";
 
   const handleCheckToggle = () => {
-    if (setStatus.isPending) return;
-    const audio = new Audio('/soundfx/3.mp3'); 
-    audio.play();
-    const nextStatus: ITask["status"] = task.status === "Complete" ? "Pending" : "Complete";
+    if (taskDone.pending) return;
+    const audio = new Audio('/soundfx/3.mp3');
+    audio.play().catch(() => {});
     // The status endpoint (not a full task update), so the backend's task.completed
     // notification fires from the project view too.
-    setStatus.mutate(
-      { taskId: task.task_id, to: nextStatus, from: task.status },
-      {
-        onError: (error) => {
-          const failure = failureOf(error);
-          if (isUserFacing(failure)) onStatusError(failure.message);
-        },
-      }
-    );
+    taskDone.toggle();
   };
 
   return (
@@ -185,8 +177,8 @@ const TaskCard = ({ task, handleUpdateTask, onStatusError, handleDeleteTask }: T
               <h1
                 className={`text-sm font-bold font-ui flex-1 ${
                   task.status === "Complete"
-                    ? "line-through text-th-done-ink"
-                    : "text-th-ink"
+                    ? doneTitleClasses(true)
+                    : `text-th-ink ${doneTitleClasses(false)}`
                 }`}
               >
                 <button
@@ -219,7 +211,7 @@ const TaskCard = ({ task, handleUpdateTask, onStatusError, handleDeleteTask }: T
           </div>
         </div>
 
-        <div className="h-full flex items-center w-[60px] gap-[10px] justify-end">
+        <div className="h-full flex items-center gap-[10px] justify-end">
           {/* FEAT-09: the server decides who may delete (the owner, or the task's creator).
               BUG-05: always mounted (shown on hover or focus), so focus can return to it when the
               confirm closes. */}
@@ -236,25 +228,10 @@ const TaskCard = ({ task, handleUpdateTask, onStatusError, handleDeleteTask }: T
               <TrashIcon size={20} className="text-th-danger-t" />
             </button>
           )}
-          <div className="group min-w-5 h-5 relative">
-            <input
-              id="checkTask"
-              type="checkbox"
-              checked={task.status === "Complete"}
-              readOnly
-              onClick={(e) => {
-                e.stopPropagation();
-                handleCheckToggle();
-              }}
-              className="peer appearance-none min-w-5 h-full cursor-pointer"
-            />
-            <div
-              className="absolute inset-0 rounded-[10px] border-[2px] border-solid border-th-line-acc peer-checked:border-0 group-hover:border-0 pointer-events-none"
-            />
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 peer-checked:opacity-100 pointer-events-none">
-              <CheckCircleIcon size={20} className="text-th-acc" />
-            </div>
-          </div>
+          {/* R1 the done moment (board 02): a 44 px check. */}
+          <span role="presentation" onClick={(e) => e.stopPropagation()}>
+            <DoneCheck done={task.status === "Complete"} title={task.title} disabled={taskDone.pending} onToggle={handleCheckToggle} />
+          </span>
         </div>
       </div>
     </div>

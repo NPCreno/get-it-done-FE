@@ -40,7 +40,7 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, overlayClassName, container, overlayProps, children, onCloseAutoFocus, ...props }, ref) => {
+>(({ className, overlayClassName, container, overlayProps, children, onCloseAutoFocus, onInteractOutside, ...props }, ref) => {
   // These dialogs are controlled and have no <DialogTrigger>. Radix returns focus to the trigger on close,
   // which is null here, so remember the element that was focused when the dialog opened and restore it.
   const [opener] = React.useState<HTMLElement | null>(() =>
@@ -57,6 +57,12 @@ const DialogContent = React.forwardRef<
             if (event.defaultPrevented) return
             event.preventDefault()
             if (opener && opener !== document.body && opener.isConnected) opener.focus()
+          }}
+          onInteractOutside={(event) => {
+            onInteractOutside?.(event)
+            // R1: the page toast (its Undo / Retry) sits outside every dialog; using it must not close one.
+            const target = event.target as Element | null
+            if (target?.closest?.("[data-toast-region]")) event.preventDefault()
           }}
           {...props}
         >
