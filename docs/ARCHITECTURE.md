@@ -72,5 +72,11 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - No flash: `AppearanceSync` writes a non-secret `gid_appearance=<theme>.<mode>` cookie; the root layout reads it with `cookies()` and renders the `<html>` attributes on the server, and a tiny inline script resolves System from `prefers-color-scheme` before first paint. Reading the cookie makes every page dynamic. Logout clears the cookie; login sets it from the BE's `data.appearance` (RD-3), so a fresh browser's first page after login is already in the user's mode (and theme, once it is enabled). Each theme brings its own loader mark (`ThemeLoaderMark`) and wordmark (`ThemeWordmark`); icons are inline SVG in `currentColor`, coloured by tokens.
 - Fonts are self-hosted through `next/font` (`src/app/fonts.ts`).
 
+## Design system, kit and shell (R1, plan 55-R1)
+- Board 01's role tokens are the vocabulary in every theme block of `src/styles/theme-tokens.css`; the RD-1/RD-2 base tokens alias onto them and shadcn's variables map onto them. Tailwind exposes them under board 01's keys (`bg-surface`, `text-primary`, `bg-accent-fill`, …). Contrast for every board-01 pairing is a unit test.
+- `components/ui/` is the kit (board 02). Screens move to it batch by batch (plan 54, R2–R6); in R1 only the shell, the toast and the task rows' done check use it.
+- `components/shell/AppShell` is the one app frame (board 07), presentational so `/demo` can use it with no data hooks; `MainLayout` supplies the signed-in data. Breakpoints: 768 (`md:`) and 1200 (`desk:`).
+- Development-only pages use the `page.dev.tsx` extension, which `next.config.mjs` enables only for `next dev`.
+
 ## Deployment
 Vercel builds with the pinned pnpm version from `package.json`. `JWT_SECRET` must be set for Preview and Production, or the middleware refuses to start. The Dockerfile builds the same app on Node 22 for local or container use.

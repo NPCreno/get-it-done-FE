@@ -25,8 +25,14 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Heatmap: `dashboard/page.tsx` → `getCalendarHeatmap()` → BE `/tasks/calendar-heatmap/:user_id`, rendered by `MonthlyHeatmap.tsx`
 - Streak: `dashboard/page.tsx` → `getStreakCount()` → BE `/tasks/streak/:user_id`, rendered by `streakCounter.tsx`
 
+## App shell, kit and the done moment (R1, plan 55-R1)
+- Shell: `MainLayout` → `components/shell/AppShell` (board 07). Nav Today (`/dashboard`), Projects, Notifications (unread count), Settings (`/profileSettings`); top bar with the Pomodoro mini, the bell and the account menu (Settings, Log out); sheet menu below 768 px.
+- Kit: `components/ui/*` (board 02), gallery `/dev/kit` in development only.
+- Done moment: a task row's check (`DoneCheck`) → `useTaskDone` → `PATCH` task status Complete → toast "Done. That's N today." (N from `GET` completion trend) with Undo (status back to Pending).
+- Toasts: kit toast, bottom-right / bottom-centre, 5 s, pause on hover, Undo / Retry.
+
 ## Demo (signed out)
-- `/demo`: `demo/page.tsx` → `DemoRuntimeBoundary` (in-browser fake API installed through `installApiTransport`, no backend requests) → `DemoLayout` → `DemoBody` → the shared `components/dashboard/DashboardView`. Reset demo swaps in a fresh store. Linked from `/login` and `/signup` ("Try the demo"). The Pomodoro timer uses `localStorage` and is shared with the real dashboard in the same browser (accepted, DEMO-01).
+- `/demo`: `demo/page.tsx` → `DemoRuntimeBoundary` (in-browser fake API installed through `installApiTransport`, no backend requests) → `DemoLayout` (the R1 `AppShell`: Today only, Log in / Sign up free, the demo notice) → `DemoBody` → the shared `components/dashboard/DashboardView`. Reset demo swaps in a fresh store. Linked from `/login` and `/signup` ("Try the demo"). The Pomodoro timer uses `localStorage` and is shared with the real dashboard in the same browser (accepted, DEMO-01).
 
 ## Projects
 - List: `dashboard/page.tsx` and `projects/page.tsx` (`components/projects/ProjectGrid.tsx`) → `projectCard.tsx` → `getProjectsForUser()` → BE `/projects/getAll/:user_id`
@@ -56,14 +62,14 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 ## Notifications
 - List: `notifications/page.tsx` → `notificationCard.tsx`
 - Data: `GET /notifications` (paged, `unread_count`), `PATCH /notifications/:id/read`, `PATCH /notifications/read-all`, `DELETE /notifications/clear/:user_id` through `notificationsRequests.ts` and `src/lib/query/notifications.ts`. Page actions: mark one read (card or button), Mark all as read, Clear all (confirmation dialog), Load more.
-- Live: `useNotificationStream` (in `MainLayout`) holds one SSE connection and refetches the list on a `notification` event and on every (re)connect. The sidebar and mobile sidebar show an unread badge.
+- Live: `useNotificationStream` (in `MainLayout`) holds one SSE connection and refetches the list on a `notification` event and on every (re)connect. The shell's Notifications nav item shows the unread count (a dot in the rail) and the top-bar bell carries it in its name.
 
 ## Project chat (FEAT-05)
 - Sharing: the owner's project view (`modals/viewProject.tsx`) has Members → `chat/MembersDialog.tsx` → `getChatMembers()`, `addChatMember()`, `removeChatMember()` → BE `GET|POST /chat/projects/:project_id/members`, `DELETE /chat/projects/:project_id/members/:user_id`. Add by exact username; at most 20 members.
 - Shared with me: `projects/page.tsx` → `chat/SharedProjectsSection.tsx` → `getSharedProjects()` → BE `GET /chat/shared-projects`. Members see the title, color and owner, and the chat, never the tasks. Leave = remove yourself.
 - Chat: `chat/ChatPanel.tsx` (from the owner's project view or a shared card) → `getChatMessagesPage()` (newest first, opaque cursor), `sendChatMessage()`, `deleteChatMessage()` → BE `/chat/projects/:project_id/messages[/:id]`. You delete your own messages; the owner deletes any.
 - Live: `useChatRoom` joins the project's room on the one per-tab socket (`chatSocket.ts`, `wss://<api>/chat/ws`, auth frame first). `message.created` / `message.deleted` patch the cache; a reconnect refetches; `removed` shows "no longer have access". Chat is not in `/demo`.
-- Unread badges (FEAT-08): `useChatUnread()` → `getChatUnread()` → BE `GET /chat/unread` (per project, capped at 100, plus a total). Shown on the sidebar's Projects link (`badge`, `badgeLabel`), each project card, each "Shared with me" card and the Chat button (`chat/UnreadBadge.tsx`: 1-99, "99+", none at 0). An open `ChatPanel` reads 0 and `useMarkChatReadWhileOpen` → `markChatRead()` → BE `PUT /chat/projects/:project_id/read` (optimistic, debounced 500 ms, only while the tab is visible). Live: a `chat` event on the notifications SSE stream invalidates the counts.
+- Unread badges (FEAT-08): `useChatUnread()` → `getChatUnread()` → BE `GET /chat/unread` (per project, capped at 100, plus a total). Shown on the shell's Projects nav item (a count; a dot in the rail), each project card, each "Shared with me" card and the Chat button (`chat/UnreadBadge.tsx`: 1-99, "99+", none at 0). An open `ChatPanel` reads 0 and `useMarkChatReadWhileOpen` → `markChatRead()` → BE `PUT /chat/projects/:project_id/read` (optimistic, debounced 500 ms, only while the tab is visible). Live: a `chat` event on the notifications SSE stream invalidates the counts.
 
 ## Appearance (RD-1, plan 51b)
 - Profile settings → `components/appearance/AppearanceCard.tsx`: Theme (Classic; Calm and Field notes disabled, "Coming soon", until plan 54) and Mode (Light, Dark, System). A pick shows at once across the app (context user and profile cache) and saves `PATCH /user/update/:id` with only what changed (`{ theme }` for the mode, `{ appTheme }` for the theme) through `useSetAppearance`; a failed save rolls back with "Couldn't save your appearance. It's back to …; try again." The Profile form never sends `theme` or `appTheme`.

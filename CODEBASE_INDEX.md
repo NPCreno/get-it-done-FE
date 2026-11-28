@@ -78,11 +78,12 @@ Modals (`modals/`)
 - `confirmation.tsx` — confirmation dialog
 
 Layout and navigation
-- `MainLayout.tsx` — page shell with sidebar
-- `mainLayoutClasses.ts` — `MainLayout`'s root and scroll-container classes, both `relative` so `sr-only` (absolute) children can't stretch the window (BUG-06); tests in `components/__tests__/bug06.test.ts`
-- `Sidebar.tsx`, `MobileSidebar.tsx`, `sidebarLink.tsx` (a Next `<Link>`, `sidebarLinkLabel`), `HamburgerButton.tsx` — navigation
+- `MainLayout.tsx` — every signed-in page's layout: feeds the R1 shell (profile, notification stream, unread counts, wake banner, Pomodoro mini)
+- `shell/AppShell.tsx` — R1 board 07 shell, presentational (also `/demo`): 248 px sidebar ≥ 1200, 76 px rail 768–1199, top bar with bell and account menu, sheet below 768, content max 1040; `shell/shellNav.ts` — nav entries (Today, Projects, Notifications, Settings), `bellLabel`, `countLabelFor`, `shellLayoutAt`, `SHELL_CLASSES` (scroll box `relative`, BUG-06); `shell/LogoTile.tsx`; `shell/ShellPomodoro.tsx` — the Pomodoro mini and dialog in the top bar; tests in `shell/__tests__/shell.test.ts`, `__tests__/bug05.test.ts`, `__tests__/bug06.test.ts`
+- `ui/` — R1 board 02 kit: `button.tsx`, `field.tsx` (`TextField`, `Input`, `FieldHint`, `controlClasses`), `select.tsx`, `display.tsx` (`InlineAlert`, `Card`, `Badge`, `Avatar`, `ProgressBar`, `DailySegments`, `EmptyState`), `controls.tsx` (`Tabs`, `NavItem`, `isActivePath`, `Switch`, `RadioCards`), `overlay.tsx` (`Dialog`, `ConfirmDialog`, `Sheet`), `toast.tsx` (`ToastView`, `TOAST_REGION_CLASSES`), `DoneCheck.tsx` + `doneMoment.ts` (the done moment); tests in `ui/__tests__/`
+- `src/app/dev/kit/` — `/dev/kit` gallery (`page.dev.tsx`, development only; `KitGallery.tsx`)
+- `src/lib/logOut.ts` — `logOutAndLeave()` (account menu and Settings)
 - `tasks/TaskDeleteConfirm.tsx`, `tasks/deleteConfirmState.ts` — BUG-05 "Delete this task?" (pure request/confirm/cancel and copy); tests in `components/__tests__/bug05.test.ts`
-- `sidebarWidths.ts` — desktop sidebar widths (60/146 px panel, +20 px wrapper); `src/lib/sidebarPreference.ts` — the remembered expand choice (`localStorage` `gid.sidebar.expanded`, never throws, default collapsed)
 - `DashboardSearch.tsx` — expandable search box with its own state, so typing does not re-render the dashboard page (it filters nothing yet)
 
 Dashboard and data display
@@ -107,7 +108,7 @@ Inputs and small UI
 - `loader.tsx` — `LoadingPage` (UX-04; reads the theme), `LoaderView` (pure, theme prop) and `ThemeLoaderMark` (RD-3: Classic's arc tile, Calm's ripple disc, Field notes' wordmark with a pen sweep), an overlay for a first load (`variant="page"`) or the mark alone (`variant="inline"`); `loaderClasses.ts` — its class strings, `CALM_LOADER`, `FIELD_LOADER` and `PAGE_IN_CLASS` (tested in `__tests__/loader.test.ts` with the Tailwind motion tokens)
 - `brand/ThemeWordmark.tsx`, `brand/wordmarkClasses.ts` — RD-3 wordmark per theme and place (sidebar, drawer, auth, loader), accessible name "Get It Done"; tests in `__tests__/themeWordmark.test.ts`
 - `icons/AppIcons.tsx` — RD-3 inline SVG icons in `currentColor` (navigation, stat cards, trash, check disc); tests in `__tests__/appIcons.test.ts`
-- `ToastHost.tsx` — renders a page's toast from its controller
+- `ToastHost.tsx` — renders a page's toast from its controller with the kit `ToastView` (R1: bottom-right / bottom-centre, 5 s, pause on hover, Undo/Retry); `tasks/useTaskDone.ts` — the done moment in task rows (`TaskToastContext`, "Done. That's N today." + Undo)
 - `PomodoroButton.tsx` — opens the Pomodoro dialog; shows the style's mini (`pomodoro/PomodoroMini`), play/pause and reset beside it
 - `src/app/components/appearance/AppearanceCard.tsx` — RD-1 Profile → Appearance (board 20): Theme radio cards with live previews in each theme's own tokens (Calm and Field notes "Coming soon" until plan 54; the section has `id="appearance"`)
 - `src/app/components/appearance/NewLooksCard.tsx` — RD-3 one-time dashboard card "New: pick a look" (passed to `DashboardView` as `notice`; shows only while `ENABLED_THEMES.length > 1`); `src/lib/newLooks.ts` — its pure once-per-device rule (`takeNewLooksTurn`, `markNewLooksSeen`), tests in `src/lib/__tests__/newLooks.test.ts`, the Mode radio group (Light, Dark, System), the status line, and the Pomodoro picker
