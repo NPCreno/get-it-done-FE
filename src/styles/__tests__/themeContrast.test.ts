@@ -14,7 +14,20 @@ function tokens(theme: string, mode: string): Record<string, string> {
   if (!block) throw new Error(`no block for ${theme}/${mode}`);
   const out: Record<string, string> = {};
   for (const m of block.matchAll(/--([\w-]+):\s*([^;]+);/g)) out[m[1]] = m[2].trim();
+  // R1: base tokens alias onto the role tokens (`--page: var(--surface)`); resolve them within the block.
+  const resolve = (value: string, depth = 0): string => {
+    const ref = /^var\(--([\w-]+)\)$/.exec(value);
+    if (!ref || depth > 5 || out[ref[1]] === undefined) return value;
+    return resolve(out[ref[1]], depth + 1);
+  };
+  for (const k of Object.keys(out)) out[k] = resolve(out[k]);
   return out;
+}
+
+/** The block's text, unresolved (to check what a token aliases onto). */
+function rawBlock(theme: string, mode: string): string {
+  const re = new RegExp(`\\[data-theme="${theme}"\\]\\[data-mode="${mode}"\\]\\s*\\{([^}]*)\\}`);
+  return re.exec(css)?.[1] ?? "";
 }
 
 function luminance(hex: string): number {
@@ -30,7 +43,7 @@ export function contrast(a: string, b: string): number {
 
 const THEMES = ["classic", "calm", "field"];
 const MODES = ["light", "dark"];
-const COLOURS = ["page", "card", "line", "strong", "txt", "txt2", "acc", "acc-t", "acc-sub", "on-acc", "ok", "on-ok", "hi", "on-hi", "focus", "bar-now", "scrim"];
+const COLOURS = ["page", "card", "line", "strong", "txt", "txt2", "acc", "acc-t", "acc-sub", "on-acc", "ok", "on-ok", "hi", "on-hi", "focus", "bar-now"];
 
 /** [foreground, background, minimum] */
 const PAIRS: [string, string, number][] = [
@@ -321,15 +334,115 @@ describe("theme token contrast", () => {
     for (const e of EXCEPTIONS) expect(contrast(e.fg, e.bg)).toBeLessThan(4.5);
   });
 
-  it("shadcn variables are HSL triplets in every theme; Classic keeps today's :root values in both modes", () => {
-    const TRIPLET = /^\d+(\.\d+)? \d+(\.\d+)?% \d+(\.\d+)?%$/;
+  it("shadcn variables map onto the role tokens (R1, board 01) in every theme", () => {
+    const MAP: Record<string, string> = {
+      background: "surface", foreground: "text-primary", "card-foreground": "text-primary", popover: "surface-raised",
+      "popover-foreground": "text-primary", primary: "accent-fill", "primary-foreground": "on-accent",
+      secondary: "surface-sunken", "secondary-foreground": "text-primary", muted: "surface-sunken",
+      "muted-foreground": "text-secondary", "accent-foreground": "text-primary", destructive: "error",
+      "destructive-foreground": "on-error", input: "border-strong", ring: "focus-ring",
+    };
     for (const theme of THEMES) for (const mode of MODES) {
-      const t = tokens(theme, mode);
-      for (const n of ["background", "foreground", "popover", "primary", "muted", "muted-foreground", "accent", "border", "input", "ring"]) expect(t[n], `${theme} ${mode} --${n}`).toMatch(TRIPLET);
+      const raw = rawBlock(theme, mode);
+      for (const [n, role] of Object.entries(MAP)) expect(raw, `${theme} ${mode} --${n}`).toContain(`--${n}: var(--${role});`);
     }
+  });
+
+  // ------------------------------------------------------------------ R1 role tokens (board 01)
+
+  const ROLES = [
+    "surface", "surface-raised", "surface-sunken", "border", "border-strong", "text-primary", "text-secondary", "accent",
+    "accent-fill", "accent-fill-hover", "on-accent", "accent-text", "accent-subtle", "secondary-teal", "success",
+    "completed", "on-completed", "warning", "error", "on-error", "focus-ring",
+  ];
+
+  /**
+   * Every pairing in board 01's table, [foreground, background, minimum, modes]. Text 4.5:1; control borders, the
+   * focus ring and meaningful graphics 3:1. Board 01 lists `accent` on raised only for dark ("fills and decorative
+   * only" in light), and `secondary` / `success` on sunken only for light.
+   */
+  const ROLE_PAIRS: [string, string, number, string[]][] = [
+    ["border-strong", "surface-raised", 3, MODES],
+    ["border-strong", "surface", 3, MODES],
+    ["text-primary", "surface", 4.5, MODES],
+    ["text-primary", "surface-raised", 4.5, MODES],
+    ["text-primary", "accent-subtle", 4.5, MODES],
+    ["text-secondary", "surface", 4.5, MODES],
+    ["text-secondary", "surface-raised", 4.5, MODES],
+    ["text-secondary", "surface-sunken", 4.5, MODES],
+    ["accent", "surface-raised", 3, ["dark"]],
+    ["on-accent", "accent-fill", 4.5, MODES],
+    ["on-accent", "accent-fill-hover", 4.5, MODES],
+    ["accent-text", "surface", 4.5, MODES],
+    ["accent-text", "surface-raised", 4.5, MODES],
+    ["accent-text", "accent-subtle", 4.5, MODES],
+    ["accent-text", "surface-sunken", 4.5, ["light"]],
+    ["secondary-teal", "surface-raised", 4.5, MODES],
+    ["secondary-teal", "surface-sunken", 4.5, ["light"]],
+    ["success", "surface", 4.5, MODES],
+    ["success", "surface-raised", 4.5, MODES],
+    ["success", "surface-sunken", 4.5, ["light"]],
+    ["completed", "surface-raised", 3, MODES],
+    ["on-completed", "completed", 3, MODES],
+    ["warning", "surface", 4.5, MODES],
+    ["warning", "surface-raised", 4.5, MODES],
+    ["warning", "surface-sunken", 4.5, ["light"]],
+    ["error", "surface", 4.5, MODES],
+    ["error", "surface-raised", 4.5, MODES],
+    ["on-error", "error", 4.5, MODES],
+    ["focus-ring", "surface", 3, MODES],
+    ["focus-ring", "surface-raised", 3, MODES],
+    // Kit pairings drawn on board 02: the nav count and active nav label, the toast and the selected radio card.
+    ["text-secondary", "accent-subtle", 4.5, MODES],
+    ["accent-text", "surface-raised", 4.5, MODES],
+  ];
+
+  for (const theme of THEMES) {
     for (const mode of MODES) {
-      const t = tokens("classic", mode);
-      expect([t.background, t.popover, t.primary, t.accent, t.border]).toEqual(["0 0% 100%", "0 0% 100%", "0 0% 9%", "0 0% 96.1%", "0 0% 89.8%"]);
+      describe(`R1 role tokens · ${theme} · ${mode}`, () => {
+        const t = tokens(theme, mode);
+        it("defines every role as a 6-digit hex, and the scrim and shadows", () => {
+          for (const r of ROLES) expect(t[r], `--${r}`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+          expect(t.scrim).toMatch(/^rgba\(/);
+          expect(t["shadow-raised"]).toContain("rgba(");
+          expect(t["shadow-overlay"]).toContain("rgba(");
+        });
+        for (const [fg, bg, min, modes] of ROLE_PAIRS) {
+          if (!modes.includes(mode)) continue;
+          it(`--${fg} on --${bg} ≥ ${min}`, () => {
+            expect(contrast(t[fg], t[bg])).toBeGreaterThanOrEqual(min);
+          });
+        }
+      });
+    }
+  }
+
+  it("Calm is board 01's table, value for value", () => {
+    const light = tokens("calm", "light");
+    const dark = tokens("calm", "dark");
+    const BOARD: Record<string, [string, string]> = {
+      surface: ["#F8F7F4", "#141311"], "surface-raised": ["#FFFFFF", "#1E1C19"], "surface-sunken": ["#F1EFEA", "#0F0E0C"],
+      border: ["#E3E0D9", "#34312C"], "border-strong": ["#8A847A", "#6E695F"], "text-primary": ["#1C1A17", "#F3F1EC"],
+      "text-secondary": ["#5C574F", "#ADA79B"], accent: ["#FEAD03", "#FEAD03"], "accent-fill": ["#FEAD03", "#FEAD03"],
+      "accent-fill-hover": ["#EE9F00", "#FFC23D"], "on-accent": ["#1C1A17", "#1C1A17"], "accent-text": ["#8A5600", "#FEAD03"],
+      "accent-subtle": ["#FFF3D1", "#3A2E10"], "secondary-teal": ["#19768D", "#5CC2DD"], success: ["#1E7A36", "#53D86A"],
+      completed: ["#2B8A46", "#53D86A"], "on-completed": ["#FFFFFF", "#141311"], warning: ["#A84A00", "#FF9A5A"],
+      error: ["#C21F1B", "#FF6B67"], "on-error": ["#FFFFFF", "#141311"], "focus-ring": ["#19768D", "#7DD3E8"],
+    };
+    for (const [role, [l, d]] of Object.entries(BOARD)) {
+      expect(light[role], `light --${role}`).toBe(l);
+      expect(dark[role], `dark --${role}`).toBe(d);
+    }
+    expect(light.scrim).toBe("rgba(28, 26, 23, 0.4)");
+    expect(dark.scrim).toBe("rgba(0, 0, 0, 0.6)");
+  });
+
+  it("the base tokens alias onto the role tokens, so Phase 1–3 code reads the same values", () => {
+    for (const theme of THEMES) for (const mode of MODES) {
+      const raw = rawBlock(theme, mode);
+      for (const [base, role] of [["page", "surface"], ["card", "surface-raised"], ["line", "border"], ["txt", "text-primary"], ["txt2", "text-secondary"], ["acc", "accent"], ["acc-t", "accent-text"], ["acc-sub", "accent-subtle"], ["on-acc", "on-accent"], ["ok", "completed"], ["focus", "focus-ring"]]) {
+        expect(raw, `${theme} ${mode} --${base}`).toContain(`--${base}: var(--${role});`);
+      }
     }
   });
 

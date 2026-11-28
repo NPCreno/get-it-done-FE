@@ -2,6 +2,16 @@ import type { Config } from "tailwindcss";
 // An ES import, not require(): Node 24 loads this config as ESM, where require is undefined (BUG-05).
 import tailwindcssAnimate from "tailwindcss-animate";
 
+/**
+ * A theme variable as a Tailwind colour that still takes an opacity modifier (`bg-accent/50`):
+ * color-mix keeps the variable live, so the theme and mode still switch at runtime.
+ */
+const v = (name: string) => `color-mix(in srgb, var(--${name}) calc(<alpha-value> * 100%), transparent)`;
+
+/** The brand palettes (unchanged), reused by textColor below. */
+const PRIMARY_PALETTE = { '100': '#FEEAC0', '200': '#FED580', '300': '#FEC242', '500': '#BE8202', '600': '#7F5601', '700': '#3F2B01', default: '#FEAD03' };
+const SECONDARY_PALETTE = { '100': '#C7E6EE', '200': '#8FCEDD', '300': '#59B6CD', '500': '#19768D', '600': '#104F5E', '700': '#08272F', default: '#219EBC' };
+
 const config: Config = {
   darkMode: ["class"],
   content: [
@@ -320,27 +330,36 @@ const config: Config = {
   				'pc-a': 'var(--pc-a)',
   				'pc-b': 'var(--pc-b)'
   			},
+  			/*
+  			 * R1 role tokens (board 01's "Tailwind key" column). New UI uses these only:
+  			 * bg-surface, bg-surface-raised, bg-surface-sunken, border-border, border-border-strong,
+  			 * text-primary, text-secondary (textColor below), bg-accent / text-accent, bg-accent-fill,
+  			 * text-on-accent, text-accent-text, bg-accent-subtle, text-secondary-teal, text-success,
+  			 * bg-completed, text-on-completed, text-warning, text-error / bg-error, text-on-error,
+  			 * ring-focus-ring, bg-scrim.
+  			 */
+  			surface: {
+  				DEFAULT: 'var(--surface)',
+  				raised: 'var(--surface-raised)',
+  				sunken: 'var(--surface-sunken)'
+  			},
+  			'on-accent': 'var(--on-accent)',
+  			'secondary-teal': 'var(--secondary-teal)',
+  			completed: 'var(--completed)',
+  			'on-completed': 'var(--on-completed)',
+  			'on-error': 'var(--on-error)',
+  			'focus-ring': 'var(--focus-ring)',
+  			scrim: 'var(--scrim)',
   			primary: {
-  				'100': '#FEEAC0',
-  				'200': '#FED580',
-  				'300': '#FEC242',
-  				'500': '#BE8202',
-  				'600': '#7F5601',
-  				'700': '#3F2B01',
-  				default: '#FEAD03',
-  				DEFAULT: 'hsl(var(--primary))',
-  				foreground: 'hsl(var(--primary-foreground))'
+  				...PRIMARY_PALETTE,
+  				// shadcn's primary = the primary button = accent-fill (board 02)
+  				DEFAULT: v('primary'),
+  				foreground: 'var(--primary-foreground)'
   			},
   			secondary: {
-  				'100': '#C7E6EE',
-  				'200': '#8FCEDD',
-  				'300': '#59B6CD',
-  				'500': '#19768D',
-  				'600': '#104F5E',
-  				'700': '#08272F',
-  				default: '#219EBC',
-  				DEFAULT: 'hsl(var(--secondary))',
-  				foreground: 'hsl(var(--secondary-foreground))'
+  				...SECONDARY_PALETTE,
+  				DEFAULT: v('secondary'),
+  				foreground: 'var(--secondary-foreground)'
   			},
   			accent: {
   				'100': '#FFDDC8',
@@ -350,8 +369,13 @@ const config: Config = {
   				'600': '#803D12',
   				'700': '#401E09',
   				default: '#FF7A25',
-  				DEFAULT: 'hsl(var(--accent))',
-  				foreground: 'hsl(var(--accent-foreground))'
+  				// Board 01: bg-accent / text-accent is the brand fill (role accent), not shadcn's grey hover.
+  				DEFAULT: v('accent'),
+  				fill: 'var(--accent-fill)',
+  				'fill-hover': 'var(--accent-fill-hover)',
+  				text: 'var(--accent-text)',
+  				subtle: 'var(--accent-subtle)',
+  				foreground: 'var(--accent-foreground)'
   			},
   			error: {
   				'100': '#FECECD',
@@ -360,7 +384,8 @@ const config: Config = {
   				'500': '#BE2E2B',
   				'600': '#7E1E1C',
   				'700': '#3F0F0E',
-  				default: '#FD3D39'
+  				default: '#FD3D39',
+  				DEFAULT: 'var(--error)'
   			},
   			success: {
 				'100': '#D4F5D9',
@@ -370,6 +395,7 @@ const config: Config = {
 				'600': '#296C35',
 				'700': '#15361A',
 				default: '#53D86A',
+				DEFAULT: 'var(--success)',
 				dark: {
 					'100': '#1A2E21',
 					'200': '#245C3A',
@@ -389,14 +415,17 @@ const config: Config = {
 				'700': '#030F15',
 				default: '#003049'
 			}, 
-  			warning: '#FEC242',
+  			warning: 'var(--warning)',
   			info: '#2196F3',
   			background: {
 			 'light': '#EEEEEE',
 			 'dark': '#0d0e12'
 			},
   			text: '#333',
-  			border: 'hsl(var(--border))',
+  			border: {
+  				DEFAULT: v('border'),
+  				strong: 'var(--border-strong)'
+  			},
   			foreground: {
 				'light': '#ffffff',
 				'dark': '#111317'
@@ -404,22 +433,22 @@ const config: Config = {
   			// --card is the theme token (a colour, not an HSL triplet), shared with shadcn's bg-card.
   			card: {
   				DEFAULT: 'var(--card)',
-  				foreground: 'hsl(var(--card-foreground))'
+  				foreground: 'var(--card-foreground)'
   			},
   			popover: {
-  				DEFAULT: 'hsl(var(--popover))',
-  				foreground: 'hsl(var(--popover-foreground))'
+  				DEFAULT: v('popover'),
+  				foreground: 'var(--popover-foreground)'
   			},
   			muted: {
-  				DEFAULT: 'hsl(var(--muted))',
-  				foreground: 'hsl(var(--muted-foreground))'
+  				DEFAULT: v('muted'),
+  				foreground: 'var(--muted-foreground)'
   			},
   			destructive: {
-  				DEFAULT: 'hsl(var(--destructive))',
-  				foreground: 'hsl(var(--destructive-foreground))'
+  				DEFAULT: v('destructive'),
+  				foreground: 'var(--destructive-foreground)'
   			},
-  			input: 'hsl(var(--input))',
-  			ring: 'hsl(var(--ring))',
+  			input: 'var(--input)',
+  			ring: 'var(--ring)',
   			// RD-2: --chart-1..5 are theme tokens (hex) now, no longer shadcn's HSL triplets.
   			chart: {
   				'1': 'var(--chart-1)',
@@ -429,6 +458,14 @@ const config: Config = {
   				'5': 'var(--chart-5)'
   			}
   		},
+  		// Board 01: text-primary and text-secondary are the text roles (bg-primary / bg-secondary stay shadcn's).
+  		textColor: {
+  			primary: { ...PRIMARY_PALETTE, DEFAULT: 'var(--text-primary)', foreground: 'var(--primary-foreground)' },
+  			secondary: { ...SECONDARY_PALETTE, DEFAULT: 'var(--text-secondary)', foreground: 'var(--secondary-foreground)' },
+  		},
+  		// R1 motion (board 01 "Motion"): fast 120 ms, base 200 ms, slow 320 ms
+  		transitionDuration: { fast: '120ms', base: '200ms', slow: '320ms' },
+  		transitionTimingFunction: { 'in-soft': 'cubic-bezier(.2,.8,.2,1)', 'out-soft': 'cubic-bezier(.4,0,1,1)' },
   		// RD-1: self-hosted by next/font (src/app/fonts.ts), as CSS variables on <html>.
   		fontFamily: {
   			lato: ['var(--font-lato)', 'Lato', 'sans-serif'],
@@ -443,16 +480,25 @@ const config: Config = {
   			title: 'var(--f-title)',
   			ui: 'var(--f-ui)',
   			card: 'var(--f-card)',
+  			// R1 kit: button and heading type per theme
+  			btn: 'var(--f-btn)',
+  			heading: 'var(--f-heading)',
   		},
   		boxShadow: {
   			'primary-default': '0px 0px 10px rgba(254, 173, 3, 0.5)',
   			// RD-2: md in light, lg in dark (the dashboard search, expanded)
-  			pop: 'var(--shadow-pop)'
+  			pop: 'var(--shadow-pop)',
+  			// R1 elevation (board 01): 1 raised (menus, toast), 2 overlay (dialog, sheet)
+  			raised: 'var(--shadow-raised)',
+  			overlay: 'var(--shadow-overlay)'
   		},
   		borderRadius: {
   			// RD-1 theme tokens
   			card: 'var(--r-card)',
   			ctl: 'var(--r-ctl)',
+  			// R1 (board 01 "Radius"): rounded-control (button, nav item, tabs), rounded-field (input, select)
+  			control: 'var(--r-ctl)',
+  			field: 'var(--r-field)',
   			board: 'var(--r-board)',
   			// RD-2 (52-2): Classic = today's 5px buttons, 12px large buttons, 16px project cards
   			btn: 'var(--r-btn)',

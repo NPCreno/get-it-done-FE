@@ -33,6 +33,15 @@
   --r-btn: 5px;
   --r-btn-lg: 12px;
   --r-pcard: 16px;
+  /* R1 kit (boards 02, D3): input/select radius, button and heading type, field height and outline */
+  --r-field: 6px;
+  --f-btn: var(--font-lato), Lato, sans-serif;
+  --w-btn: 700;
+  --fs-btn: 16px;
+  --f-heading: var(--font-lato), Lato, sans-serif;
+  --w-heading: 900;
+  --h-field: 44px;
+  --bw-field: 1px;
 }
 
 [data-theme="calm"] {
@@ -55,6 +64,15 @@
   --r-btn: 10px;
   --r-btn-lg: 10px;
   --r-pcard: 14px;
+  /* R1 kit (boards 02, D3): input/select radius, button and heading type, field height and outline */
+  --r-field: 10px;
+  --f-btn: var(--font-poppins), Poppins, sans-serif;
+  --w-btn: 600;
+  --fs-btn: 16px;
+  --f-heading: var(--font-poppins), Poppins, sans-serif;
+  --w-heading: 600;
+  --h-field: 44px;
+  --bw-field: 1px;
 }
 
 [data-theme="field"] {
@@ -77,28 +95,63 @@
   --r-btn: 999px;
   --r-btn-lg: 999px;
   --r-pcard: 24px;
+  /* R1 kit (boards 02, D3): input/select radius, button and heading type, field height and outline */
+  --r-field: 14px;
+  --f-btn: var(--font-manrope), Manrope, sans-serif;
+  --w-btn: 700;
+  --fs-btn: 15px;
+  --f-heading: var(--font-manrope), Manrope, sans-serif;
+  --w-heading: 700;
+  --h-field: 48px;
+  --bw-field: 1.5px;
 }
 
 /* ---------------------------------------------------------------- colours */
 
 [data-theme="classic"][data-mode="light"] {
-  --page: #EEEEEE;
-  --card: #FFFFFF;
-  --line: #E0E0E0;
-  --strong: #8A847A;
-  --txt: #333333;
-  --txt2: #676767;
-  --acc: #FEAD03;
-  --acc-t: #7F5601;
-  --acc-sub: #FEEAC0;
-  --on-acc: #333333;
-  --ok: #2B8A46;
-  --on-ok: #FFFFFF;
+  /* R1 role tokens (board 01, "Colour tokens and contrast"). The app-wide vocabulary: new code uses these only.
+   * The base tokens below alias onto them where the value is the same. */
+  --surface: #EEEEEE;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F3F4F6;
+  --border: #E0E0E0;
+  --border-strong: #8A847A;
+  --text-primary: #333333;
+  --text-secondary: #676767;
+  --accent: #FEAD03;
+  --accent-fill: #FEAD03;
+  --accent-fill-hover: #EE9F00;
+  --on-accent: #333333;
+  --accent-text: #7F5601;
+  --accent-subtle: #FEEAC0;
+  --secondary-teal: #19768D;
+  --success: #296C35;
+  --completed: #2B8A46;
+  --on-completed: #FFFFFF;
+  --warning: #A84A00;
+  --error: #BE2E2B;
+  --on-error: #FFFFFF;
+  --focus-ring: #19768D;
+  --scrim: rgba(0, 0, 0, 0.5);
+  --shadow-raised: 0 1px 2px rgba(28, 26, 23, 0.06), 0 4px 12px rgba(28, 26, 23, 0.06);
+  --shadow-overlay: 0 16px 40px rgba(28, 26, 23, 0.16);
+
+  --page: var(--surface);
+  --card: var(--surface-raised);
+  --line: var(--border);
+  --strong: var(--border-strong);
+  --txt: var(--text-primary);
+  --txt2: var(--text-secondary);
+  --acc: var(--accent);
+  --acc-t: var(--accent-text);
+  --acc-sub: var(--accent-subtle);
+  --on-acc: var(--on-accent);
+  --ok: var(--completed);
+  --on-ok: var(--on-completed);
   --hi: #FEAD03;
   --on-hi: #333333;
-  --focus: #19768D;
+  --focus: var(--focus-ring);
   --bar-now: #FEAD03;
-  --scrim: #6B6B6B;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #1F2937;
   --txt-sub: #6B7280;
@@ -263,7 +316,7 @@
   --dot-med: #FF7A25;
   --dot-high: #FE6E6B;
   --dot-done: #53D86A;
-  --ok-t: #296C35;
+  --ok-t: var(--success);
   --ncard-bg: #FFFFFF;
   --ncard-t: #000000;
   --ncard-t2: #333333;
@@ -301,7 +354,7 @@
   /* RD-3 (plan 53b §1): red text, status colours and the stat-card icons. Classic = today's colours, except
    * the approved fixes: red text #BE2E2B in light, unread badges and the "on fire" streak at ≥ 4.5:1, the toast
    * variants and status tags dark in dark, the "All tasks" icon visible on the dark tile. */
-  --danger-t: #BE2E2B;
+  --danger-t: var(--error);
   --warn-t: #B45309;
   --badge-unread: #BE2E2B;
   --on-badge-unread: #FFFFFF;
@@ -341,46 +394,69 @@
   --stat-ico-hand: #666666;
   --check-fill: #53D86A;
 
-  /* shadcn/ui variables (plan 52-3 §2), HSL triplets for Tailwind's hsl(var(--x) / alpha). Classic = the values
-   * globals.css had under :root, in both modes (`.dark` was never set). Calm/Field = their base tokens. */
-  --background: 0 0% 100%;
-  --foreground: 0 0% 3.9%;
-  --card-foreground: 0 0% 3.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 3.9%;
-  --primary: 0 0% 9%;
-  --primary-foreground: 0 0% 98%;
-  --secondary: 0 0% 96.1%;
-  --secondary-foreground: 0 0% 9%;
-  --muted: 0 0% 96.1%;
-  --muted-foreground: 0 0% 45.1%;
-  --accent: 0 0% 96.1%;
-  --accent-foreground: 0 0% 9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 0 0% 89.8%;
-  --input: 0 0% 89.8%;
-  --ring: 0 0% 3.9%;
+  /* shadcn/ui variables (R1, board 01): mapped onto the role tokens above. Tailwind reads them as var(), not hsl(). */
+  --background: var(--surface);
+  --foreground: var(--text-primary);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-fill);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-secondary);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
 }
 
 [data-theme="classic"][data-mode="dark"] {
-  --page: #0D0E12;
-  --card: #111317;
-  --line: #1F2937;
+  /* R1 role tokens (board 01, "Colour tokens and contrast"). The app-wide vocabulary: new code uses these only.
+   * The base tokens below alias onto them where the value is the same. */
+  --surface: #0D0E12;
+  --surface-raised: #111317;
+  --surface-sunken: #0A0B0E;
+  --border: #1F2937;
+  --border-strong: #6B7280;
+  --text-primary: #FFFFFF;
+  --text-secondary: #9CA3AF;
+  --accent: #FEAD03;
+  --accent-fill: #FEAD03;
+  --accent-fill-hover: #FFC23D;
+  --on-accent: #333333;
+  --accent-text: #FEAD03;
+  --accent-subtle: #3F2B01;
+  --secondary-teal: #59B6CD;
+  --success: #7EE28F;
+  --completed: #53D86A;
+  --on-completed: #111317;
+  --warning: #FBBF24;
+  --error: #FD3D39;
+  --on-error: #111317;
+  --focus-ring: #59B6CD;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.6);
+
+  --page: var(--surface);
+  --card: var(--surface-raised);
+  --line: var(--border);
   --strong: #4B5563;
-  --txt: #FFFFFF;
-  --txt2: #9CA3AF;
-  --acc: #FEAD03;
-  --acc-t: #FEAD03;
-  --acc-sub: #3F2B01;
-  --on-acc: #333333;
-  --ok: #53D86A;
-  --on-ok: #111317;
+  --txt: var(--text-primary);
+  --txt2: var(--text-secondary);
+  --acc: var(--accent);
+  --acc-t: var(--accent-text);
+  --acc-sub: var(--accent-subtle);
+  --on-acc: var(--on-accent);
+  --ok: var(--completed);
+  --on-ok: var(--on-completed);
   --hi: #FEAD03;
   --on-hi: #333333;
-  --focus: #59B6CD;
+  --focus: var(--focus-ring);
   --bar-now: #FEAD03;
-  --scrim: #050608;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #FFFFFF;
   --txt-sub: #9CA3AF;
@@ -545,7 +621,7 @@
   --dot-med: #FF7A25;
   --dot-high: #FE6E6B;
   --dot-done: #53D86A;
-  --ok-t: #7EE28F;
+  --ok-t: var(--success);
   --ncard-bg: #FFFFFF;
   --ncard-t: #000000;
   --ncard-t2: #333333;
@@ -583,8 +659,8 @@
   /* RD-3 (plan 53b §1): red text, status colours and the stat-card icons. Classic = today's colours, except
    * the approved fixes: red text #BE2E2B in light, unread badges and the "on fire" streak at ≥ 4.5:1, the toast
    * status tags dark in dark (Classic toasts stay white in both modes, as its default toast), the "All tasks" icon visible on the dark tile. */
-  --danger-t: #FD3D39;
-  --warn-t: #FBBF24;
+  --danger-t: var(--error);
+  --warn-t: var(--warning);
   --badge-unread: #BE2E2B;
   --on-badge-unread: #FFFFFF;
   --streak-hot: #DC2626;
@@ -623,46 +699,69 @@
   --stat-ico-hand: #9CA3AF;
   --check-fill: #53D86A;
 
-  /* shadcn/ui variables (plan 52-3 §2), HSL triplets for Tailwind's hsl(var(--x) / alpha). Classic = the values
-   * globals.css had under :root, in both modes (`.dark` was never set). Calm/Field = their base tokens. */
-  --background: 0 0% 100%;
-  --foreground: 0 0% 3.9%;
-  --card-foreground: 0 0% 3.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 3.9%;
-  --primary: 0 0% 9%;
-  --primary-foreground: 0 0% 98%;
-  --secondary: 0 0% 96.1%;
-  --secondary-foreground: 0 0% 9%;
-  --muted: 0 0% 96.1%;
-  --muted-foreground: 0 0% 45.1%;
-  --accent: 0 0% 96.1%;
-  --accent-foreground: 0 0% 9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 0 0% 89.8%;
-  --input: 0 0% 89.8%;
-  --ring: 0 0% 3.9%;
+  /* shadcn/ui variables (R1, board 01): mapped onto the role tokens above. Tailwind reads them as var(), not hsl(). */
+  --background: var(--surface);
+  --foreground: var(--text-primary);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-fill);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-secondary);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
 }
 
 [data-theme="calm"][data-mode="light"] {
-  --page: #F8F7F4;
-  --card: #FFFFFF;
-  --line: #E3E0D9;
-  --strong: #8A847A;
-  --txt: #1C1A17;
-  --txt2: #5C574F;
-  --acc: #FEAD03;
-  --acc-t: #8A5600;
-  --acc-sub: #FFF3D1;
-  --on-acc: #1C1A17;
-  --ok: #2B8A46;
-  --on-ok: #FFFFFF;
+  /* R1 role tokens (board 01, "Colour tokens and contrast"). The app-wide vocabulary: new code uses these only.
+   * The base tokens below alias onto them where the value is the same. */
+  --surface: #F8F7F4;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #F1EFEA;
+  --border: #E3E0D9;
+  --border-strong: #8A847A;
+  --text-primary: #1C1A17;
+  --text-secondary: #5C574F;
+  --accent: #FEAD03;
+  --accent-fill: #FEAD03;
+  --accent-fill-hover: #EE9F00;
+  --on-accent: #1C1A17;
+  --accent-text: #8A5600;
+  --accent-subtle: #FFF3D1;
+  --secondary-teal: #19768D;
+  --success: #1E7A36;
+  --completed: #2B8A46;
+  --on-completed: #FFFFFF;
+  --warning: #A84A00;
+  --error: #C21F1B;
+  --on-error: #FFFFFF;
+  --focus-ring: #19768D;
+  --scrim: rgba(28, 26, 23, 0.4);
+  --shadow-raised: 0 1px 2px rgba(28, 26, 23, 0.06), 0 4px 12px rgba(28, 26, 23, 0.06);
+  --shadow-overlay: 0 16px 40px rgba(28, 26, 23, 0.16);
+
+  --page: var(--surface);
+  --card: var(--surface-raised);
+  --line: var(--border);
+  --strong: var(--border-strong);
+  --txt: var(--text-primary);
+  --txt2: var(--text-secondary);
+  --acc: var(--accent);
+  --acc-t: var(--accent-text);
+  --acc-sub: var(--accent-subtle);
+  --on-acc: var(--on-accent);
+  --ok: var(--completed);
+  --on-ok: var(--on-completed);
   --hi: #FEAD03;
   --on-hi: #1C1A17;
-  --focus: #19768D;
+  --focus: var(--focus-ring);
   --bar-now: #2B8A46;
-  --scrim: #6E6A62;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #1C1A17;
   --txt-sub: #5C574F;
@@ -827,7 +926,7 @@
   --dot-med:  #1C1A17;
   --dot-high:  #8A5600;
   --dot-done: #2B8A46;
-  --ok-t: #1E7A36;
+  --ok-t: var(--success);
   --ncard-bg: #FFFFFF;
   --ncard-t: #1C1A17;
   --ncard-t2: #5C574F;
@@ -865,7 +964,7 @@
   /* RD-3 (plan 53b §1): red text, status colours and the stat-card icons. Classic = today's colours, except
    * the approved fixes: red text #BE2E2B in light, unread badges and the "on fire" streak at ≥ 4.5:1, the toast
    * variants and status tags dark in dark, the "All tasks" icon visible on the dark tile. */
-  --danger-t: #C21F1B;
+  --danger-t: var(--error);
   --warn-t: #8A5600;
   --badge-unread: #C21F1B;
   --on-badge-unread: #FFFFFF;
@@ -905,46 +1004,69 @@
   --stat-ico-hand: #8A5600;
   --check-fill: #2B8A46;
 
-  /* shadcn/ui variables (plan 52-3 §2), HSL triplets for Tailwind's hsl(var(--x) / alpha). Classic = the values
-   * globals.css had under :root, in both modes (`.dark` was never set). Calm/Field = their base tokens. */
-  --background: 0 0% 100%;
-  --foreground: 36 9.8% 10%;
-  --card-foreground: 36 9.8% 10%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 36 9.8% 10%;
-  --primary: 40.6 99.2% 50.4%;
-  --primary-foreground: 36 9.8% 10%;
-  --secondary: 45 22.2% 96.5%;
-  --secondary-foreground: 36 9.8% 10%;
-  --muted: 45 22.2% 96.5%;
-  --muted-foreground: 36.9 7.6% 33.5%;
-  --accent: 44.3 100% 91%;
-  --accent-foreground: 36 9.8% 10%;
-  --destructive: 1.4 75.6% 43.3%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 42 15.2% 87.1%;
-  --input: 37.5 6.4% 51%;
-  --ring: 191.9 69.9% 32.5%;
+  /* shadcn/ui variables (R1, board 01): mapped onto the role tokens above. Tailwind reads them as var(), not hsl(). */
+  --background: var(--surface);
+  --foreground: var(--text-primary);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-fill);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-secondary);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
 }
 
 [data-theme="calm"][data-mode="dark"] {
-  --page: #141311;
-  --card: #1E1C19;
-  --line: #34312C;
-  --strong: #6E695F;
-  --txt: #F3F1EC;
-  --txt2: #ADA79B;
-  --acc: #FEAD03;
-  --acc-t: #FEAD03;
-  --acc-sub: #3A2E10;
-  --on-acc: #1C1A17;
-  --ok: #53D86A;
-  --on-ok: #141311;
+  /* R1 role tokens (board 01, "Colour tokens and contrast"). The app-wide vocabulary: new code uses these only.
+   * The base tokens below alias onto them where the value is the same. */
+  --surface: #141311;
+  --surface-raised: #1E1C19;
+  --surface-sunken: #0F0E0C;
+  --border: #34312C;
+  --border-strong: #6E695F;
+  --text-primary: #F3F1EC;
+  --text-secondary: #ADA79B;
+  --accent: #FEAD03;
+  --accent-fill: #FEAD03;
+  --accent-fill-hover: #FFC23D;
+  --on-accent: #1C1A17;
+  --accent-text: #FEAD03;
+  --accent-subtle: #3A2E10;
+  --secondary-teal: #5CC2DD;
+  --success: #53D86A;
+  --completed: #53D86A;
+  --on-completed: #141311;
+  --warning: #FF9A5A;
+  --error: #FF6B67;
+  --on-error: #141311;
+  --focus-ring: #7DD3E8;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.6);
+
+  --page: var(--surface);
+  --card: var(--surface-raised);
+  --line: var(--border);
+  --strong: var(--border-strong);
+  --txt: var(--text-primary);
+  --txt2: var(--text-secondary);
+  --acc: var(--accent);
+  --acc-t: var(--accent-text);
+  --acc-sub: var(--accent-subtle);
+  --on-acc: var(--on-accent);
+  --ok: var(--completed);
+  --on-ok: var(--on-completed);
   --hi: #FEAD03;
   --on-hi: #1C1A17;
-  --focus: #7DD3E8;
+  --focus: var(--focus-ring);
   --bar-now: #53D86A;
-  --scrim: #050505;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #F3F1EC;
   --txt-sub: #ADA79B;
@@ -1109,7 +1231,7 @@
   --dot-med:  #F3F1EC;
   --dot-high:  #FEAD03;
   --dot-done: #53D86A;
-  --ok-t: #53D86A;
+  --ok-t: var(--success);
   --ncard-bg: #1E1C19;
   --ncard-t: #F3F1EC;
   --ncard-t2: #ADA79B;
@@ -1147,7 +1269,7 @@
   /* RD-3 (plan 53b §1): red text, status colours and the stat-card icons. Classic = today's colours, except
    * the approved fixes: red text #BE2E2B in light, unread badges and the "on fire" streak at ≥ 4.5:1, the toast
    * variants and status tags dark in dark, the "All tasks" icon visible on the dark tile. */
-  --danger-t: #FF6B67;
+  --danger-t: var(--error);
   --warn-t: #FEAD03;
   --badge-unread: #FF6B67;
   --on-badge-unread: #141311;
@@ -1187,46 +1309,69 @@
   --stat-ico-hand: #FEAD03;
   --check-fill: #53D86A;
 
-  /* shadcn/ui variables (plan 52-3 §2), HSL triplets for Tailwind's hsl(var(--x) / alpha). Classic = the values
-   * globals.css had under :root, in both modes (`.dark` was never set). Calm/Field = their base tokens. */
-  --background: 36 9.1% 10.8%;
-  --foreground: 42.9 22.6% 93.9%;
-  --card-foreground: 42.9 22.6% 93.9%;
-  --popover: 36 9.1% 10.8%;
-  --popover-foreground: 42.9 22.6% 93.9%;
-  --primary: 40.6 99.2% 50.4%;
-  --primary-foreground: 36 9.8% 10%;
-  --secondary: 40 8.1% 7.3%;
-  --secondary-foreground: 42.9 22.6% 93.9%;
-  --muted: 40 8.1% 7.3%;
-  --muted-foreground: 40 9.9% 64.3%;
-  --accent: 42.9 56.8% 14.5%;
-  --accent-foreground: 42.9 22.6% 93.9%;
-  --destructive: 1.6 100% 70.2%;
-  --destructive-foreground: 40 8.1% 7.3%;
-  --border: 37.5 8.3% 18.8%;
-  --input: 40 7.3% 40.2%;
-  --ring: 191.8 69.9% 70%;
+  /* shadcn/ui variables (R1, board 01): mapped onto the role tokens above. Tailwind reads them as var(), not hsl(). */
+  --background: var(--surface);
+  --foreground: var(--text-primary);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-fill);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-secondary);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
 }
 
 [data-theme="field"][data-mode="light"] {
-  --page: #F3F6F1;
-  --card: #FFFFFF;
-  --line: #D5DED3;
-  --strong: #7C8A80;
-  --txt: #14201A;
-  --txt2: #4F5E55;
-  --acc: #1F5C46;
-  --acc-t: #1F5C46;
-  --acc-sub: #DDEEE4;
-  --on-acc: #FFFFFF;
-  --ok: #1F5C46;
-  --on-ok: #FFFFFF;
+  /* R1 role tokens (board 01, "Colour tokens and contrast"). The app-wide vocabulary: new code uses these only.
+   * The base tokens below alias onto them where the value is the same. */
+  --surface: #F3F6F1;
+  --surface-raised: #FFFFFF;
+  --surface-sunken: #E8EEE6;
+  --border: #D5DED3;
+  --border-strong: #7C8A80;
+  --text-primary: #14201A;
+  --text-secondary: #4F5E55;
+  --accent: #1F5C46;
+  --accent-fill: #1F5C46;
+  --accent-fill-hover: #184A38;
+  --on-accent: #FFFFFF;
+  --accent-text: #1F5C46;
+  --accent-subtle: #DDEEE4;
+  --secondary-teal: #8A5A00;
+  --success: #1F5C46;
+  --completed: #1F5C46;
+  --on-completed: #FFFFFF;
+  --warning: #7A5200;
+  --error: #B3261E;
+  --on-error: #FFFFFF;
+  --focus-ring: #1F5C46;
+  --scrim: rgba(20, 32, 26, 0.45);
+  --shadow-raised: 0 1px 2px rgba(20, 32, 26, 0.06), 0 4px 12px rgba(20, 32, 26, 0.06);
+  --shadow-overlay: 0 16px 40px rgba(20, 32, 26, 0.16);
+
+  --page: var(--surface);
+  --card: var(--surface-raised);
+  --line: var(--border);
+  --strong: var(--border-strong);
+  --txt: var(--text-primary);
+  --txt2: var(--text-secondary);
+  --acc: var(--accent);
+  --acc-t: var(--accent-text);
+  --acc-sub: var(--accent-subtle);
+  --on-acc: var(--on-accent);
+  --ok: var(--completed);
+  --on-ok: var(--on-completed);
   --hi: #F2B84B;
   --on-hi: #14201A;
-  --focus: #1F5C46;
+  --focus: var(--focus-ring);
   --bar-now: #1F5C46;
-  --scrim: #56645B;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #14201A;
   --txt-sub: #4F5E55;
@@ -1391,7 +1536,7 @@
   --dot-med:  #14201A;
   --dot-high:  #F2B84B;
   --dot-done: #1F5C46;
-  --ok-t: #1F5C46;
+  --ok-t: var(--success);
   --ncard-bg: #FFFFFF;
   --ncard-t: #14201A;
   --ncard-t2: #4F5E55;
@@ -1429,8 +1574,8 @@
   /* RD-3 (plan 53b §1): red text, status colours and the stat-card icons. Classic = today's colours, except
    * the approved fixes: red text #BE2E2B in light, unread badges and the "on fire" streak at ≥ 4.5:1, the toast
    * variants and status tags dark in dark, the "All tasks" icon visible on the dark tile. */
-  --danger-t: #B3261E;
-  --warn-t: #7A5200;
+  --danger-t: var(--error);
+  --warn-t: var(--warning);
   --badge-unread: #B3261E;
   --on-badge-unread: #FFFFFF;
   --streak-hot: #F2B84B;
@@ -1469,46 +1614,69 @@
   --stat-ico-hand: #1F5C46;
   --check-fill: #1F5C46;
 
-  /* shadcn/ui variables (plan 52-3 §2), HSL triplets for Tailwind's hsl(var(--x) / alpha). Classic = the values
-   * globals.css had under :root, in both modes (`.dark` was never set). Calm/Field = their base tokens. */
-  --background: 0 0% 100%;
-  --foreground: 150 23.1% 10.2%;
-  --card-foreground: 150 23.1% 10.2%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 150 23.1% 10.2%;
-  --primary: 158.4 49.6% 24.1%;
-  --primary-foreground: 0 0% 100%;
-  --secondary: 96 21.7% 95.5%;
-  --secondary-foreground: 150 23.1% 10.2%;
-  --muted: 96 21.7% 95.5%;
-  --muted-foreground: 144 8.7% 33.9%;
-  --accent: 144.7 33.3% 90%;
-  --accent-foreground: 150 23.1% 10.2%;
-  --destructive: 3.2 71.3% 41%;
-  --destructive-foreground: 0 0% 100%;
-  --border: 109.1 14.3% 84.9%;
-  --input: 137.1 5.6% 51.4%;
-  --ring: 158.4 49.6% 24.1%;
+  /* shadcn/ui variables (R1, board 01): mapped onto the role tokens above. Tailwind reads them as var(), not hsl(). */
+  --background: var(--surface);
+  --foreground: var(--text-primary);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-fill);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-secondary);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
 }
 
 [data-theme="field"][data-mode="dark"] {
-  --page: #0F1512;
-  --card: #18211C;
-  --line: #2A372F;
-  --strong: #6A7A70;
-  --txt: #EEF3EE;
-  --txt2: #A3B2A8;
-  --acc: #7FD1A8;
-  --acc-t: #7FD1A8;
-  --acc-sub: #1D3A2D;
-  --on-acc: #0F1512;
-  --ok: #7FD1A8;
-  --on-ok: #0F1512;
+  /* R1 role tokens (board 01, "Colour tokens and contrast"). The app-wide vocabulary: new code uses these only.
+   * The base tokens below alias onto them where the value is the same. */
+  --surface: #0F1512;
+  --surface-raised: #18211C;
+  --surface-sunken: #0A0F0C;
+  --border: #2A372F;
+  --border-strong: #6A7A70;
+  --text-primary: #EEF3EE;
+  --text-secondary: #A3B2A8;
+  --accent: #7FD1A8;
+  --accent-fill: #7FD1A8;
+  --accent-fill-hover: #9ADDBB;
+  --on-accent: #0F1512;
+  --accent-text: #7FD1A8;
+  --accent-subtle: #1D3A2D;
+  --secondary-teal: #F2B84B;
+  --success: #7FD1A8;
+  --completed: #7FD1A8;
+  --on-completed: #0F1512;
+  --warning: #F2B84B;
+  --error: #FF8A80;
+  --on-error: #0F1512;
+  --focus-ring: #7FD1A8;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.5), 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-overlay: 0 16px 40px rgba(0, 0, 0, 0.6);
+
+  --page: var(--surface);
+  --card: var(--surface-raised);
+  --line: var(--border);
+  --strong: var(--border-strong);
+  --txt: var(--text-primary);
+  --txt2: var(--text-secondary);
+  --acc: var(--accent);
+  --acc-t: var(--accent-text);
+  --acc-sub: var(--accent-subtle);
+  --on-acc: var(--on-accent);
+  --ok: var(--completed);
+  --on-ok: var(--on-completed);
   --hi: #F2B84B;
   --on-hi: #14201A;
-  --focus: #7FD1A8;
+  --focus: var(--focus-ring);
   --bar-now: #7FD1A8;
-  --scrim: #040705;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #EEF3EE;
   --txt-sub: #A3B2A8;
@@ -1673,7 +1841,7 @@
   --dot-med:  #EEF3EE;
   --dot-high:  #F2B84B;
   --dot-done: #7FD1A8;
-  --ok-t: #7FD1A8;
+  --ok-t: var(--success);
   --ncard-bg: #18211C;
   --ncard-t: #EEF3EE;
   --ncard-t2: #A3B2A8;
@@ -1711,8 +1879,8 @@
   /* RD-3 (plan 53b §1): red text, status colours and the stat-card icons. Classic = today's colours, except
    * the approved fixes: red text #BE2E2B in light, unread badges and the "on fire" streak at ≥ 4.5:1, the toast
    * variants and status tags dark in dark, the "All tasks" icon visible on the dark tile. */
-  --danger-t: #FF8A80;
-  --warn-t: #F2B84B;
+  --danger-t: var(--error);
+  --warn-t: var(--warning);
   --badge-unread: #FF8A80;
   --on-badge-unread: #0F1512;
   --streak-hot: #F2B84B;
@@ -1751,26 +1919,23 @@
   --stat-ico-hand: #7FD1A8;
   --check-fill: #7FD1A8;
 
-  /* shadcn/ui variables (plan 52-3 §2), HSL triplets for Tailwind's hsl(var(--x) / alpha). Classic = the values
-   * globals.css had under :root, in both modes (`.dark` was never set). Calm/Field = their base tokens. */
-  --background: 146.7 15.8% 11.2%;
-  --foreground: 120 17.2% 94.3%;
-  --card-foreground: 120 17.2% 94.3%;
-  --popover: 146.7 15.8% 11.2%;
-  --popover-foreground: 120 17.2% 94.3%;
-  --primary: 150 47.1% 65.9%;
-  --primary-foreground: 150 16.7% 7.1%;
-  --secondary: 150 16.7% 7.1%;
-  --secondary-foreground: 120 17.2% 94.3%;
-  --muted: 150 16.7% 7.1%;
-  --muted-foreground: 140 8.9% 66.9%;
-  --accent: 153.1 33.3% 17.1%;
-  --accent-foreground: 120 17.2% 94.3%;
-  --destructive: 4.7 100% 75.1%;
-  --destructive-foreground: 150 16.7% 7.1%;
-  --border: 143.1 13.4% 19%;
-  --input: 142.5 7% 44.7%;
-  --ring: 150 47.1% 65.9%;
+  /* shadcn/ui variables (R1, board 01): mapped onto the role tokens above. Tailwind reads them as var(), not hsl(). */
+  --background: var(--surface);
+  --foreground: var(--text-primary);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--accent-fill);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--text-primary);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--text-secondary);
+  --accent-foreground: var(--text-primary);
+  --destructive: var(--error);
+  --destructive-foreground: var(--on-error);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
 }
 
 /* ---------------------------------------------------------------- project colour tints (plan 52-2)
