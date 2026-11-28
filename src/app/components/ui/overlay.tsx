@@ -108,18 +108,26 @@ export interface SheetProps {
   children: React.ReactNode;
   closeLabel?: string;
   id?: string;
+  /** "close": focus the close button on open (board 07 draws it focused); default: the first link. */
+  initialFocus?: "close" | "first";
 }
 
 /**
  * The left sheet: 300 px, `surface-raised`, the 14 px card radius on its open edge, 12 px padding (16 at the
  * bottom), a 44 px close button top-right. Slides in from the left in 320 ms; reduced motion only fades.
  */
-export function Sheet({ open, onOpenChange, label, header, children, closeLabel = "Close menu", id }: SheetProps) {
+export function Sheet({ open, onOpenChange, label, header, children, closeLabel = "Close menu", id, initialFocus = "first" }: SheetProps) {
+  const closeRef = React.useRef<HTMLButtonElement>(null);
   return (
     <Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
         id={id}
         aria-describedby={undefined}
+        onOpenAutoFocus={(e) => {
+          if (initialFocus !== "close" || !closeRef.current) return;
+          e.preventDefault();
+          closeRef.current.focus();
+        }}
         overlayClassName={cn("fixed inset-0 z-50 bg-scrim", OVERLAY_MOTION)}
         className={cn(
           "fixed inset-y-0 left-0 flex w-[300px] max-w-[calc(100vw-48px)] flex-col gap-1 rounded-r-card bg-surface-raised px-3 pb-4 pt-3 text-primary shadow-overlay",
@@ -131,7 +139,7 @@ export function Sheet({ open, onOpenChange, label, header, children, closeLabel 
         <div className="flex items-center justify-between pl-1">
           {header}
           <DialogClose asChild>
-            <Button variant="ghost" size="icon" aria-label={closeLabel}>
+            <Button ref={closeRef} variant="ghost" size="icon" aria-label={closeLabel}>
               <X aria-hidden="true" strokeWidth={2} />
             </Button>
           </DialogClose>

@@ -1,10 +1,9 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import ToastHost from "@/app/components/ToastHost";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import LoadingPage from "@/app/components/loader";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
-import PomodoroModal from "@/app/components/modals/pomodoro";
 import ConfirmationModal from "@/app/components/modals/confirmation";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
@@ -36,7 +35,6 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const taskDelete = useTaskDelete(toast, editor, headingRef);
   const { requestDelete, requestRecurringDelete, confirmation } = taskDelete;
-  const [isPomodoroModalOpen, setIsPomodoroModalOpen] = useState(false);
   // UX-04: the loader is for the first load only; it plays its exit while the page rises in.
   const firstLoad = useFirstLoad(data.pageLoading);
   const loader = usePresence(firstLoad);
@@ -68,7 +66,7 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
               show their own loading state instead of the whole page going blank. */}
           {!firstLoad && (
             <>
-              <DashboardHeader onPomodoroOpenChange={setIsPomodoroModalOpen} />
+              <DashboardHeader />
               {notice}
               <StatsRow data={data} />
               <div className="w-full h-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-5 items-center justify-center text-center">
@@ -95,10 +93,6 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
       <TaskEditorDialog editor={editor} projects={data.projectOptions} />
 
       <TaskDeleteConfirm flow={taskDelete} />
-
-      {isPomodoroModalOpen && (
-        <PomodoroModal onClose={() => setIsPomodoroModalOpen(false)} />
-      )}
 
       {confirmation.open && (
         <ConfirmationModal

@@ -104,12 +104,14 @@ describe("UX-05: loader hand-off hooks (§1c)", () => {
 });
 
 describe("UX-05: modal and navigation chrome (§1d)", () => {
+  // R1: the old sidebar, drawer and hamburger are gone. The board 07 shell's sheet and the kit dialog use board
+  // 01's own motion (duration-slow, 320 ms): plan 54 §0.6, "except where a board gives its own".
+  it("the kit sheet and dialog use board 01's duration-slow", () => {
+    expect(read("src/app/components/ui/overlay.tsx").match(/duration-slow/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+
   it.each([
     ["src/app/components/modals/confirmation.tsx", "duration-100", "duration-200"],
-    ["src/app/components/MobileSidebar.tsx", "duration-150", "duration-300"],
-    ["src/app/components/Sidebar.tsx", "duration-150", "duration-300"],
-    ["src/app/components/MainLayout.tsx", "duration-150", "duration-300"],
-    ["src/app/components/HamburgerButton.tsx", "duration-150", "duration-300"],
   ])("%s uses %s, not %s", (file, now, before) => {
     const src = read(file);
     expect(src).toContain(now);

@@ -150,7 +150,9 @@ describe("no leftovers", () => {
 
   it("the wake banner sits above the overlay, and the demo's <main> contains it", () => {
     expect(read("src/app/components/ServerWakeBanner.tsx")).toMatch(/data-server-wake-banner\s+className=\{`relative z-10 /);
-    expect(read("src/app/demo/DemoLayout.tsx")).toMatch(/<main className="relative /);
+    // R1: the demo is drawn in the shell, whose scroll box (the overlay's containing block) is relative.
+    expect(read("src/app/demo/DemoLayout.tsx")).toContain("<AppShell");
+    expect(read("src/app/components/shell/shellNav.ts")).toMatch(/scroll: "relative /);
   });
 });
 

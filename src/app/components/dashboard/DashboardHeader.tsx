@@ -1,12 +1,8 @@
 "use client";
 import DashboardSearch from "@/app/components/DashboardSearch";
-import PomodoroButton from "@/app/components/PomodoroButton";
 
-interface DashboardHeaderProps {
-  onPomodoroOpenChange: (open: boolean) => void;
-}
-
-export default function DashboardHeader({ onPomodoroOpenChange }: DashboardHeaderProps) {
+/** R1: the Pomodoro mini timer moved to the shell's top bar (board 07 deviation); the title is "Today". */
+export default function DashboardHeader() {
   return (
     <div className="relative flex flex-col md:flex-row justify-between gap-4 mb-2">
       {/* Left header */}
@@ -16,7 +12,7 @@ export default function DashboardHeader({ onPomodoroOpenChange }: DashboardHeade
           <div className="space-y-0.5">
             {/* RD-2: --title is Classic's gradient (gray in light, blue–amber in dark); Calm and Field notes are flat --txt. */}
             <h1 className="text-2xl md:text-3xl font-title [font-weight:var(--w-title)] [letter-spacing:var(--ls-title)] fade-in select-none bg-clip-text text-transparent bg-[image:var(--title)]">
-              Dashboard
+              Today
             </h1>
             <p className="font-ui text-sm text-th-ink-dim fade-in-delay-1 select-none transition-all duration-300 group-hover:text-th-ink-mid">
               Track your tasks and monitor your progress
@@ -29,8 +25,6 @@ export default function DashboardHeader({ onPomodoroOpenChange }: DashboardHeade
       {/* Right header */}
       <div className="flex flex-col lg:flex-row gap-[10px] md:items-end items-start">
         <DashboardSearch />
-
-        <PomodoroButton onOpenChange={onPomodoroOpenChange} />
       </div>
     </div>
   );

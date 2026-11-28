@@ -21,6 +21,8 @@ const config: Config = {
   ],
   theme: {
   	extend: {
+		// R1 (board 07): the shell switches from the 76 px rail to the 248 px sidebar at a 1200 px container.
+		screens: { desk: '1200px' },
 		animation: {
 			softBounce: 'softBounce 0.6s ease-out forwards',
 			fillTextLoop: 'fillText 1s ease-in-out infinite',

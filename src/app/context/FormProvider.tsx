@@ -1,7 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { readSidebarExpanded, writeSidebarExpanded } from "@/lib/sidebarPreference";
+import { createContext, useContext, useState, ReactNode } from "react";
 import { ITask } from "../interface/ITask";
 import { IUser } from "../interface/IUser";
 
@@ -15,11 +14,6 @@ type FormStateType = {
 type UniversalStateType = {
   formState: FormStateType;
   setFormState: React.Dispatch<React.SetStateAction<FormStateType>>;
-  /** Desktop sidebar: expanded by its toggle button only (UX-02); remembered per browser. */
-  isSidebarExpanded: boolean;
-  toggleSidebar: () => void;
-  /** False until the stored choice has been applied, so that first apply does not animate. */
-  sidebarAnimated: boolean;
   isMobileSidebarOpen: boolean;
   setIsMobileSidebarOpen: React.Dispatch<React.SetStateAction<boolean>>;
   toggleMobileSidebar: () => void;
@@ -50,9 +44,6 @@ export const FormProvider = ({ children }: { children: ReactNode }) => {
   });
 
   // Additional universal states
-  // Collapsed on the server and on the first client render; the stored choice is applied after mount.
-  const [isSidebarExpanded, setIsSidebarExpanded] = useState(false);
-  const [sidebarAnimated, setSidebarAnimated] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [selectedTaskData, setSelectedTaskData] = useState<ITask | null>(null);
@@ -61,25 +52,6 @@ export const FormProvider = ({ children }: { children: ReactNode }) => {
   const [selectedMonth, setSelectedMonth] = useState<string>((new Date().getMonth() + 1).toString());
   const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
   const [calendarMonthYear, setCalendarMonthYear] = useState<{month: string, year: string}>({month: selectedMonth, year: selectedYear});
-  useEffect(() => {
-    setIsSidebarExpanded(readSidebarExpanded());
-    // Enable transitions only after the stored width has painted (two frames), so it never animates in.
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setSidebarAnimated(true));
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
-  }, []);
-
-  const toggleSidebar = () => {
-    const next = !isSidebarExpanded;
-    setIsSidebarExpanded(next);
-    writeSidebarExpanded(next);
-  };
-
   // Mobile sidebar actions
   const toggleMobileSidebar = () => {
     setIsMobileSidebarOpen((v) => !v);
@@ -94,9 +66,6 @@ export const FormProvider = ({ children }: { children: ReactNode }) => {
       value={{
         formState,
         setFormState,
-        isSidebarExpanded,
-        toggleSidebar,
-        sidebarAnimated,
         isMobileSidebarOpen,
         setIsMobileSidebarOpen,
         toggleMobileSidebar,

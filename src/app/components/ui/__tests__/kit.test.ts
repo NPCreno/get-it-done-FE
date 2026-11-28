@@ -108,7 +108,7 @@ describe("controls", () => {
     const out = html(h(NavItem, { href: "/notifications", label: "Notifications", icon: null, active: true, count: 3, countLabel: "3 unread" }));
     expect(out).toContain('aria-current="page"');
     expect(out).toContain("bg-accent-subtle");
-    expect(out).toContain('<span class="sr-only">3 unread</span>');
+    expect(out).toContain('<span class="sr-only">, 3 unread</span>');
   });
 
   it("nav item in the rail: the label stays the link's name, visually hidden; the count is a dot", () => {

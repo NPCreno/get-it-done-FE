@@ -95,18 +95,45 @@ export interface NavItemProps {
   count?: number;
   /** The screen-reader text of the count ("3 unread"). */
   countLabel?: string;
-  /** The 76 px rail: the label is visually hidden (still the link's name) and the count is a dot. */
+  /**
+   * `full`: label and count pill. `rail`: the 76 px rail (label visually hidden but still the link's name,
+   * the count a dot). `shell`: the board 07 sidebar, a rail from 768 px and full from 1200 px.
+   */
+  mode?: NavItemMode;
+  /** @deprecated use `mode="rail"`. */
   compact?: boolean;
   onClick?: () => void;
   className?: string;
 }
 
+export type NavItemMode = "full" | "rail" | "shell";
+
+/** The classes per mode; `shell` switches at the board's 1200 px container width (`desk:`). */
+export function navItemModeClasses(mode: NavItemMode) {
+  if (mode === "rail") return { box: "w-11 justify-center p-0", label: "sr-only", pill: "hidden", dot: "" };
+  if (mode === "shell")
+    return {
+      box: "w-11 justify-center p-0 desk:w-auto desk:justify-start desk:px-3",
+      label: "sr-only desk:not-sr-only",
+      pill: "hidden desk:inline-block",
+      dot: "desk:hidden",
+    };
+  return { box: "px-3", label: "", pill: "", dot: "hidden" };
+}
+
+/** A count as drawn: "3"; more than 99 reads "99+". */
+export function countText(count: number): string {
+  return count > 99 ? "99+" : String(count);
+}
+
 /**
  * 44 px, Lato 700 16, `text-secondary`. Active: an `accent-subtle` pill, `text-primary`, the icon in
- * `accent-text`, `aria-current="page"`. The count is an `accent-subtle` pill pushed to the right.
+ * `accent-text`, `aria-current="page"`. The count is an `accent-subtle` pill pushed to the right; in the rail
+ * a 10 px `accent` dot top-right. Either way its words ("3 unread") are part of the link's name.
  */
-export function NavItem({ href, label, icon, active = false, count, countLabel, compact = false, onClick, className }: NavItemProps) {
+export function NavItem({ href, label, icon, active = false, count, countLabel, mode, compact = false, onClick, className }: NavItemProps) {
   const showCount = typeof count === "number" && count > 0;
+  const m = navItemModeClasses(mode ?? (compact ? "rail" : "full"));
   return (
     <Link
       href={href}
@@ -115,7 +142,7 @@ export function NavItem({ href, label, icon, active = false, count, countLabel, 
       className={cn(
         "relative flex min-h-11 items-center gap-3 rounded-control font-body text-base font-bold leading-6 no-underline transition-colors duration-fast",
         FOCUS,
-        compact ? "w-11 justify-center p-0" : "px-3",
+        m.box,
         active ? "bg-accent-subtle text-primary" : "text-secondary hover:bg-surface-sunken hover:text-primary",
         className
       )}
@@ -123,18 +150,16 @@ export function NavItem({ href, label, icon, active = false, count, countLabel, 
       <span aria-hidden="true" className={cn("shrink-0 [&_svg]:size-5", active && "text-accent-text")}>
         {icon}
       </span>
-      <span className={compact ? "sr-only" : undefined}>{label}</span>
-      {showCount &&
-        (compact ? (
-          <span className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-accent">
-            <span className="sr-only">{countLabel ?? `${count}`}</span>
+      <span className={m.label || undefined}>{label}</span>
+      {showCount ? (
+        <>
+          <span aria-hidden="true" className={cn("ml-auto h-6 min-w-6 rounded-full bg-accent-subtle px-2 text-center font-body text-sm font-bold leading-6 text-accent-text", m.pill)}>
+            {countText(count)}
           </span>
-        ) : (
-          <span className="ml-auto h-6 min-w-6 rounded-full bg-accent-subtle px-2 text-center font-body text-sm font-bold leading-6 text-accent-text">
-            <span aria-hidden="true">{count}</span>
-            <span className="sr-only">{countLabel ?? `${count}`}</span>
-          </span>
-        ))}
+          <span aria-hidden="true" className={cn("absolute right-1.5 top-1.5 size-2.5 rounded-full bg-accent", m.dot)} />
+          <span className="sr-only">{`, ${countLabel ?? countText(count)}`}</span>
+        </>
+      ) : null}
     </Link>
   );
 }

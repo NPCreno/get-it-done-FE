@@ -6,7 +6,7 @@ import { CALM_LOADER, FIELD_LOADER, loaderClasses } from "./loaderClasses";
 import type { LoaderVariant } from "./loaderClasses";
 import { ThemeWordmarkView } from "./brand/ThemeWordmark";
 
-// The sidebar logo's ticks (Sidebar.tsx, MobileSidebar.tsx), viewBox 0 0 30 30.
+// The old sidebar logo's ticks (the ring mark), viewBox 0 0 30 30.
 const TICKS = "M21.5624 11.2517L15.0075 18.7517L12.198 15.9392M11.247 18.7517L8.4374 15.9392M17.9126 11.2517L14.8921 14.7087";
 
 /**
