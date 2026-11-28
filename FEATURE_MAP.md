@@ -3,9 +3,9 @@
 Request chains per feature. Backend paths are shown without the `/api` prefix, because `NEXT_PUBLIC_API_URL` already ends in it.
 
 ## Authentication
-- Login: `(auth)/login/page.tsx` → `LoginForm.tsx` → `POST /api/auth/login` (`login/route.ts`) → BE `/user/loginEmail` or `/user/loginUsername`. The route sets the cookies.
-- Signup: `(auth)/signup/page.tsx` → `SignupForm.tsx` → `createUser()` in `userRequests.ts` (same-origin `apiClient`) → `POST /api/auth/signup` (`signup/route.ts`) → BE `/user/create`, then `POST /api/auth/login` with `rememberMe: true`.
-- Forgot password: placeholder page only. Self-service reset is not implemented; tracked in FEAT-01 phase 2.
+- Login: `(auth)/login/page.tsx` → `AuthLayout` + `LoginForm.tsx` → `POST /api/auth/login` (`login/route.ts`) → BE `/user/loginEmail` or `/user/loginUsername`. The route sets the cookies. R2 (board 06): a 401 shows "That email and password don't match. Check for a typo." (`loginAlertFor`); BUG-08's lockout text uses the same alert; focus moves to it. `rememberMe` is sent as `false` (the board has no "Remember me").
+- Signup: `(auth)/signup/page.tsx` → `AuthLayout` + `SignupForm.tsx` (R2: name, username, email, password with the live hint; BUG-07's duplicate message in the alert) → `createUser()` in `userRequests.ts` (same-origin `apiClient`) → `POST /api/auth/signup` (`signup/route.ts`) → BE `/user/create`, then `POST /api/auth/login` with `rememberMe: true`.
+- Forgot password: R2 built board 06's page (`ForgotPasswordView`), but `/forgot-password` redirects to `/login` and nothing links to it while `PASSWORD_RESET_ENABLED` (`src/lib/passwordReset.ts`) is off. Self-service reset is FEAT-02; turning the flag on shows "Forgot password?" and "reset your password". Development preview: `/dev/auth?page=forgot`.
 - Logout: `profileSettings/page.tsx` `confirmLogout()` → `POST /api/auth/logout` (`logout/route.ts`, also clears the `gid_appearance` cookie, RD-1), then clears `pomodoroTimerState` from `localStorage`.
 - Token refresh (navigation): `middleware.ts` → `refreshWithBackend()` in `session.ts` → BE `/auth/refresh`. Prefetches skip the proactive refresh.
 - Token refresh (browser calls): `apiClient` gets a TOKEN_INVALID/TOKEN_MISSING 401 → `refreshSession()` → `POST /api/auth/refresh` → BE `/auth/refresh`, then retries once. A definitive invalid result runs `expireSession()` → `POST /api/auth/logout` → `/login`.

@@ -1,213 +1,148 @@
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 import { useFormik } from "formik";
-import { loginSchema } from "@/app/schemas/loginSchema";
 import { Loader2 } from "lucide-react";
-import InputBox from "@/app/components/inputBox";
+import { loginSchema } from "@/app/schemas/loginSchema";
+import { Button } from "@/app/components/ui/button";
+import { TextField } from "@/app/components/ui/field";
+import { InlineAlert } from "@/app/components/ui/display";
 import { currentNext, safeNext } from "@/lib/safeNext";
+import { cn } from "@/lib/utils";
+import { PASSWORD_RESET_ENABLED } from "@/lib/passwordReset";
 import WakeHint from "./WakeHint";
+import { PasswordField } from "./PasswordField";
+import { AUTH_INLINE_LINK, AUTH_TEXT_LINK, AuthAltLine, AuthTitle } from "./AuthLayout";
+import { LOGIN_COPY, loginAlertFor, wrongCredentialsParts, type LoginAlert } from "./authCopy";
+import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
 
 interface LoginFormValues {
   usernameOrEmail: string;
   password: string;
-  rememberMe: boolean;
 }
 
+const RESET_PATH = "/forgot-password";
+
+function AlertText({ alert, resetEnabled }: { alert: LoginAlert; resetEnabled: boolean }) {
+  if (alert.kind === "text") return <>{alert.text}</>;
+  const parts = wrongCredentialsParts(resetEnabled);
+  return (
+    <>
+      {parts.before}
+      {parts.link ? (
+        <Link href={RESET_PATH} className={AUTH_INLINE_LINK}>
+          {parts.link}
+        </Link>
+      ) : null}
+      {parts.after}
+    </>
+  );
+}
+
+/**
+ * R2 log in (board 06). Posts to the BFF `/api/auth/login`, which sets the cookies (and the RD-3 appearance
+ * cookie). A 401 shows the board's wrong-credentials sentence; BUG-08's lockout uses the same alert.
+ * The field is labelled "Email" as drawn but still takes a username (today's rule).
+ */
 export default function LoginForm({
-  onChangeView,
+  resetEnabled = PASSWORD_RESET_ENABLED,
+  preview,
 }: {
-  onChangeView: (view: "signup") => void;
+  resetEnabled?: boolean;
+  /** `/dev/auth` only: start in a drawn state. */
+  preview?: { values?: LoginFormValues; alert?: LoginAlert };
 }) {
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loginSuccess, setLoginSuccess] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [alert, setAlert] = useState<LoginAlert | null>(preview?.alert ?? null);
+  const [failures, setFailures] = useState(0);
+  const alertRef = useFocusOnFailure(failures);
+  const signupHref = useNextAwareHref("/signup");
 
   const formik = useFormik<LoginFormValues>({
-    initialValues: {
-      usernameOrEmail: "",
-      password: "",
-      rememberMe: false,
-    },
+    initialValues: preview?.values ?? { usernameOrEmail: "", password: "" },
     validationSchema: loginSchema,
     onSubmit: async (values) => {
+      setPending(true);
+      setAlert(null);
+      let ok = false;
       try {
-        setIsLoading(true);
-        setError('');
-
-        // The route handler sets the auth cookies server-side
-        const response = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            usernameOrEmail: values.usernameOrEmail,
-            password: values.password,
-            rememberMe: values.rememberMe,
-          }),
+        const response = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usernameOrEmail: values.usernameOrEmail, password: values.password, rememberMe: false }),
         });
-        const result = await response.json().catch(() => ({}));
-
-        if (!response.ok || !result.success) {
-          throw new Error(result.message || 'Login failed');
-        }
-
-        // Show success state
-        setLoginSuccess(true);
-        
-        // Add a small delay to ensure the UI updates before navigation
-        setTimeout(() => {
-          // A hard navigation so all data is fresh. Back to the OAuth consent page when a
-          // validated `next` points there (FEAT-07d), otherwise the dashboard.
+        const result = (await response.json().catch(() => ({}))) as { success?: boolean; message?: unknown };
+        if (response.ok && result.success) {
+          ok = true;
+          // A hard navigation so all data is fresh. Back to the OAuth consent page when a validated `next`
+          // points there (FEAT-07d), otherwise the dashboard.
           window.location.href = safeNext(currentNext());
-        }, 100);
-      } catch (error) {
-        console.error("Login error:", error);
-        if (error instanceof Error) {
-          setError(error.message || "An error occurred during login");
-        } 
+          return;
+        }
+        setAlert(loginAlertFor(response.status, result.message));
+      } catch {
+        setAlert(loginAlertFor(0, null));
       } finally {
-        setIsLoading(false);
+        // Stay disabled while the browser leaves for the dashboard.
+        if (!ok) {
+          setPending(false);
+          setFailures((n) => n + 1);
+        }
       }
     },
   });
+  const formRef = useFocusFirstInvalid(formik.submitCount, formik.isSubmitting, formik.isValid);
 
-  // Handle input change for InputBox component
-  const handleInputChange = (fieldName: string) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    formik.setFieldValue(fieldName, e.target.value);
-    // Reset login success when user starts typing again
-    if (loginSuccess) setLoginSuccess(false);
-  };
-  
-  // Handle checkbox change
-  const handleCheckboxChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    formik.setFieldValue('rememberMe', e.target.checked);
-  };
+  const errorOf = (name: keyof LoginFormValues) => (formik.touched[name] ? formik.errors[name] : undefined);
 
   return (
-    <div className="w-full max-w-md p-8 space-y-6 bg-th-card rounded-lg shadow-md">
-      <div className="space-y-2 text-center">
-        <h2 className="text-3xl font-bold text-th-acc-t">Welcome Back</h2>
-        <p className="text-th-ink-body">
-          Enter your credentials to access your account
-        </p>
-      </div>
-      
-      {error && (
-        <div className="p-4 text-sm text-th-alert-t bg-th-alert-bg rounded-lg" role="alert">
-          {error}
-        </div>
-      )}
-      
-      <form className="space-y-4" onSubmit={formik.handleSubmit}>
-        <div className="space-y-2">
-          <div>
-            <InputBox
-              label="Username or Email"
-              placeholder="Enter your username or email"
-              value={{ name: formik.values.usernameOrEmail }}
-              onChange={handleInputChange('usernameOrEmail')}
-              type="text"
-              onBlur={formik.handleBlur}
-              error={formik.touched.usernameOrEmail ? formik.errors.usernameOrEmail : undefined}
-              disabled={isLoading}
-              isLabelVisible={true}
-              customClass={loginSuccess ? 'ring-2 ring-green-500 ring-offset-2 transition-all duration-500' : 'w-full'}
-            />
-          </div>
-        </div>
-        
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            {/* Visual heading only: the password field carries its own (screen-reader) label. */}
-            <span aria-hidden="true" className="block text-sm font-medium text-th-task">
-              Password
-            </span>
-
-          </div>
-          <div>
-            <InputBox
-              label="Password"
-              placeholder="Enter your password"
-              value={{ name: formik.values.password }}
-              onChange={handleInputChange('password')}
-              type="password"
-              onBlur={formik.handleBlur}
-              error={formik.touched.password ? formik.errors.password : undefined}
-              disabled={isLoading}
-              isLabelVisible={false}
-              customClass={loginSuccess ? 'ring-2 ring-green-500 ring-offset-2 transition-all duration-500' : 'w-full'}
-            />
-          </div>
-          
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <input
-                type="checkbox"
-                id="rememberMe"
-                name="rememberMe"
-                checked={formik.values.rememberMe}
-                onChange={handleCheckboxChange}
-                disabled={isLoading}
-                className="h-4 w-4 text-th-acc focus:ring-th-focus border-th-check-ring rounded"
-              />
-              <label
-                htmlFor="rememberMe"
-                className="text-sm font-medium text-th-task cursor-pointer"
-              >
-                Remember me
-              </label>
-            </div>
-          </div>
-        </div>
-        
-        <button 
-          type="submit"
-          className="relative w-full px-6 py-2.5 flex flex-row gap-2 items-center justify-center rounded-sm h-10 font-lato font-medium text-th-on-acc 
-          bg-gradient-to-r from-th-acc to-th-acc-soft shadow-md hover:shadow-lg
-          transform transition-all duration-300 hover:translate-y-[-1px] active:translate-y-0 active:scale-95 overflow-hidden group
-          before:absolute before:inset-0 before:bg-gradient-to-r before:from-th-acc-soft before:to-th-acc
-          before:opacity-0 hover:before:opacity-100 before:transition-opacity before:duration-300
-          disabled:opacity-70 disabled:cursor-not-allowed"
-          disabled={isLoading}
-        >
-          {/* Animated ring effect */}
-          <span className="absolute inset-0 rounded-sm overflow-hidden">
-            <span className="absolute inset-0 bg-gradient-to-r from-white/10 to-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
-          </span>
-
-          {isLoading ? (
-            <>
-              <div className="relative z-10 flex items-center justify-center">
-                <Loader2 className="h-4 w-4 animate-spin text-th-on-acc" />
-              </div>
-              <span className="relative z-10 text-base font-medium tracking-wide">
-                Signing in...
-              </span>
-            </>
-          ) : (
-            <span className="relative z-10 text-base font-medium tracking-wide">
-              Sign in
-            </span>
-          )}
-
-          {/* Subtle shine effect on hover */}
-          <span className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></span>
-        </button>
+    <>
+      <AuthTitle title={LOGIN_COPY.title} subtitle={LOGIN_COPY.subtitle} />
+      {alert ? (
+        <InlineAlert ref={alertRef} tabIndex={-1} tone="error">
+          <AlertText alert={alert} resetEnabled={resetEnabled} />
+        </InlineAlert>
+      ) : null}
+      <form ref={formRef} noValidate className="flex flex-col gap-4" onSubmit={formik.handleSubmit}>
+        <TextField
+          label={LOGIN_COPY.email}
+          name="usernameOrEmail"
+          type="text"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={formik.values.usernameOrEmail}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={errorOf("usernameOrEmail")}
+          disabled={pending}
+        />
+        <PasswordField
+          label={LOGIN_COPY.password}
+          labelAside={
+            resetEnabled ? (
+              <Link href={RESET_PATH} className={cn("text-sm leading-5", AUTH_TEXT_LINK)}>
+                {LOGIN_COPY.forgot}
+              </Link>
+            ) : null
+          }
+          name="password"
+          autoComplete="current-password"
+          value={formik.values.password}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          hint={errorOf("password") ? { tone: "error", text: errorOf("password")! } : null}
+          disabled={pending}
+        />
+        <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending} aria-busy={pending || undefined}>
+          {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
+          {LOGIN_COPY.submit}
+        </Button>
         {/* UX-03: a cold start can take up to a minute; say so after 5 s. */}
-        <WakeHint pending={isLoading} />
+        <WakeHint pending={pending} />
       </form>
-      
-      <div className="text-sm text-center text-th-ink-body">
-        Don&apos;t have an account?{" "}
-        <button
-          type="button"
-          onClick={() => onChangeView("signup")}
-          className="font-medium text-th-acc-t transition-colors"
-        >
-          Sign up
-        </button>
-      </div>
-    </div>
+      <AuthAltLine alt={{ lead: LOGIN_COPY.altLead, label: LOGIN_COPY.altLink, href: signupHref }} />
+    </>
   );
 }

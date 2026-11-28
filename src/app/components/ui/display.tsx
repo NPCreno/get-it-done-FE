@@ -15,13 +15,20 @@ export type AlertTone = "error" | "success";
  * A sunken box with an icon and one sentence. The error icon is `error`, the text stays `text-primary`, so the
  * sentence reads at full contrast; success uses a `success` tick. Error is announced (`role="alert"`).
  */
-export function InlineAlert({ tone, children, className }: { tone: AlertTone; children: React.ReactNode; className?: string }) {
+export const InlineAlert = React.forwardRef<
+  HTMLDivElement,
+  { tone: AlertTone; children: React.ReactNode; className?: string; tabIndex?: number }
+>(function InlineAlert({ tone, children, className, tabIndex }, ref) {
   const Icon = tone === "error" ? CircleAlert : Check;
   return (
     <div
+      ref={ref}
+      tabIndex={tabIndex}
       role={tone === "error" ? "alert" : "status"}
       className={cn(
         "flex items-start gap-2.5 rounded-control border border-border bg-surface-sunken px-[14px] py-3 font-body text-sm leading-5 text-primary",
+        // A focus target after a failed submit (R2): focused by script, so no ring of its own.
+        tabIndex !== undefined && "focus:outline-none",
         className
       )}
     >
@@ -29,7 +36,7 @@ export function InlineAlert({ tone, children, className }: { tone: AlertTone; ch
       <span>{children}</span>
     </div>
   );
-}
+});
 
 /* ------------------------------------------------------------------ Card */
 

@@ -8,6 +8,7 @@ import WakeIcon from "../WakeIcon";
 /**
  * UX-03: under a disabled login/signup button, once the submit has been pending for SLOW_MS.
  * Stays until the request ends. Only the text is a live region; the timer is `aria-hidden`.
+ * R2: drawn as the kit's inline alert box (sunken, 1 px border, 10 px radius, 12/14 padding, 14/20 text).
  */
 export default function WakeHint({ pending }: { pending: boolean }) {
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -23,13 +24,13 @@ export default function WakeHint({ pending }: { pending: boolean }) {
   return (
     <div
       data-wake-hint
-      className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-[10px] border px-3 py-2.5 font-lato bg-th-acc-sub border-th-wake-line"
+      className="grid grid-cols-[28px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-control border border-border bg-surface-sunken px-[14px] py-3 font-body text-sm leading-5 text-primary"
     >
       <WakeIcon moving small />
-      <p role="status" className="text-sm text-left text-th-ink">
+      <p role="status" className="text-left">
         {textReady ? "Waking up the server. This can take up to a minute." : ""}
       </p>
-      <span aria-hidden="true" className="text-sm font-bold tabular-nums text-th-wake-b">
+      <span aria-hidden="true" className="font-bold tabular-nums text-secondary">
         {formatElapsed(elapsed)}
       </span>
     </div>
