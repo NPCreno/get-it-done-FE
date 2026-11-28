@@ -1,7 +1,7 @@
 "use client";
 import { useUpdateProfile } from "@/lib/query/mutations";
 import { settled } from "@/lib/query/unwrap";
-import { clearQueryCache } from "@/lib/query/client";
+import { logOutAndLeave } from "@/lib/logOut";
 import { toProfileUpdateRequest } from "@/app/contracts/mappers";
 import { describeFailure, isUserFacing } from "@/lib/apiClient";
 import MainLayout from "@/app/components/MainLayout";
@@ -151,16 +151,7 @@ export default function ProfileSettingsPage() {
     }, 400);
   };
 
-  const confirmLogout = async () => {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } catch (error) {
-      console.error('Logout request failed:', error);
-    }
-    clearQueryCache(); // never show this session's data to the next one
-    localStorage.removeItem('pomodoroTimerState');
-    window.location.href = '/';
-  };
+  const confirmLogout = logOutAndLeave;
 
   return (
     <MainLayout>
@@ -187,7 +178,7 @@ export default function ProfileSettingsPage() {
                 <div className="w-1 h-8 bg-th-acc rounded-full"></div>
                 <div>
                   <h1 className={`text-2xl md:text-3xl font-bold fade-in select-none bg-clip-text text-transparent bg-[image:var(--title)]`}>
-                    Profile Settings
+                    Settings
                   </h1>
                   <p className="font-lato text-sm text-th-ink-dim fade-in-delay-1 select-none mt-1">
                   Manage Your Profile & Preferences

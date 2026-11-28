@@ -1,74 +1,34 @@
 "use client";
-import { useEffect, useState } from "react";
-import Sidebar from "./Sidebar";
-import MobileSidebar from "./MobileSidebar";
-import HamburgerButton from "./HamburgerButton";
+import { useEffect } from "react";
 import { useFormState } from "@/app/context/FormProvider";
 import { getAccessToken, parseJwt } from "../utils/utils";
 import { useProfile } from "@/lib/query/queries";
+import { useUnreadCount } from "@/lib/query/notifications";
+import { useChatUnread } from "@/lib/query/chat";
 import { shallowEqual } from "../utils/shallowEqual";
 import { useNotificationStream } from "@/lib/useNotificationStream";
-import { sidebarWrapperWidth } from "./sidebarWidths";
-import { MAIN_LAYOUT_ROOT_CLASS, MAIN_LAYOUT_SCROLL_CLASS } from "./mainLayoutClasses";
 import ServerWakeBanner from "./ServerWakeBanner";
+import AppShell from "./shell/AppShell";
+import ShellPomodoro from "./shell/ShellPomodoro";
 import { useAppearanceCookie } from "@/hooks/useAppearance";
 import { withCookieAppearance } from "@/lib/appearance";
+import { logOutAndLeave } from "@/lib/logOut";
 
-export default function MainLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const { 
-    isSidebarExpanded,
-    sidebarAnimated,
-    isMobileSidebarOpen, 
-    closeMobileSidebar, 
-    setUserData, 
-  } = useFormState();
+/**
+ * Every signed-in page's layout. R1: the board 07 shell (`AppShell`), fed here with the data only a signed-in
+ * page has: the profile, the notification stream, the unread counts (FEAT-08). The wake banner (UX-03) sits
+ * above the page; the page's own loader overlay (UX-04) covers the scroll box.
+ */
+export default function MainLayout({ children }: { children: React.ReactNode }) {
+  const { userData, setUserData } = useFormState();
   const appearanceCookie = useAppearanceCookie();
-  const [isMobile, setIsMobile] = useState(false);
-
-  // Check if the screen is mobile size on mount and on resize with debounce
-  useEffect(() => {
-    const checkIfMobile = () => {
-      setIsMobile(window.innerWidth < 768); // Tailwind's md breakpoint is 768px
-    };
-
-    // Initial check
-    checkIfMobile();
-
-    // Debounce the resize handler
-    let timeoutId: NodeJS.Timeout;
-    const handleResize = () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(checkIfMobile, 100);
-    };
-
-    const controller = new AbortController();
-    const { signal } = controller;
-    
-    // Add event listener with signal for cleanup
-    window.addEventListener('resize', handleResize, { signal });
-
-    // Clean up
-    return () => {
-      controller.abort();
-      clearTimeout(timeoutId);
-    };
-  }, []);
-
-  // Close mobile sidebar when clicking on main content
-  const handleMainContentClick = () => {
-    if (isMobile && isMobileSidebarOpen) {
-      closeMobileSidebar();
-    }
-  };
 
   // The profile query owns the fetch (deduplicated and cached across pages). The
   // context user is replaced only when a field actually changed.
   useNotificationStream();
   const profile = useProfile();
+  const unread = useUnreadCount();
+  const chatUnread = useChatUnread().total;
   useEffect(() => {
     const token = getAccessToken();
     const jwtUser = token ? parseJwt(token)?.user : null;
@@ -84,44 +44,17 @@ export default function MainLayout({
     }
   }, [profile.data, setUserData]);
 
+  const user = userData ? { name: userData.fullname || userData.username, email: userData.email } : null;
+
   return (
-    // RD-1 shell on tokens: the background comes from <html data-mode>, so it is right on the first frame.
-    <div className={`${MAIN_LAYOUT_ROOT_CLASS} bg-th-page`}>
-      {/* Desktop Sidebar - Hidden on mobile. Its toggle (not hover) sets the width; the content
-          moves once, together with the panel (UX-02). */}
-      <div 
-        className={`hidden md:block flex-shrink-0 p-5 h-screen ${
-          sidebarAnimated ? "transition-[width] duration-150 ease-out motion-reduce:transition-none" : ""
-        }`}
-        style={{ width: `${sidebarWrapperWidth(isSidebarExpanded)}px` }}
-      >
-        <Sidebar />
-      </div>
-
-      {/* Mobile Sidebar */}
-      <MobileSidebar />
-
-      {/* Main Content */}
-      {/* Click-away convenience for the mobile menu; keyboard users close it with Esc or its close button. */}
-      <div 
-        role="presentation"
-        className="flex-1 transition-all duration-150 h-screen overflow-auto"
-        onClick={handleMainContentClick}
-      >
-        {/* Hamburger Button - Only visible on mobile */}
-        <div className="md:hidden fixed top-4 left-4 z-50">
-          <HamburgerButton />
-        </div>
-        
-        {/* `relative` (BUG-06): keeps absolute children such as `sr-only` captions inside this box. */}
-        <div className={MAIN_LAYOUT_SCROLL_CLASS}>
-          <div className="p-4 md:p-6 flex-1">
-            {/* UX-03: in the flow above the page, inside the scroll box, so the sidebar never moves. */}
-            <ServerWakeBanner />
-            {children}
-          </div>
-        </div>
-      </div>
-    </div>
+    <AppShell
+      user={user}
+      counts={{ notifications: unread, projects: chatUnread }}
+      topBarExtras={<ShellPomodoro />}
+      banner={<ServerWakeBanner />}
+      onLogout={logOutAndLeave}
+    >
+      {children}
+    </AppShell>
   );
 }

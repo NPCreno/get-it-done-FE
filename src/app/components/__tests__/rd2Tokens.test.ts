@@ -49,7 +49,7 @@ describe("RD-2 Phase 2 done: the whole src/app tree is on theme tokens", () => {
 
   it("scans the whole tree, including the files every batch converted", () => {
     expect(files.length).toBeGreaterThan(150);
-    for (const f of ["components/auth/LoginForm.tsx", "components/oauth/ConsentView.tsx", "demo/DemoLayout.tsx", "components/ServerWakeBanner.tsx", "components/loaderClasses.ts", "components/Sidebar.tsx", "components/MobileSidebar.tsx", "(auth)/login/page.tsx"]) {
+    for (const f of ["components/auth/LoginForm.tsx", "components/oauth/ConsentView.tsx", "demo/DemoLayout.tsx", "components/ServerWakeBanner.tsx", "components/loaderClasses.ts", "components/shell/AppShell.tsx", "components/ui/controls.tsx", "(auth)/login/page.tsx"]) {
       expect(files).toContain(f);
     }
   });
@@ -119,8 +119,9 @@ describe("RD-3: no image icons", () => {
     for (const f of Object.keys(SVG_IMAGE_EXEMPT)) expect(readFileSync(join(APP, f), "utf8")).toMatch(SVG_REF);
   });
 
-  it("the sidebar, drawer, stat cards and task rows use the icon components", () => {
-    for (const f of ["components/Sidebar.tsx", "components/MobileSidebar.tsx", "components/dashboard/StatsRow.tsx", "components/taskItem.tsx", "components/modals/viewProject.tsx"]) {
+  it("the stat cards and task rows use the icon components; the R1 shell uses lucide (board 07)", () => {
+    expect(readFileSync(join(APP, "components/shell/AppShell.tsx"), "utf8")).toMatch(/from "lucide-react"/);
+    for (const f of ["components/dashboard/StatsRow.tsx", "components/taskItem.tsx", "components/modals/viewProject.tsx"]) {
       expect(readFileSync(join(APP, f), "utf8"), f).toMatch(/icons\/AppIcons/);
     }
   });

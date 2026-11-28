@@ -5,12 +5,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/dashboard" }));
-vi.mock("@/app/context/FormProvider", () => ({
-  useFormState: () => ({ isSidebarExpanded: true, sidebarAnimated: false }),
-}));
 
-import SidebarLink, { sidebarLinkLabel } from "../sidebarLink";
-import { DashboardIcon } from "../icons/AppIcons";
+import { NavItem } from "../ui/controls";
+import { countLabelFor } from "../shell/shellNav";
+import { CalendarCheck } from "lucide-react";
 import {
   cancelDelete,
   confirmDelete,
@@ -70,37 +68,35 @@ describe("BUG-05 §1: deleting a task asks first", () => {
   });
 });
 
-describe("BUG-05 §2: sidebar items are real links with one name", () => {
-  const render = (props: Partial<Parameters<typeof SidebarLink>[0]> = {}) =>
+describe("BUG-05 §2 (R1 shell): nav items are real links with one name", () => {
+  const render = (props: Partial<Parameters<typeof NavItem>[0]> = {}) =>
     renderToStaticMarkup(
-      createElement(SidebarLink, { href: "/dashboard", icon: DashboardIcon, text: "Dashboard", ...props })
+      createElement(NavItem, { href: "/dashboard", label: "Today", icon: createElement(CalendarCheck), active: true, ...props })
     );
 
-  it("renders an <a href> with no menuitem role and decorative icons", () => {
+  it("renders an <a href> with no menuitem role and a decorative icon", () => {
     const html = render();
     expect(html).toMatch(/^<a [^>]*href="\/dashboard"/);
     expect(html).not.toContain("menuitem");
     expect(html).not.toMatch(/role=/);
     expect(html).not.toMatch(/tabindex/i);
-    // RD-3: one inline SVG icon, hidden from screen readers, painted in currentColor (no <img>).
     expect(html).not.toContain("<img");
-    expect([...html.matchAll(/<svg [^>]*aria-hidden="true"/g)]).toHaveLength(1);
-    expect(html).toContain('fill="currentColor"');
+    expect(html).toMatch(/<span aria-hidden="true"[^>]*><svg/);
   });
 
-  it("its name is exactly the label (no aria-label without a badge); the active page is marked", () => {
+  it("its name is exactly the label; the active page is marked", () => {
     const html = render();
     expect(html).not.toContain("aria-label");
-    expect(html.replace(/<[^>]+>/g, "")).toBe("Dashboard");
+    expect(html.replace(/<[^>]+>/g, "")).toBe("Today");
     expect(html).toContain('aria-current="page"');
-    expect(render({ href: "/projects", text: "Projects" })).not.toContain("aria-current");
+    expect(render({ href: "/projects", label: "Projects", active: false })).not.toContain("aria-current");
   });
 
-  it("with a badge the name reads the count once", () => {
-    const html = render({ href: "/projects", text: "Projects", badge: 3, badgeLabel: "unread chat messages" });
-    expect(html).toContain('aria-label="Projects, 3 unread chat messages"');
-    expect(sidebarLinkLabel("Projects", 120, "unread")).toBe("Projects, more than 99 unread");
-    expect(sidebarLinkLabel("Projects", 0, "unread")).toBeUndefined();
+  it("with a count the name reads the count once (the visible number is hidden)", () => {
+    const html = render({ href: "/projects", label: "Projects", count: 3, countLabel: "3 unread chat messages" });
+    expect(html.replace(/<span aria-hidden="true"[^>]*>[^<]*<\/span>/g, "").replace(/<[^>]+>/g, "")).toBe("Projects, 3 unread chat messages");
+    expect(countLabelFor("projects", 120)).toBe("more than 99 unread chat messages");
+    expect(countLabelFor("notifications", 0)).toBeUndefined();
   });
 });
 

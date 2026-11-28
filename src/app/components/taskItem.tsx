@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import { CheckCircleIcon, TrashIcon } from './icons/AppIcons';
 import { isUserFacing } from "@/lib/apiClient";
 import { focusFallback } from "@/lib/focusFallback";
-import { useCreateSubTask, useDeleteSubTask, useSetSubTaskStatus, useSetTaskStatus } from "@/lib/query/mutations";
+import { useCreateSubTask, useDeleteSubTask, useSetSubTaskStatus } from "@/lib/query/mutations";
 import { failureOf } from "@/lib/query/unwrap";
 import { ITask } from "../interface/ITask";
 import { ISubTask } from '../interface/ISubTask';
@@ -13,6 +13,9 @@ import { ISubTaskFormValues } from '../interface/forms/ISubTaskFormValues';
 import InputBox from './inputBox';
 import AssigneeChip from './tasks/AssigneeChip';
 import { canDeleteTask } from './tasks/assignee';
+import { useTaskDone } from './tasks/useTaskDone';
+import { DoneCheck } from './ui/DoneCheck';
+import { doneTitleClasses } from './ui/doneMoment';
 
 interface TaskItemProps {
   task: ITask;
@@ -39,7 +42,6 @@ export function TaskItem({
 }: TaskItemProps) {
   // Server data goes through mutations: optimistic status, per-parent serialization
   // (scope) and invalidation live in lib/query. This component keeps no request state.
-  const setTaskStatus = useSetTaskStatus(task.task_id);
   const setSubTaskStatus = useSetSubTaskStatus(task.task_id);
   const createSubTask = useCreateSubTask(task.task_id);
   const deleteSubTask = useDeleteSubTask(task.task_id);
@@ -49,7 +51,9 @@ export function TaskItem({
   // Focus lands here if deleting a subtask removes the button that was focused.
   const titleRef = useRef<HTMLButtonElement>(null);
   const isComplete = task.status === "Complete"; // already optimistic when a toggle is pending
-  const isUpdating = setTaskStatus.isPending || setSubTaskStatus.isPending;
+  // R1: the task's own check is the done moment (Complete → "Done. That's N today." with Undo).
+  const taskDone = useTaskDone(task, { onError: (message) => notify?.(message, 'error') });
+  const isUpdating = setSubTaskStatus.isPending || taskDone.pending;
   const hasSubtasks = subTasks && subTasks.length > 0;
 
   const initialValues = useMemo<ISubTaskFormValues>(
@@ -122,15 +126,13 @@ export function TaskItem({
     });
   }, [deleteSubTask, notify]);
 
-  const handleCheckToggle = useCallback((e: React.ChangeEvent<HTMLInputElement>, type: 'task' | 'subtask', subtaskId?: string) => {
+  const handleCheckToggle = useCallback((e: React.SyntheticEvent, type: 'task' | 'subtask', subtaskId?: string) => {
     e.stopPropagation();
     // The checkbox is disabled while pending; this guards rapid double clicks.
     if (isUpdating) return;
 
-    const itemType = type === 'task' ? 'Task' : 'Subtask';
-    const newStatus = type === 'task'
-      ? (task.status === "Complete" ? "Pending" : "Complete")
-      : (subTasks?.find(st => st.taskSubInstance_id === subtaskId)?.status === "Complete" ? "Pending" : "Complete");
+    const itemType = 'Subtask';
+    const newStatus = subTasks?.find(st => st.taskSubInstance_id === subtaskId)?.status === "Complete" ? "Pending" : "Complete";
     const statusText = newStatus === "Complete" ? "completed" : "marked as pending";
 
     const audio = new Audio('/soundfx/3.mp3');
@@ -147,12 +149,12 @@ export function TaskItem({
     };
 
     if (type === 'task') {
-      setTaskStatus.mutate({ taskId: task.task_id, to: newStatus, from: task.status }, handlers);
+      taskDone.toggle();
     } else {
       if (!subtaskId) return;
       setSubTaskStatus.mutate({ taskId: task.task_id, subtaskId, to: newStatus }, handlers);
     }
-  }, [isUpdating, task.task_id, task.status, subTasks, notify, setTaskStatus, setSubTaskStatus]);
+  }, [isUpdating, task.task_id, subTasks, notify, setSubTaskStatus, taskDone]);
 
   // Priority color mapping (more subtle). RD-2: priority tokens (board 18 --p-*).
   const priorityColors = {
@@ -178,7 +180,7 @@ export function TaskItem({
       <div 
         role="presentation"
         className={`flex flex-row w-full h-[46px] items-center rounded-[10px] hover:bg-th-row-hover 
-          cursor-pointer gap-3 pr-4 pl-3 mb-1 ${isComplete ? 'opacity-70' : ''} ${priorityColor}`}
+          cursor-pointer gap-3 pr-4 pl-3 mb-1 ${priorityColor}`}
         onClick={() => {
           handleUpdateTask();
         }}
@@ -189,24 +191,15 @@ export function TaskItem({
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setShowDeleteModal(false);
         }}
       >
-        <div className="flex items-center justify-center">
-          <div className="group w-6 h-6 relative">
-            <input
-              id={`checkTask-${task.task_id}`}
-              type="checkbox"
-              onChange={(e) => handleCheckToggle(e, 'task')}
-              onClick={e => e.stopPropagation()}
-              checked={isComplete}
-              disabled={isUpdating}
-              aria-label={isComplete ? 'Mark task as pending' : 'Mark task as complete'}
-              className="peer appearance-none w-full h-full cursor-pointer"
-            />
-            <div className="absolute inset-0 rounded-full border-[2px] border-solid border-th-check-ring peer-checked:border-0 group-hover:border-0 pointer-events-none" />
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 peer-checked:opacity-100 pointer-events-none">
-              <CheckCircleIcon size={26} className="text-th-check-fill" />
-            </div>
-          </div>
-        </div>
+        {/* R1 the done moment (board 02): a 44 px check; its click never opens the editor. */}
+        <span role="presentation" className="-ml-2.5 flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
+          <DoneCheck done={isComplete} title={task.title} disabled={isUpdating} onToggle={() => {
+            if (isUpdating) return;
+            const audio = new Audio('/soundfx/3.mp3');
+            audio.play().catch(error => console.warn('Audio playback failed:', error));
+            taskDone.toggle();
+          }} />
+        </span>
         
         <div className="flex flex-col flex-1 min-w-0">
           <div className="flex items-center justify-between w-full">
@@ -220,8 +213,8 @@ export function TaskItem({
                   handleUpdateTask();
                 }}
                 className={`flex-1 font-ui text-4 text-start ${task.status === 'Complete'
-                ? 'line-through text-th-done-ink'
-                : 'text-th-task'}`}>
+                ? doneTitleClasses(true)
+                : `text-th-task ${doneTitleClasses(false)}`}`}>
                 {task.title}
               </button>
               {priorityChipColor && (

@@ -66,7 +66,7 @@ export default function NotificationCard({ notification, time, onMarkRead, pendi
                 e.stopPropagation();
                 onMarkRead(notif_id);
               }}
-              className="flex flex-row gap-[5px] px-[10px] h-[30px] w-fit bg-background font-lato text-[10px] text-th-ncard-t items-center rounded-[5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-th-focus"
+              className="flex flex-row gap-[5px] px-[10px] h-[30px] w-fit bg-surface-raised font-lato text-[10px] text-th-ncard-t items-center rounded-[5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-th-focus"
             >
               <svg aria-hidden="true" width="10" height="10" viewBox="0 0 150 150" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path d="M131.25 75.0139C131.25 43.9592 106.055 18.7639 75 18.7639C43.9453 18.7639 18.75 43.9592 18.75 75.0139C18.75 106.069 43.9453 131.264 75 131.264C106.055 131.264 131.25 106.069 131.25 75.0139Z" stroke="white" strokeWidth="10" strokeMiterlimit="10"/>
