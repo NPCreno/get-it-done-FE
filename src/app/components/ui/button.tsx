@@ -13,7 +13,7 @@ export const buttonVariants = cva(
     "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control border border-transparent",
     "font-btn [font-weight:var(--w-btn)] leading-none no-underline cursor-pointer select-none",
     "transition-colors duration-fast ease-in-soft",
-    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+    "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
     "disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45",
     "[&_svg]:size-5 [&_svg]:shrink-0",
   ].join(" "),

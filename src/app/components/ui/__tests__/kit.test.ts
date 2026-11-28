@@ -36,6 +36,12 @@ describe("Button", () => {
     expect(c).toContain("rounded-control");
   });
 
+  it("the rendered class keeps an outline STYLE (tailwind-merge v3 drops a bare `outline` as a width)", () => {
+    const out = html(h(Button, { className: "outline-2" }, "x"));
+    expect(out).toContain("focus-visible:[outline-style:solid]");
+    expect(html(h(TextField, { id: "o", label: "Email" }))).toContain("focus-visible:[outline-style:solid]");
+  });
+
   it("is a type=button by default", () => {
     expect(html(h(Button, null, "Add task"))).toContain('type="button"');
   });

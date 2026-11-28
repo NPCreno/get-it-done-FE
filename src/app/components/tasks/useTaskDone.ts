@@ -87,23 +87,23 @@ export function useTaskDone(task: { task_id: string; status: "Pending" | "Comple
   );
 
   const undo = useCallback(() => {
-    setStatus.mutate(undoVarsFor(task.task_id), { onError: fail });
+    // The row that asked may be gone (Today moved it to "Completed"): mutateAsync settles regardless.
+    void setStatus.mutateAsync(undoVarsFor(task.task_id)).catch(fail);
   }, [setStatus, task.task_id, fail]);
 
   const toggle = useCallback(() => {
     if (setStatus.isPending) return;
     const to = done ? "Pending" : "Complete";
-    setStatus.mutate(
-      { taskId: task.task_id, to, from: done ? "Complete" : "Pending" },
-      {
-        onSuccess: async () => {
-          if (to !== "Complete" || !toast) return;
-          const n = await readDoneToday(qc, userId);
-          showDoneToast(toast, n, undo);
-        },
-        onError: fail,
-      }
-    );
+    // mutateAsync, not mutate callbacks: on Today a done row moves to "Completed" and unmounts at once, and
+    // TanStack drops a per-call onSuccess after unmount. The promise still settles, so the toast still shows.
+    void setStatus
+      .mutateAsync({ taskId: task.task_id, to, from: done ? "Complete" : "Pending" })
+      .then(async () => {
+        if (to !== "Complete" || !toast) return;
+        const n = await readDoneToday(qc, userId);
+        showDoneToast(toast, n, undo);
+      })
+      .catch(fail);
   }, [setStatus, done, task.task_id, toast, qc, userId, undo, fail]);
 
   return { done, toggle, undo, pending: setStatus.isPending };

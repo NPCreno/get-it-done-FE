@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * R1 kit, the client controls of board 02: tabs, nav item, switch, radio card.
  */
 
-const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
+const FOCUS = "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 
 /* ------------------------------------------------------------------ Tabs */
 
@@ -233,7 +233,7 @@ export function RadioCards({ name, legend, options, value, onValueChange, classN
               key={o.value}
               className={cn(
                 "relative flex flex-1 cursor-pointer flex-col gap-2.5 rounded-card bg-surface-raised",
-                "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring",
+                "has-[:focus-visible]:[outline-style:solid] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring",
                 on ? "border-2 border-accent-text bg-accent-subtle p-[13px]" : "border border-border-strong p-[14px]"
               )}
             >

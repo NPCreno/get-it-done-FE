@@ -40,7 +40,7 @@ export function DoneCheck({ done, title, onToggle, disabled, className, freezeBu
       }}
       className={cn(
         "relative grid size-11 shrink-0 place-items-center rounded-full bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-45",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+        "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
         className
       )}
     >

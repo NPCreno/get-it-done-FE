@@ -20,7 +20,7 @@ import type { AppTheme } from "@/lib/appearance";
  * draws; everything else is the live component.
  */
 
-const RING = "outline outline-2 outline-offset-2 outline-focus-ring";
+const RING = "[outline-style:solid] outline-2 outline-offset-2 outline-focus-ring";
 
 function Section({ title, kind, children }: { title: string; kind: string; children: React.ReactNode }) {
   return (
@@ -107,7 +107,7 @@ function Frame({ theme, mode }: { theme: AppTheme; mode: "light" | "dark" }) {
   return (
     <div className="flex flex-none flex-col gap-4">
       <p className="font-poppins text-[22px] font-semibold leading-7">Components · {theme} · {mode}</p>
-      <div data-theme={theme} data-mode={mode} className={`w-[1200px] bg-surface px-14 pb-6 pt-12 font-body text-base leading-6 text-primary outline outline-1 outline-border`} data-kit-frame={key}>
+      <div data-theme={theme} data-mode={mode} className={`w-[1200px] bg-surface px-14 pb-6 pt-12 font-body text-base leading-6 text-primary [outline-style:solid] outline-1 outline-border`} data-kit-frame={key}>
         <div className="flex items-end justify-between pb-8">
           <div className="flex flex-col gap-2">
             <p className="font-body text-sm font-bold leading-5 text-secondary">shadcn mapping · radius: controls 10, cards 14, pills full</p>
@@ -128,7 +128,7 @@ function Frame({ theme, mode }: { theme: AppTheme; mode: "light" | "dark" }) {
         <Section title="Input and select" kind="Input: Server inside a client form · Select: Client">
           <div className="grid grid-cols-4 gap-4">
             <TextField label="Email" placeholder="you@example.com" hint="Default" />
-            <TextField label="Email" defaultValue="rence@" hint="Focused" className="[&_input]:outline [&_input]:outline-2 [&_input]:outline-offset-2 [&_input]:outline-focus-ring" />
+            <TextField label="Email" defaultValue="rence@" hint="Focused" className="[&_input]:[outline-style:solid] [&_input]:outline-2 [&_input]:outline-offset-2 [&_input]:outline-focus-ring" />
             <TextField label="Email" defaultValue="rence@gmail" error="Add the full address, like name@example.com." />
             <TextField label="Password" type="password" defaultValue="lemontree42" success="Long enough. You're set." />
           </div>

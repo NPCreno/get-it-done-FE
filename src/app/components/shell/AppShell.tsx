@@ -65,7 +65,7 @@ function Logo({ withWord, className, href }: { withWord: "always" | "desk" | "ne
       aria-label={LOGO_LABEL}
       className={cn(
         "inline-flex min-h-11 items-center gap-2.5 rounded-control text-primary no-underline",
-        "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+        "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
         className
       )}
     >

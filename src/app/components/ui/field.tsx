@@ -15,7 +15,7 @@ export function controlClasses(invalid = false): string {
   return cn(
     "w-full min-h-[var(--h-field)] rounded-field bg-surface-raised text-primary font-body text-base leading-6",
     "placeholder:text-secondary",
-    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+    "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
     "disabled:cursor-not-allowed disabled:opacity-45",
     invalid
       ? "border-2 border-error px-[13px]"

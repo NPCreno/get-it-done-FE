@@ -51,7 +51,7 @@ export function Select({ label, options, value, defaultValue, onValueChange, pla
           className={cn(
             controlClasses(Boolean(error)),
             "group flex items-center justify-between gap-2 text-left cursor-pointer",
-            "data-[state=open]:outline data-[state=open]:outline-2 data-[state=open]:outline-offset-2 data-[state=open]:outline-focus-ring",
+            "data-[state=open]:[outline-style:solid] data-[state=open]:outline-2 data-[state=open]:outline-offset-2 data-[state=open]:outline-focus-ring",
             "data-[placeholder]:text-secondary"
           )}
         >
