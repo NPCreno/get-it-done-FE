@@ -1,222 +1,168 @@
 "use client";
 import React, { useState } from "react";
-import { useFormik } from "formik";
+import { useFormik, type FormikTouched } from "formik";
+import { Loader2 } from "lucide-react";
 import { signUpSchema } from "@/app/schemas/signUpSchema";
 import { createUser } from "@/app/api/userRequests";
 import { toSignupRequest } from "@/app/contracts/mappers";
 import { isUserFacing } from "@/lib/apiClient";
-import InputBox from "@/app/components/inputBox";
+import { LEGAL_LINKS } from "@/lib/passwordReset";
+import { Button } from "@/app/components/ui/button";
+import { TextField } from "@/app/components/ui/field";
+import { InlineAlert } from "@/app/components/ui/display";
 import WakeHint from "./WakeHint";
+import { PasswordField } from "./PasswordField";
+import { AUTH_INLINE_LINK, AUTH_SMALL, AuthAltLine, AuthTitle } from "./AuthLayout";
+import { SIGNED_UP_COPY, SIGNUP_COPY, passwordHint, showTermsLine } from "./authCopy";
+import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
 
-interface SignupFormValues {
-  username: string;
+export interface SignupFormValues {
   fullname: string;
+  username: string;
   email: string;
   password: string;
-  confirmPassword: string;
-  tier: string;
 }
 
+const EMPTY: SignupFormValues = { fullname: "", username: "", email: "", password: "" };
+
+/**
+ * R2 sign up (board 06). Creates the account through the BFF `/api/auth/signup` (BUG-07's duplicate message
+ * comes back as a user-facing failure), then logs in through `/api/auth/login`. Today's username field stays,
+ * after "Your name" (a listed deviation). The terms line shows only with real Terms and Privacy links.
+ */
 export default function SignupForm({
-  onChangeView,
+  onSignedUp,
+  preview,
 }: {
-  onChangeView: (view: "login" | "signedUp") => void;
+  onSignedUp: () => void;
+  /** `/dev/auth` only: start in a drawn state. */
+  preview?: { values: SignupFormValues; touched?: FormikTouched<SignupFormValues> };
 }) {
-  const [isLoading, setIsLoading] = useState(false);
+  const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [failures, setFailures] = useState(0);
+  const alertRef = useFocusOnFailure(failures);
+  const loginHref = useNextAwareHref("/login");
 
-  // Handle input change for InputBox component
-  const handleInputChange = (fieldName: string) => (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    formik.setFieldValue(fieldName, e.target.value);
-  };
-
-  // Handle form submission
-  const handleSubmit = async (values: SignupFormValues) => {
-    setIsLoading(true);
-    setError("");
-    
-    try {
-      // Create user payload
-      const userPayload = toSignupRequest(values);
-
-      // Create user
-      const signupResponse = await createUser(userPayload);
-
-      if (!signupResponse.ok) {
-        if (isUserFacing(signupResponse)) setError(signupResponse.message);
-        return;
-      }
-
-      // Log in the user
-      // The route handler sets the auth cookies server-side
-      const loginResponse = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          usernameOrEmail: values.email,
-          password: values.password,
-          rememberMe: true,
-        }),
-      });
-      const loginResult = await loginResponse.json().catch(() => ({}));
-
-      if (loginResponse.ok && loginResult.success) {
-        onChangeView("signedUp");
-      } else {
-        setError("Account created, but sign-in failed. Please log in.");
-      }
-      
-    } catch (error) {
-      console.error("Signup error:", error);
-      if (error instanceof Error) {
-        setError(error.message || "An error occurred during signup. Please try again.");
-      } 
-    }finally {
-      setIsLoading(false);
-    }
+  const fail = (message: string) => {
+    setError(message);
+    setFailures((n) => n + 1);
   };
 
   const formik = useFormik<SignupFormValues>({
-    initialValues: {
-      username: "",
-      fullname: "",
-      email: "",
-      password: "",
-      confirmPassword: "",
-      tier: "free",
-    },
+    initialValues: preview?.values ?? EMPTY,
+    initialTouched: preview?.touched,
+    // The preview shows its drawn error at once.
+    validateOnMount: Boolean(preview),
     validationSchema: signUpSchema,
-    onSubmit: handleSubmit,
+    onSubmit: async (values) => {
+      setPending(true);
+      setError("");
+      let ok = false;
+      try {
+        const signup = await createUser(toSignupRequest(values));
+        if (!signup.ok) {
+          if (isUserFacing(signup)) fail(signup.message);
+          return;
+        }
+        // The route handler sets the auth cookies server-side.
+        const login = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ usernameOrEmail: values.email, password: values.password, rememberMe: true }),
+        });
+        const result = (await login.json().catch(() => ({}))) as { success?: boolean };
+        if (login.ok && result.success) {
+          ok = true;
+          onSignedUp();
+        } else {
+          fail(SIGNED_UP_COPY.loginFailed);
+        }
+      } catch (e) {
+        fail(e instanceof Error && e.message ? e.message : "An error occurred during signup. Please try again.");
+      } finally {
+        if (!ok) setPending(false);
+      }
+    },
   });
+  const formRef = useFocusFirstInvalid(formik.submitCount, formik.isSubmitting, formik.isValid);
 
+  const errorOf = (name: keyof SignupFormValues) => (formik.touched[name] ? formik.errors[name] : undefined);
+  const pwHint = passwordHint(formik.values.password, Boolean(formik.touched.password) || formik.submitCount > 0);
 
   return (
-    <div className="w-full max-w-md p-8 space-y-6 bg-th-card rounded-lg shadow-md">
-      <div className="space-y-2 text-center">
-        <h2 className="text-3xl font-bold text-th-acc-t">Create an account</h2>
-        <p className="text-th-ink-body">
-          Enter your information to create an account
-        </p>
-      </div>
-      
-      {error && (
-        <div className="p-4 text-sm text-th-alert-t bg-th-alert-bg rounded-lg" role="alert">
+    <>
+      <AuthTitle title={SIGNUP_COPY.title} subtitle={SIGNUP_COPY.subtitle} />
+      {error ? (
+        <InlineAlert ref={alertRef} tabIndex={-1} tone="error">
           {error}
-        </div>
-      )}
-      
-      <form className="space-y-4" onSubmit={formik.handleSubmit}>
-        <div className="space-y-2">
-          <div className="relative">
-              <InputBox
-                label="Username"
-                placeholder="Choose a username"
-                value={{ name: formik.values.username }}
-                onChange={handleInputChange('username')}
-                type="text"
-                onBlur={formik.handleBlur}
-                error={formik.touched.username ? formik.errors.username : undefined}
-                disabled={isLoading}
-                isLabelVisible={true}
-                customClass="w-full"
-              />
-          </div>
-        </div>
-        
-        <div className="space-y-2">
-          <div className="relative">
-              <InputBox
-                label="Full Name"
-                placeholder="Enter your full name"
-                value={{ name: formik.values.fullname }}
-                onChange={handleInputChange('fullname')}
-                type="text"
-                onBlur={formik.handleBlur}
-                error={formik.touched.fullname ? formik.errors.fullname : undefined}
-                disabled={isLoading}
-                isLabelVisible={true}
-                customClass="w-full"
-              />
-          </div>
-        </div>
-        
-        <div className="space-y-2">
-          <div className="relative">
-              <InputBox
-                label="Email"
-                placeholder="Enter your email"
-                value={{ name: formik.values.email }}
-                onChange={handleInputChange('email')}
-                type="email"
-                onBlur={formik.handleBlur}
-                error={formik.touched.email ? formik.errors.email : undefined}
-                disabled={isLoading}
-                isLabelVisible={true}
-                customClass="w-full"
-              />
-          </div>
-        </div>
-        
-        <div className="space-y-2">
-          <div className="relative">
-              <InputBox
-                label="Password"
-                placeholder="Create a password"
-                value={{ name: formik.values.password }}
-                onChange={handleInputChange('password')}
-                type="password"
-                onBlur={formik.handleBlur}
-                error={formik.touched.password ? formik.errors.password : undefined}
-                disabled={isLoading}
-                isLabelVisible={true}
-                customClass="w-full"
-              />
-          </div>
-        </div>
-        
-        <div className="space-y-2">
-          <div className="relative">
-              <InputBox
-                label="Confirm Password"
-                placeholder="Confirm your password"
-                value={{ name: formik.values.confirmPassword }}
-                onChange={handleInputChange('confirmPassword')}
-                type="password"
-                onBlur={formik.handleBlur}
-                error={formik.touched.confirmPassword ? formik.errors.confirmPassword : undefined}
-                disabled={isLoading}
-                isLabelVisible={true}
-                customClass="w-full"
-              />
-          </div>
-        </div>
-        
-        <div className="grid gap-2">
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-th-on-acc bg-th-acc focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[var(--card)] focus:ring-th-focus disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {isLoading ? "Creating account..." : "Create account"}
-          </button>
-          {/* UX-03: a cold start can take up to a minute; say so after 5 s. */}
-          <WakeHint pending={isLoading} />
-        </div>
+        </InlineAlert>
+      ) : null}
+      <form ref={formRef} noValidate className="flex flex-col gap-4" onSubmit={formik.handleSubmit}>
+        <TextField
+          label={SIGNUP_COPY.name}
+          name="fullname"
+          autoComplete="name"
+          value={formik.values.fullname}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={errorOf("fullname")}
+          disabled={pending}
+        />
+        <TextField
+          label={SIGNUP_COPY.username}
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={formik.values.username}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={errorOf("username")}
+          disabled={pending}
+        />
+        <TextField
+          label={SIGNUP_COPY.email}
+          name="email"
+          type="email"
+          autoComplete="email"
+          value={formik.values.email}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={errorOf("email")}
+          disabled={pending}
+        />
+        <PasswordField
+          label={SIGNUP_COPY.password}
+          name="password"
+          autoComplete="new-password"
+          value={formik.values.password}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          hint={pwHint}
+          disabled={pending}
+        />
+        <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending} aria-busy={pending || undefined}>
+          {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
+          {SIGNUP_COPY.submit}
+        </Button>
+        {/* UX-03: a cold start can take up to a minute; say so after 5 s. */}
+        <WakeHint pending={pending} />
+        {showTermsLine(LEGAL_LINKS) && LEGAL_LINKS ? (
+          <p className={AUTH_SMALL}>
+            {SIGNUP_COPY.terms[0]}
+            <a href={LEGAL_LINKS.terms} className={AUTH_INLINE_LINK}>
+              {SIGNUP_COPY.terms[1]}
+            </a>
+            {SIGNUP_COPY.terms[2]}
+            <a href={LEGAL_LINKS.privacy} className={AUTH_INLINE_LINK}>
+              {SIGNUP_COPY.terms[3]}
+            </a>
+            {SIGNUP_COPY.terms[4]}
+          </p>
+        ) : null}
       </form>
-      
-      <div className="text-sm text-center text-th-ink-body">
-        Already have an account?{" "}
-        <button
-          type="button"
-          onClick={() => onChangeView("login")}
-          className="font-medium text-th-acc-t transition-colors"
-          disabled={isLoading}
-        >
-          Sign in
-        </button>
-      </div>
-    </div>
+      <AuthAltLine alt={{ lead: SIGNUP_COPY.altLead, label: SIGNUP_COPY.altLink, href: loginHref }} />
+    </>
   );
 }

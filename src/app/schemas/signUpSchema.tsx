@@ -1,5 +1,9 @@
 import * as yup from "yup";
 
+/** Board 06's email hint (R2). yup's own `email()` accepts "name@host", so the domain must also have a dot. */
+const EMAIL_HINT = "Add the full address, like name@example.com.";
+const FULL_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const signUpSchema = yup.object().shape({
   fullname: yup
     .string()
@@ -19,18 +23,14 @@ export const signUpSchema = yup.object().shape({
 
   email: yup
     .string()
-    .email("Invalid email format")
-    .required("Email is required"),
+    .required("Email is required")
+    .email(EMAIL_HINT)
+    .matches(FULL_ADDRESS, EMAIL_HINT),
 
   password: yup
     .string()
+    .required("Password is required")
     .min(6, "Password must be at least 6 characters long")
     .max(20, "Password must be at most 20 characters long")
-    .matches(/[0-9]/, "Password must contain at least one number")
-    .required("Password is required"),
-
-  confirmPassword: yup
-    .string()
-    .oneOf([yup.ref("password")], "Passwords must match")
-    .required("Confirm password is required"),
+    .matches(/[0-9]/, "Password must contain at least one number"),
 });
