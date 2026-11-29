@@ -110,26 +110,27 @@ let flushing: Promise<number> | null = null;
  */
 export function flushFocusQueue(post: Poster, storage: QueueStorage | null = defaultStorage()): Promise<number> {
   if (flushing) return flushing;
-  flushing = (async () => {
+  const run = async () => {
     let stored = 0;
-    try {
-      for (;;) {
-        const [next] = readFocusQueue(storage);
-        if (!next) break;
-        const outcome = flushOutcomeOf(await post(next));
-        if (outcome === "keep") break;
-        if (outcome === "done") stored += 1;
-        writeFocusQueue(
-          readFocusQueue(storage).filter((i) => i.clientId !== next.clientId),
-          storage
-        );
-      }
-    } finally {
-      flushing = null;
+    for (;;) {
+      const [next] = readFocusQueue(storage);
+      if (!next) break;
+      const outcome = flushOutcomeOf(await post(next));
+      if (outcome === "keep") break;
+      if (outcome === "done") stored += 1;
+      writeFocusQueue(
+        readFocusQueue(storage).filter((i) => i.clientId !== next.clientId),
+        storage
+      );
     }
     return stored;
-  })();
-  return flushing;
+  };
+  // `.finally` always runs after this assignment, even when an empty queue finishes at once.
+  const current = run().finally(() => {
+    if (flushing === current) flushing = null;
+  });
+  flushing = current;
+  return current;
 }
 
 type QueuedListener = () => void;
