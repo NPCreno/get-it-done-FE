@@ -5,7 +5,7 @@ import { Button } from "@/app/components/ui/button";
 import { TextField } from "@/app/components/ui/field";
 import { Select } from "@/app/components/ui/select";
 import { Avatar, Badge, Card, DailySegments, EmptyState, InlineAlert, ProgressBar } from "@/app/components/ui/display";
-import { NavItem, RadioCards, Switch, Tabs } from "@/app/components/ui/controls";
+import { Checkbox, NavItem, RadioCards, Switch, Tabs } from "@/app/components/ui/controls";
 import { ConfirmDialog, Sheet } from "@/app/components/ui/overlay";
 import { ToastView } from "@/app/components/ui/toast";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
@@ -193,6 +193,9 @@ function Frame({ theme, mode }: { theme: AppTheme; mode: "light" | "dark" }) {
               <Cap>Switch</Cap>
               <span className="flex items-center gap-3"><Switch checked={daily} onCheckedChange={setDaily} label="Daily summary" />{daily ? "On" : "Off"}</span>
               <span className="flex items-center gap-3"><Switch checked={weekly} onCheckedChange={setWeekly} label="Weekly email" />{weekly ? "On" : "Off"}</span>
+              <Cap>Checkbox (R2)</Cap>
+              <Checkbox label="Remember me" />
+              <Checkbox label="Remember me" defaultChecked />
             </div>
             <div className="flex flex-col gap-3">
               <Cap>Radio card</Cap>

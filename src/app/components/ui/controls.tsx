@@ -1,10 +1,11 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /*
- * R1 kit, the client controls of board 02: tabs, nav item, switch, radio card.
+ * R1 kit, the client controls of board 02: tabs, nav item, switch, radio card; R2 adds the checkbox.
  */
 
 const FOCUS = "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
@@ -201,6 +202,46 @@ export const Switch = React.forwardRef<HTMLButtonElement, {
   </button>
 ));
 Switch.displayName = "Switch";
+
+/* ------------------------------------------------------------------ Checkbox */
+
+/**
+ * R2 (plan 55-R2 addendum, "Remember me"): a native checkbox, so the label, Space and form semantics work as
+ * usual. A 20 px box with a 6 px radius: `border-strong` on `surface-raised` unticked, `accent-fill` with an
+ * `on-accent` tick when ticked. The label is body-sm (14/20) in `text-secondary`; the row is 44 px tall, so the
+ * whole label is the hit area.
+ */
+export const Checkbox = React.forwardRef<
+  HTMLInputElement,
+  Omit<React.InputHTMLAttributes<HTMLInputElement>, "type"> & { label: React.ReactNode }
+>(({ label, className, id, ...props }, ref) => {
+  const auto = React.useId();
+  const inputId = id ?? auto;
+  return (
+    <label htmlFor={inputId} className={cn("inline-flex min-h-11 cursor-pointer items-center gap-2.5 self-start", className)}>
+      <span className="relative grid size-5 shrink-0 place-items-center">
+        <input
+          ref={ref}
+          id={inputId}
+          type="checkbox"
+          className={cn(
+            "peer size-5 cursor-pointer appearance-none rounded-[6px] border border-border-strong bg-surface-raised",
+            "transition-colors duration-fast checked:border-accent-fill checked:bg-accent-fill disabled:cursor-not-allowed disabled:opacity-45",
+            FOCUS
+          )}
+          {...props}
+        />
+        <Check
+          aria-hidden="true"
+          strokeWidth={3}
+          className="pointer-events-none absolute hidden size-3.5 text-on-accent peer-checked:block"
+        />
+      </span>
+      <span className="font-body text-sm leading-5 text-secondary">{label}</span>
+    </label>
+  );
+});
+Checkbox.displayName = "Checkbox";
 
 /* ------------------------------------------------------------------ RadioCard */
 

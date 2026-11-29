@@ -16,6 +16,7 @@ import {
   TOO_MANY_REQUESTS,
   forgotSentMessage,
   loginAlertFor,
+  loginRequestBody,
   passwordHint,
   showTermsLine,
   wrongCredentialsParts,
@@ -178,5 +179,27 @@ describe("forgot password", () => {
     expect(html).toContain('role="status"');
     expect(text(html)).toContain("Send the link again");
     expect(text(html)).toContain("Back to log in");
+  });
+});
+
+describe("Remember me (plan 55-R2 addendum: kept, a deviation from board 06)", () => {
+  it("unticked sends rememberMe: false; ticked sends true", () => {
+    expect(loginRequestBody({ usernameOrEmail: "a@b.co", password: "pw1", rememberMe: false })).toEqual({
+      usernameOrEmail: "a@b.co",
+      password: "pw1",
+      rememberMe: false,
+    });
+    expect(loginRequestBody({ usernameOrEmail: "a@b.co", password: "pw1", rememberMe: true }).rememberMe).toBe(true);
+  });
+
+  it("the box is labelled 'Remember me', unticked by default, between the password field and 'Log in'", () => {
+    expect(LOGIN_COPY.rememberMe).toBe("Remember me");
+    const html = renderToStaticMarkup(createElement(LoginForm, {}));
+    const box = html.match(/<input[^>]*type="checkbox"[^>]*>/)?.[0] ?? "";
+    expect(box).toContain('name="rememberMe"');
+    expect(box).not.toMatch(/checked=""/);
+    const t = text(html);
+    expect(t.indexOf("Password")).toBeLessThan(t.indexOf("Remember me"));
+    expect(t.indexOf("Remember me")).toBeLessThan(t.lastIndexOf("Log in"));
   });
 });
