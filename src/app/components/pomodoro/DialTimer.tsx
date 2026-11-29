@@ -1,4 +1,5 @@
 "use client";
+import LinkedTaskLine from "./LinkedTaskLine";
 import { Pause, Play, RotateCcw, X } from "lucide-react";
 import { DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
 import { DIAL, dialNumbers, dialTicksPath, dialWedgePath } from "./geometry";
@@ -61,6 +62,7 @@ export default function DialTimer({ ctl }: { ctl: PomodoroController }) {
       </div>
 
       <p className={`text-[15px] leading-[22px] text-center ${s.txt2}`}>{faceLine(ctl.phase, ctl.type)}</p>
+      <LinkedTaskLine ctl={ctl} className={`${s.txt2} `} />
 
       <div className="flex items-center gap-5">
         <button

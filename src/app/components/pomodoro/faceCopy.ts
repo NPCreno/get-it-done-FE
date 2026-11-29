@@ -85,3 +85,8 @@ export function miniCaption(style: "ticket" | "horizon", phase: TimerPhase, type
   if (type !== "pomodoro") return "Break";
   return style === "ticket" ? `${Math.min(rounds + 1, FOCUS_ROUNDS_PER_CYCLE)} of ${FOCUS_ROUNDS_PER_CYCLE}` : "Focus";
 }
+
+/** R3 (not drawn, listed in the report): the linked task's line in every face. */
+export function linkedLine(title: string): string {
+  return `On: ${title}`;
+}

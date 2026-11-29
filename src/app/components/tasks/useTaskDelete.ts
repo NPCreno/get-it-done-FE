@@ -1,6 +1,7 @@
 "use client";
 import { useState, type RefObject } from "react";
 import { focusFallback } from "@/lib/focusFallback";
+import { timerService } from "@/lib/timerService";
 import { isUserFacing } from "@/lib/apiClient";
 import { useDeleteRecurringTasks, useDeleteTask } from "@/lib/query/mutations";
 import { settled } from "@/lib/query/unwrap";
@@ -40,6 +41,7 @@ export function useTaskDelete(
     try {
       const response = await settled(deleteTaskMutation.mutateAsync(taskId));
       if (response.ok) {
+        timerService.unlinkIfTask(taskId); // R3: a deleted task can't collect focus
         editor.close();
         focusFallback(headingRef);
         toast.success("Task Deleted", "Your task has been deleted successfully");

@@ -10,6 +10,7 @@ import { getWeekRange } from "@/app/utils/utils";
 import type { ToastController } from "@/hooks/toastController";
 import type { TrendPoint } from "@/app/contracts/responses";
 import { doneToastCopy } from "@/app/components/ui/doneMoment";
+import { timerService } from "@/lib/timerService";
 
 /**
  * R1 the done moment, wired into task rows (board 02 "The done moment", plan 55-R1 §3).
@@ -99,6 +100,8 @@ export function useTaskDone(task: { task_id: string; status: "Pending" | "Comple
     void setStatus
       .mutateAsync({ taskId: task.task_id, to, from: done ? "Complete" : "Pending" })
       .then(async () => {
+        // R3: a finished task stops collecting focus.
+        if (to === "Complete") timerService.unlinkIfTask(task.task_id);
         if (to !== "Complete" || !toast) return;
         const n = await readDoneToday(qc, userId);
         showDoneToast(toast, n, undo);
