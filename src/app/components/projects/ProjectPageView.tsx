@@ -89,7 +89,7 @@ export default function ProjectPageView({ projectId }: { projectId: string }) {
     <TaskToastContext.Provider value={toast}>
       <ToastHost controller={toast} />
       <div
-        className={cn("-mt-2 flex flex-col gap-6 md:mb-4 desk:mb-2", pageIn.active && PAGE_IN_CLASS)}
+        className={cn("-mt-2 flex flex-col gap-6 font-body text-base leading-6 md:mb-4 desk:mb-2", pageIn.active && PAGE_IN_CLASS)}
         onAnimationEnd={pageIn.onAnimationEnd}
       >
         {notAvailable ? (

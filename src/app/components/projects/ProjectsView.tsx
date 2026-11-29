@@ -83,7 +83,7 @@ export default function ProjectsView() {
     <>
       <ToastHost controller={toast} />
       <div
-        className={`flex flex-col gap-6 ${pageIn.active ? PAGE_IN_CLASS : ""}`}
+        className={`flex flex-col gap-6 font-body text-base leading-6 ${pageIn.active ? PAGE_IN_CLASS : ""}`}
         onAnimationEnd={pageIn.onAnimationEnd}
       >
         {state.status !== "loading" && (

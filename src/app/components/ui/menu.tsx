@@ -13,7 +13,8 @@ import { cn } from "@/lib/utils";
  * R3 kit addition: the dropdown menu (not drawn on board 02; it uses the account menu's look from R1's shell).
  * Radix DropdownMenu: arrow keys, Home/End, type-ahead, Esc and focus back to the trigger. A raised card
  * (elevation 1, `shadow-raised`), 4 px padding; items are 44 px, Lato 700 16, `text-secondary`, highlighted on
- * `surface-sunken` in `text-primary`. A destructive item is `text-error` (the delete of board 02).
+ * `surface-sunken` in `text-primary`. A destructive item is `text-error` (the delete of board 02). An item's action
+ * runs once the menu has closed, so a dialog it opens hands focus back to the menu's trigger.
  */
 
 /** The item classes; exported for tests and for the shell's account menu. */
@@ -34,14 +35,52 @@ export interface MenuProps {
   defaultOpen?: boolean;
 }
 
+interface MenuContextValue {
+  /** Runs an item's action with focus already back on the trigger. */
+  select: (action: () => void) => void;
+}
+
+const MenuContext = React.createContext<MenuContextValue | null>(null);
+
 export function Menu({ trigger, children, align = "end", defaultOpen }: MenuProps) {
+  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const selected = React.useRef(false);
+  const ctx = React.useMemo<MenuContextValue>(
+    () => ({
+      select: (action) => {
+        selected.current = true;
+        // Once the menu has closed: focus the trigger, then act. A dialog the action opens records the trigger as
+        // its opener, so closing that dialog brings focus back here instead of leaving it on <body>.
+        window.setTimeout(() => {
+          triggerRef.current?.focus();
+          action();
+        }, 0);
+      },
+    }),
+    []
+  );
   return (
-    <DropdownMenu modal={false} defaultOpen={defaultOpen}>
-      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
-      <DropdownMenuContent align={align} sideOffset={6} className={MENU_CONTENT_CLASSES}>
-        {children}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <MenuContext.Provider value={ctx}>
+      <DropdownMenu modal={false} defaultOpen={defaultOpen}>
+        <DropdownMenuTrigger asChild ref={triggerRef}>
+          {trigger}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align={align}
+          sideOffset={6}
+          className={MENU_CONTENT_CLASSES}
+          onCloseAutoFocus={(e) => {
+            // After a selection focus was already moved (above); Radix's late refocus must not pull it out of a dialog.
+            if (selected.current) {
+              selected.current = false;
+              e.preventDefault();
+            }
+          }}
+        >
+          {children}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </MenuContext.Provider>
   );
 }
 
@@ -54,10 +93,11 @@ export interface MenuItemProps {
 }
 
 export function MenuItem({ onSelect, children, icon, destructive, disabled }: MenuItemProps) {
+  const menu = React.useContext(MenuContext);
   return (
     <DropdownMenuItem
       disabled={disabled}
-      onSelect={() => onSelect()}
+      onSelect={() => (menu ? menu.select(onSelect) : onSelect())}
       className={cn(MENU_ITEM_CLASSES, destructive && "text-error focus:text-error data-[highlighted]:text-error")}
     >
       {icon ? <span aria-hidden="true" className="contents">{icon}</span> : null}
