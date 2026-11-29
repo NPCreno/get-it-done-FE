@@ -92,3 +92,15 @@ export function canDeleteTask(task: { can_delete?: boolean }): boolean {
 export function assigneeAfterProjectChange(previousProjectId: string, nextProjectId: string, assignee: string): string {
   return previousProjectId === nextProjectId ? assignee : UNASSIGNED;
 }
+
+/**
+ * R3: the task creator no longer offers ARCHIVED projects for a new task. A task already in one keeps showing
+ * it (`keepId`, the edited task's project). `archived` comes from the projects overview; unknown = offered.
+ */
+export function selectableProjects<T extends { project_id: string }>(
+  projects: readonly T[],
+  archived: ReadonlySet<string>,
+  keepId?: string | null
+): T[] {
+  return projects.filter((p) => !archived.has(p.project_id) || p.project_id === keepId);
+}
