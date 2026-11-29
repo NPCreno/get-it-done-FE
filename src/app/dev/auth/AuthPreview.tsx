@@ -28,7 +28,7 @@ export default function AuthPreview({ page, reset, empty }: { page: "login" | "s
     <AuthLayout alt={{ lead: LOGIN_COPY.altLead, label: LOGIN_COPY.altLink, href: "/dev/auth?page=signup" }}>
       <LoginForm
         resetEnabled={reset}
-        preview={empty ? undefined : { values: { usernameOrEmail: "rence@gmail.com", password: "lemontree4" }, alert: { kind: "credentials" } }}
+        preview={empty ? undefined : { values: { usernameOrEmail: "rence@gmail.com", password: "lemontree4", rememberMe: false }, alert: { kind: "credentials" } }}
       />
     </AuthLayout>
   );

@@ -7,18 +7,20 @@ import { loginSchema } from "@/app/schemas/loginSchema";
 import { Button } from "@/app/components/ui/button";
 import { TextField } from "@/app/components/ui/field";
 import { InlineAlert } from "@/app/components/ui/display";
+import { Checkbox } from "@/app/components/ui/controls";
 import { currentNext, safeNext } from "@/lib/safeNext";
 import { cn } from "@/lib/utils";
 import { PASSWORD_RESET_ENABLED } from "@/lib/passwordReset";
 import WakeHint from "./WakeHint";
 import { PasswordField } from "./PasswordField";
 import { AUTH_INLINE_LINK, AUTH_TEXT_LINK, AuthAltLine, AuthTitle } from "./AuthLayout";
-import { LOGIN_COPY, loginAlertFor, wrongCredentialsParts, type LoginAlert } from "./authCopy";
+import { LOGIN_COPY, loginAlertFor, loginRequestBody, wrongCredentialsParts, type LoginAlert } from "./authCopy";
 import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
 
 interface LoginFormValues {
   usernameOrEmail: string;
   password: string;
+  rememberMe: boolean;
 }
 
 const RESET_PATH = "/forgot-password";
@@ -59,7 +61,7 @@ export default function LoginForm({
   const signupHref = useNextAwareHref("/signup");
 
   const formik = useFormik<LoginFormValues>({
-    initialValues: preview?.values ?? { usernameOrEmail: "", password: "" },
+    initialValues: preview?.values ?? { usernameOrEmail: "", password: "", rememberMe: false },
     validationSchema: loginSchema,
     onSubmit: async (values) => {
       setPending(true);
@@ -69,7 +71,7 @@ export default function LoginForm({
         const response = await fetch("/api/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ usernameOrEmail: values.usernameOrEmail, password: values.password, rememberMe: false }),
+          body: JSON.stringify(loginRequestBody(values)),
         });
         const result = (await response.json().catch(() => ({}))) as { success?: boolean; message?: unknown };
         if (response.ok && result.success) {
@@ -135,7 +137,15 @@ export default function LoginForm({
           hint={errorOf("password") ? { tone: "error", text: errorOf("password")! } : null}
           disabled={pending}
         />
-        <Button type="submit" size="lg" className="mt-2 w-full" disabled={pending} aria-busy={pending || undefined}>
+        {/* Not on board 06: kept at the user's request (addendum); 16 px above and below (the form gap). */}
+        <Checkbox
+          label={LOGIN_COPY.rememberMe}
+          name="rememberMe"
+          checked={formik.values.rememberMe}
+          onChange={formik.handleChange}
+          disabled={pending}
+        />
+        <Button type="submit" size="lg" className="w-full" disabled={pending} aria-busy={pending || undefined}>
           {pending ? <Loader2 aria-hidden="true" className="animate-spin" /> : null}
           {LOGIN_COPY.submit}
         </Button>

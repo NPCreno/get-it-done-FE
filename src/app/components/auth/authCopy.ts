@@ -11,6 +11,8 @@ export const LOGIN_COPY = {
   email: "Email",
   password: "Password",
   forgot: "Forgot password?",
+  /** Not on board 06: kept at the user's request (plan 55-R2 addendum, a listed deviation). */
+  rememberMe: "Remember me",
   submit: "Log in",
   altLead: "New here?",
   altLink: "Create an account",
@@ -92,6 +94,11 @@ export function loginAlertFor(status: number, message: unknown): LoginAlert {
   const text = typeof message === "string" && message.trim() ? message : null;
   if (status === 429) return { kind: "text", text: text && LOCKOUT.test(text) ? text : TOO_MANY_REQUESTS };
   return { kind: "text", text: text ?? "Login failed" };
+}
+
+/** The `/api/auth/login` body: the "Remember me" box goes through as `rememberMe`, as before R2. */
+export function loginRequestBody(values: { usernameOrEmail: string; password: string; rememberMe: boolean }) {
+  return { usernameOrEmail: values.usernameOrEmail, password: values.password, rememberMe: values.rememberMe === true };
 }
 
 /* ------------------------------------------------------------------ signup */
