@@ -24,6 +24,8 @@ export const buttonVariants = cva(
         secondary: "bg-surface-raised text-primary border-border-strong [border-width:var(--bw-field)] enabled:hover:bg-surface-sunken",
         ghost: "bg-transparent text-primary enabled:hover:bg-surface-sunken",
         destructive: "bg-error text-on-error enabled:hover:opacity-90",
+        // R3: board 09's "Show 4 more": a borderless accent-text button, no padding of its own.
+        text: "bg-transparent text-accent-text !px-0 enabled:hover:underline",
       },
       size: {
         lg: "min-h-[52px] px-6 [font-size:var(--fs-btn)]",

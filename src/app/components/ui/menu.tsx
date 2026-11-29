@@ -1,0 +1,71 @@
+"use client";
+import * as React from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/app/components/shadcn/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+/*
+ * R3 kit addition: the dropdown menu (not drawn on board 02; it uses the account menu's look from R1's shell).
+ * Radix DropdownMenu: arrow keys, Home/End, type-ahead, Esc and focus back to the trigger. A raised card
+ * (elevation 1, `shadow-raised`), 4 px padding; items are 44 px, Lato 700 16, `text-secondary`, highlighted on
+ * `surface-sunken` in `text-primary`. A destructive item is `text-error` (the delete of board 02).
+ */
+
+/** The item classes; exported for tests and for the shell's account menu. */
+export const MENU_ITEM_CLASSES =
+  "flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-control px-3 font-body text-base font-bold leading-6 text-secondary outline-none " +
+  "focus:bg-surface-sunken focus:text-primary data-[highlighted]:bg-surface-sunken data-[highlighted]:text-primary " +
+  "data-[disabled]:pointer-events-none data-[disabled]:opacity-45 [&_svg]:size-5 [&_svg]:shrink-0";
+
+export const MENU_CONTENT_CLASSES =
+  "z-50 min-w-[220px] rounded-card border border-border bg-surface-raised p-1 text-primary shadow-raised";
+
+export interface MenuProps {
+  /** The button that opens the menu (rendered `asChild`): a kit `Button` with an `aria-label`. */
+  trigger: React.ReactElement;
+  children: React.ReactNode;
+  align?: "start" | "end";
+  /** Gallery only: open from the start. */
+  defaultOpen?: boolean;
+}
+
+export function Menu({ trigger, children, align = "end", defaultOpen }: MenuProps) {
+  return (
+    <DropdownMenu modal={false} defaultOpen={defaultOpen}>
+      <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+      <DropdownMenuContent align={align} sideOffset={6} className={MENU_CONTENT_CLASSES}>
+        {children}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+export interface MenuItemProps {
+  onSelect: () => void;
+  children: React.ReactNode;
+  icon?: React.ReactNode;
+  destructive?: boolean;
+  disabled?: boolean;
+}
+
+export function MenuItem({ onSelect, children, icon, destructive, disabled }: MenuItemProps) {
+  return (
+    <DropdownMenuItem
+      disabled={disabled}
+      onSelect={() => onSelect()}
+      className={cn(MENU_ITEM_CLASSES, destructive && "text-error focus:text-error data-[highlighted]:text-error")}
+    >
+      {icon ? <span aria-hidden="true" className="contents">{icon}</span> : null}
+      {children}
+    </DropdownMenuItem>
+  );
+}
+
+export function MenuSeparator() {
+  return <DropdownMenuSeparator className="mx-1 my-1 h-px bg-border" />;
+}
