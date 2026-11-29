@@ -20,6 +20,10 @@ import {
   oauthGrantPath,
   oauthGrantsPath,
   taskAssigneePath,
+  projectPath,
+  projectsOverviewPath,
+  projectSummaryPath,
+  focusSessionsPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -60,6 +64,11 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   oauthGrantRevoke: { build: () => oauthGrantPath(ID), values: { id: ID } },
   // FEAT-09 shared tasks
   taskAssignee: { build: () => taskAssigneePath(ID), values: { task_id: ID } },
+  // R3 (RB-1)
+  projectUpdate: { build: () => projectPath(ID), values: { project_id: ID } },
+  projectsOverview: { build: () => projectsOverviewPath(), values: {} },
+  projectSummary: { build: () => projectSummaryPath(ID), values: { project_id: ID } },
+  focusSessionCreate: { build: () => focusSessionsPath(), values: {} },
 };
 
 describe("request path builders match the vendored contract routes", () => {

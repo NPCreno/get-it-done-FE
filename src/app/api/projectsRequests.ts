@@ -2,6 +2,7 @@ import { apiClient, apiPath } from "@/lib/apiClient";
 import { ProjectListItemSchema, ProjectSchema, ProjectsOverviewSchema, ProjectSummarySchema } from "../contracts/responses";
 import { CreateProjectRequestSchema, SetProjectStatusRequestSchema, UpdateProjectRequestSchema } from "../contracts/requests";
 import type { ProjectStatus } from "../contracts/enums";
+import { projectPath, projectSummaryPath, projectsOverviewPath } from "./paths";
 import type { CreateProjectDraft, UpdateProjectDraft } from "../contracts/mappers";
 
 // The owner comes from the token; nothing here takes a user id for writes.
@@ -43,7 +44,7 @@ export const deleteProjectById = (projectId: string) =>
 
 /** R3 (RB-1): the projects list. `tz` is the browser's IANA zone (week and month buckets). */
 export const getProjectsOverview = (tz: string, opts?: { signal?: AbortSignal }) =>
-  apiClient("/projects/overview", {
+  apiClient(projectsOverviewPath(), {
     query: { tz },
     schema: ProjectsOverviewSchema,
     signal: opts?.signal,
@@ -52,7 +53,7 @@ export const getProjectsOverview = (tz: string, opts?: { signal?: AbortSignal })
 
 /** R3 (RB-1): the project page. A stranger, a missing and a deleted project are all 404. */
 export const getProjectSummary = (projectId: string, tz: string, opts?: { signal?: AbortSignal }) =>
-  apiClient(apiPath`/projects/${projectId}/summary`, {
+  apiClient(projectSummaryPath(projectId), {
     query: { tz },
     schema: ProjectSummarySchema,
     signal: opts?.signal,
@@ -61,7 +62,7 @@ export const getProjectSummary = (projectId: string, tz: string, opts?: { signal
 
 /** R3: mark a project finished, archived or active again (owner only). */
 export const setProjectStatus = (projectId: string, status: ProjectStatus) =>
-  apiClient(apiPath`/projects/${projectId}`, {
+  apiClient(projectPath(projectId), {
     method: "PATCH",
     body: { status },
     requestSchema: SetProjectStatusRequestSchema,

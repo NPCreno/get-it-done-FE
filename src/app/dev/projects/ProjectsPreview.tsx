@@ -9,6 +9,7 @@ import { demoUserRecord } from "@/app/demo/demoUser";
 import { installApiTransport, type ApiTransportRequest } from "@/lib/apiTransport";
 import { createQueryClient } from "@/lib/query/client";
 import { SharingContext } from "@/lib/sharing";
+import { PROJECT_COLORS } from "@/lib/projectColors";
 
 /*
  * R3 /dev/projects: boards 08 and 09 with the boards' own data, on an in-browser transport (no backend), for
@@ -54,7 +55,7 @@ const row = (i: number, [title, done, total, nextTitle, due]: (typeof BOARD_08)[
   project_id: i === 0 ? "website-refresh" : `p${i}`,
   title,
   description: i === 0 ? "New homepage, About and Contact pages before the December newsletter goes out." : null,
-  color: "#FFDAB9",
+  color: PROJECT_COLORS[2].color,
   colorLabel: "Peach",
   due_date: null,
   createdAt: "2026-10-19T09:00:00.000Z",

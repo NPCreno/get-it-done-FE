@@ -99,3 +99,38 @@ describe("R3 request schemas", () => {
     expect(CreateFocusSessionRequestSchema.safeParse({ ...ok, minutes: 2.5 }).success).toBe(false);
   });
 });
+
+describe("R3 schemas match the vendored contract (RB-1)", async () => {
+  const contract = (await import("../api-contract.json")).default as unknown as {
+    projects: { statuses: string[]; roles: string[]; fields: Record<string, string[]> };
+    focus: { minutesMin: number; minutesMax: number; fields: { body: string[]; session: string[] } };
+    tasks: { fields: { completion: string[] } };
+  };
+  const { PROJECT_ROLES, PROJECT_STATUSES } = await import("../enums");
+  const { NextTaskSchema, ProjectOverviewRowSchema } = await import("../responses");
+  const keys = (shape: Record<string, unknown>) => Object.keys(shape).sort();
+
+  it("statuses and roles", () => {
+    expect([...PROJECT_STATUSES]).toEqual(contract.projects.statuses);
+    expect([...PROJECT_ROLES]).toEqual(contract.projects.roles);
+  });
+
+  it("field lists", () => {
+    const F = contract.projects.fields;
+    expect(keys(ProjectOverviewRowSchema.shape)).toEqual([...F.overviewRow, ...F.sharedRowExtra].sort());
+    expect(keys(NextTaskSchema.shape)).toEqual([...F.nextTask].sort());
+    expect(keys(ProjectsOverviewSchema.shape)).toEqual([...F.overview].sort());
+    expect(keys(ProjectsOverviewSchema.shape.counts.shape)).toEqual([...F.counts].sort());
+    expect(keys(ProjectsOverviewSchema.shape.week.shape)).toEqual([...F.week].sort());
+    expect(keys(ProjectSummarySchema.shape)).toEqual([...F.overviewRow, ...F.summaryExtra].sort());
+    expect(keys(CreateFocusSessionRequestSchema.shape)).toEqual([...contract.focus.fields.body].sort());
+    expect(keys(FocusSessionSchema.shape)).toEqual([...contract.focus.fields.session].sort());
+    for (const f of contract.tasks.fields.completion) expect(ProjectTaskSchema.shape).toHaveProperty(f);
+  });
+
+  it("minutes bounds", () => {
+    const ok = { clientId: "00000000-0000-4000-8000-000000000001", startedAt: "2026-11-30T10:00:00.000Z", endedAt: "2026-11-30T13:00:00.000Z" };
+    expect(CreateFocusSessionRequestSchema.safeParse({ ...ok, minutes: contract.focus.minutesMin }).success).toBe(true);
+    expect(CreateFocusSessionRequestSchema.safeParse({ ...ok, minutes: contract.focus.minutesMax }).success).toBe(true);
+  });
+});
