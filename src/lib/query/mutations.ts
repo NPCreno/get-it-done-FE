@@ -12,7 +12,8 @@ import {
   updateTaskApi,
   updateTaskStatus,
 } from "@/app/api/taskRequests";
-import { createProject, deleteProjectById, updateProject } from "@/app/api/projectsRequests";
+import { createProject, deleteProjectById, setProjectStatus, updateProject } from "@/app/api/projectsRequests";
+import type { ProjectStatus } from "@/app/contracts/enums";
 import { updateUser } from "@/app/api/userRequests";
 import type { ApiResult } from "@/lib/apiClient";
 import type { TaskStatus } from "@/app/contracts/enums";
@@ -273,6 +274,16 @@ export function useUpdateProject() {
   return useMutation(
     dataMutationOptions(qc, userId, PROJECT_DATA_KEY, "project-saved", (v: { projectId: string; body: UpdateProjectDraft }) =>
       updateProject(v.projectId, v.body)
+    )
+  );
+}
+
+/** R3: Mark as finished / Archive / back to active. Refreshes the overview and the summary (`projects`). */
+export function useSetProjectStatus() {
+  const { qc, userId } = useCtx();
+  return useMutation(
+    dataMutationOptions(qc, userId, PROJECT_DATA_KEY, "project-saved", (v: { projectId: string; status: ProjectStatus }) =>
+      setProjectStatus(v.projectId, v.status)
     )
   );
 }

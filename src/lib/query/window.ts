@@ -29,3 +29,13 @@ export function windowFor(nowMs: number): TaskWindow {
 export function msUntilNextBucket(nowMs: number): number {
   return (bucketOf(nowMs) + 1) * BUCKET_MS - nowMs;
 }
+
+/**
+ * R3: every task of a project (the project page). `getTasksByProj` returns the tasks due inside the window
+ * plus the undated ones, so a window wide enough for any real due date returns them all. A constant, so the
+ * key never changes.
+ */
+export const ALL_TIME_WINDOW: TaskWindow = {
+  start: "2000-01-01T00:00:00.000Z",
+  end: "2100-01-01T00:00:00.000Z",
+};

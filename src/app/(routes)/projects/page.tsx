@@ -1,11 +1,15 @@
 "use client";
+import { Suspense } from "react";
 import MainLayout from "@/app/components/MainLayout";
 import ProjectsView from "@/app/components/projects/ProjectsView";
 
 export default function ProjectsPage() {
   return (
     <MainLayout>
-      <ProjectsView />
+      {/* The tab lives in `?tab=` (useSearchParams). */}
+      <Suspense fallback={null}>
+        <ProjectsView />
+      </Suspense>
     </MainLayout>
   );
 }

@@ -7,7 +7,7 @@ import {
   getTasksByProject,
   getTasksByUser,
 } from "@/app/api/taskRequests";
-import { getProjectById, getProjectsForUser } from "@/app/api/projectsRequests";
+import { getProjectById, getProjectsForUser, getProjectSummary, getProjectsOverview } from "@/app/api/projectsRequests";
 import { getUser } from "@/app/api/userRequests";
 import { getApiTokens } from "@/app/api/tokensRequests";
 import { checkOAuthAuthorize, getOAuthGrants } from "@/app/api/oauthRequests";
@@ -37,6 +37,18 @@ export const projectsSpec = (id: string) => ({
 export const projectSpec = (id: string, projectId: string) => ({
   queryKey: qk.project(id, projectId),
   queryFn: async ({ signal }: Ctx) => unwrap(await getProjectById(projectId, { signal })),
+});
+
+/** R3: the projects list (board 08). */
+export const projectsOverviewSpec = (id: string, tz: string) => ({
+  queryKey: qk.projectsOverview(id, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getProjectsOverview(tz, { signal })),
+});
+
+/** R3: the project page (board 09). */
+export const projectSummarySpec = (id: string, projectId: string, tz: string) => ({
+  queryKey: qk.projectSummary(id, projectId, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getProjectSummary(projectId, tz, { signal })),
 });
 
 export const upcomingSpec = (id: string, w: TaskWindow) => ({

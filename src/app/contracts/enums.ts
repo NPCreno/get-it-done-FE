@@ -27,6 +27,10 @@ export const BOOLEAN_STRINGS = ["true", "false"] as const;
 // FEAT-09: `assignment` ("<user> assigned you <task>"). A type the FE does not list is dropped from the
 // bell, never fatal (see NotificationsPageSchema).
 export const NOTIFICATION_TYPES = ["achievement", "milestone", "streak", "levelUp", "reward", "taskDue", "assignment"] as const;
+/** R3 (RB-1): a project's status. New projects are always `active`. */
+export const PROJECT_STATUSES = ["active", "finished", "archived"] as const;
+/** R3: the viewer's role on a project summary. */
+export const PROJECT_ROLES = ["owner", "member"] as const;
 export const NOTIFICATION_ACTION_TYPES = ["acknowledge", "complete", "claim"] as const;
 
 export type TaskPriority = (typeof TASK_PRIORITIES)[number];
@@ -38,6 +42,8 @@ export type Theme = (typeof THEMES)[number];
 export type AppTheme = (typeof APP_THEMES)[number];
 export type PomodoroStyle = (typeof POMODORO_STYLES)[number];
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
+export type ProjectRole = (typeof PROJECT_ROLES)[number];
 export type NotificationActionType = (typeof NOTIFICATION_ACTION_TYPES)[number];
 export type BooleanString = (typeof BOOLEAN_STRINGS)[number];
 

@@ -21,12 +21,14 @@ export interface TabItem {
  * A sunken track (4 px padding) with a raised selected tab (1 px `border` ring). Tabs are 40 px, Poppins 600 14.
  * WAI-ARIA tabs: arrow keys, Home and End move and select; only the selected tab is in the tab order.
  */
-export function Tabs({ items, value, onValueChange, label, className, idBase }: {
+export function Tabs({ items, value, onValueChange, label, className, tabClassName, idBase }: {
   items: TabItem[];
   value: string;
   onValueChange: (value: string) => void;
   label: string;
   className?: string;
+  /** Extra classes on every tab (board 08 pads its tabs 14 px, board 02 16 px). */
+  tabClassName?: string;
   /** Prefix for tab ids, so a panel can use `aria-labelledby={`${idBase}-${value}`}`. */
   idBase?: string;
 }) {
@@ -66,6 +68,7 @@ export function Tabs({ items, value, onValueChange, label, className, idBase }: 
             className={cn(
               "min-h-10 rounded-control px-4 font-btn text-sm font-semibold leading-none transition-colors duration-base",
               FOCUS,
+              tabClassName,
               on ? "bg-surface-raised text-primary shadow-[0_0_0_1px_var(--border)]" : "text-secondary hover:text-primary"
             )}
           >

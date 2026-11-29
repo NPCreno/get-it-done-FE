@@ -1,10 +1,11 @@
-import React from 'react';
-import InputBox from '../inputBox';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/app/components/shadcn/dialog';
-import { PROJECT_COLORS } from '@/lib/projectColors';
-
-/** The colour picker's options: the project colour choices (data, not theme; plan 52-2). */
-const dropdownOptions = PROJECT_COLORS.map(({ name, color }) => ({ name, color }));
+"use client";
+import React, { useId } from "react";
+import { Dialog } from "@/app/components/ui/overlay";
+import { Button } from "@/app/components/ui/button";
+import { FieldHint, TextField, controlClasses, fieldLabelClasses } from "@/app/components/ui/field";
+import { Select } from "@/app/components/ui/select";
+import { PROJECT_COLORS } from "@/lib/projectColors";
+import { cn } from "@/lib/utils";
 
 interface ProjectModalProps {
   isOpen: boolean;
@@ -38,100 +39,106 @@ interface FormikType {
   handleChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void;
 }
 
-export default function ProjectModal({ 
-  isOpen, 
-  onClose, 
-  formik,
-  errors,
-  submitForm,
-  isEdit,
-}: ProjectModalProps) {
+/** "2026-11-30" (the local day) for a date input, from the stored ISO string. */
+function localInputValue(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** The picked day at local midnight, as the old calendar picker saved it. */
+function isoFromInput(value: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toISOString() : null;
+}
+
+/**
+ * The project editor (R3: restyled with the kit; the fields, the validation and the copy of the old modal are
+ * kept). Used for "New project" on the list and "Edit details" on the project page.
+ */
+export default function ProjectModal({ isOpen, onClose, formik, errors, submitForm, isEdit }: ProjectModalProps) {
+  const descriptionId = useId();
+  const descriptionHint = `${descriptionId}-hint`;
   if (!isOpen) return null;
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent
-        overlayClassName="fixed inset-0 bg-th-overlay flex justify-center items-center z-50"
-        className="modal-popup w-[500px] h-auto rounded-card p-5 shadow-lg flex flex-col gap-5 bg-th-card border border-th-modal-edge"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+      title={isEdit ? "Edit Project" : "Create New Project"}
+      description={isEdit ? "Edit your project" : "Add a new project to organize your tasks."}
+      className="max-w-[520px] gap-4"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => submitForm()}>{isEdit ? "Update" : "Create"}</Button>
+        </>
+      }
+    >
+      <form
+        className="flex flex-col gap-4"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault();
+          submitForm();
+        }}
       >
-        <div className="flex flex-col">
-            <div className="flex flex-row justify-between items-center">
-                <DialogTitle className="text-[20px] font-card [font-weight:var(--w-card)] text-th-ink">{isEdit ? "Edit Project" : "Create New Project"}</DialogTitle>
-                <DialogClose asChild>
-                <button type="button" className="cursor-pointer" aria-label="Close">
-                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M11.5 4.50098L4.5 11.501M11.5 11.501L4.5 4.50098L11.5 11.501Z" className="stroke-th-ico-x" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                </button>
-                </DialogClose>
-            </div>
-            <DialogDescription className="text-sm font-ui text-th-ink-note">{isEdit ? "Edit your project" : "Add a new project to organize your tasks."}</DialogDescription>
-        </div>
-
-        <InputBox 
-            type="text"
-            label="Project Title" 
-            placeholder="Enter Project title" 
-            value={{name: formik.values.title}} 
-            onChange={(e) => formik.setFieldValue("title", e.target.value)} 
-            isLabelVisible={true}
-            error={errors.title}
+        <TextField
+          label="Project Title"
+          placeholder="Enter Project title"
+          value={formik.values.title}
+          onChange={(e) => formik.setFieldValue("title", e.target.value)}
+          error={errors.title}
         />
-
-        <InputBox 
-            type="textarea"
-            label="Description" 
-            placeholder="Enter description (optional)" 
-            value={{name: formik.values.description}} 
-            onChange={(e) => formik.setFieldValue("description", e.target.value)} 
-            isLabelVisible={true}
-            error={errors.description}
-        />
-        
-        <div className="flex flex-row gap-5">
-            <InputBox 
-                type="dropdown"
-                label="Color" 
-                value={{name: formik.values.colorLabel, color: formik.values.color}} 
-                onSelect={(option) => {
-                  formik.setFieldValue("color", option.color ?? "");
-                  formik.setFieldValue("colorLabel", option.name);
-                }} 
-                isLabelVisible={true}
-                placeholder="Select color"
-                dropdownptions={dropdownOptions}
-                error={errors.color}
-                customClass="translate-x-[150px] translate-y-[-228px]"
-            />
-            <InputBox 
-                type="date"
-                label="Due Date" 
-                value={{ 
-                  name: formik.values.due_date 
-                    ? new Date(formik.values.due_date).toISOString().substring(0, 16) 
-                    : "" 
-                }}
-                onChange={(e) => formik.setFieldValue("due_date", e.target.value ? new Date(e.target.value).toISOString() : null)} 
-                isLabelVisible={true}
-                placeholder="Select due date (optional)"
-                error={errors.due_date}
-            />
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={descriptionId} className={fieldLabelClasses}>
+            Description
+          </label>
+          <textarea
+            id={descriptionId}
+            rows={3}
+            placeholder="Enter description (optional)"
+            value={formik.values.description}
+            onChange={(e) => formik.setFieldValue("description", e.target.value)}
+            aria-invalid={errors.description ? true : undefined}
+            aria-describedby={errors.description ? descriptionHint : undefined}
+            className={cn(controlClasses(Boolean(errors.description)), "py-2.5")}
+          />
+          {errors.description ? (
+            <FieldHint tone="error" id={descriptionHint}>
+              {errors.description}
+            </FieldHint>
+          ) : null}
         </div>
-        <div className="flex flex-row justify-end gap-4 w-full">
-            <div className="w-full"></div>
-            <div className="flex flex-row gap-[10px]">
-                <button className="border rounded-btn flex justify-center items-center font-ui text-xs p-[10px] border-th-line-acc text-th-btn2-t-alt hover:bg-th-btn2-hover"
-                onClick={onClose}>
-                  Cancel
-                </button>
-
-                <button className="rounded-btn flex justify-center items-center font-ui text-xs p-[10px] bg-gradient-to-r from-th-grad2-start to-th-grad2-end hover:shadow-th-glow text-th-on-acc"
-                onClick={() => submitForm()}>
-                  {isEdit ? "Update" : "Create"}
-                </button>
-            </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Color"
+            placeholder="Select color"
+            options={PROJECT_COLORS.map(({ name }) => ({ value: name, label: name }))}
+            value={formik.values.colorLabel || undefined}
+            onValueChange={(name) => {
+              const picked = PROJECT_COLORS.find((c) => c.name === name);
+              formik.setFieldValue("color", picked?.color ?? "");
+              formik.setFieldValue("colorLabel", name);
+            }}
+            error={errors.color}
+          />
+          <TextField
+            type="date"
+            label="Due Date"
+            value={localInputValue(formik.values.due_date)}
+            onChange={(e) => formik.setFieldValue("due_date", isoFromInput(e.target.value))}
+            error={errors.due_date}
+          />
         </div>
-      </DialogContent>
+        {/* Enter in a field submits, as the buttons below do. */}
+        <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
+      </form>
     </Dialog>
   );
 }

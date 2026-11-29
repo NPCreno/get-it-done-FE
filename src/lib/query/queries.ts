@@ -8,6 +8,8 @@ import {
   heatmapSpec,
   profileSpec,
   projectSpec,
+  projectSummarySpec,
+  projectsOverviewSpec,
   projectsSpec,
   projectTasksSpec,
   streakSpec,
@@ -15,7 +17,8 @@ import {
   trendSpec,
   upcomingSpec,
 } from "./specs";
-import { bucketOf, msUntilNextBucket, windowFor } from "./window";
+import { ALL_TIME_WINDOW, bucketOf, msUntilNextBucket, windowFor } from "./window";
+import { browserTimeZone } from "@/lib/whenLabel";
 
 /** The context user once loaded, else the id inside the access token. */
 export function useSessionUserId(): string | undefined {
@@ -107,4 +110,27 @@ export function useCalendarHeatmap(month: string, year: string) {
 export function useStreak() {
   const id = useSessionUserId();
   return useQuery({ ...streakSpec(id ?? ""), enabled: !!id });
+}
+
+/** R3: the projects list (board 08): every own project, the shared ones, the counts and this week. */
+export function useProjectsOverview(opts: { enabled?: boolean } = {}) {
+  const id = useSessionUserId();
+  const tz = browserTimeZone();
+  return useQuery({ ...projectsOverviewSpec(id ?? "", tz), enabled: !!id && opts.enabled !== false, staleTime: 30_000 });
+}
+
+/** R3: the project page's header, About card and focus numbers (board 09). */
+export function useProjectSummary(projectId: string | undefined) {
+  const id = useSessionUserId();
+  const tz = browserTimeZone();
+  return useQuery({ ...projectSummarySpec(id ?? "", projectId ?? "", tz), enabled: !!id && !!projectId, staleTime: 30_000 });
+}
+
+/** R3: every task of the project (open and done), for the project page. */
+export function useAllProjectTasks(projectId: string | undefined) {
+  const id = useSessionUserId();
+  return useQuery({
+    ...projectTasksSpec(id ?? "", projectId ?? "", ALL_TIME_WINDOW),
+    enabled: !!id && !!projectId,
+  });
 }

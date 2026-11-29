@@ -1,6 +1,7 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
-import { ProjectListItemSchema, ProjectSchema } from "../contracts/responses";
-import { CreateProjectRequestSchema, UpdateProjectRequestSchema } from "../contracts/requests";
+import { ProjectListItemSchema, ProjectSchema, ProjectsOverviewSchema, ProjectSummarySchema } from "../contracts/responses";
+import { CreateProjectRequestSchema, SetProjectStatusRequestSchema, UpdateProjectRequestSchema } from "../contracts/requests";
+import type { ProjectStatus } from "../contracts/enums";
 import type { CreateProjectDraft, UpdateProjectDraft } from "../contracts/mappers";
 
 // The owner comes from the token; nothing here takes a user id for writes.
@@ -38,4 +39,31 @@ export const deleteProjectById = (projectId: string) =>
   apiClient(apiPath`/projects/${projectId}`, {
     method: "DELETE",
     fallbackError: "Failed to delete project",
+  });
+
+/** R3 (RB-1): the projects list. `tz` is the browser's IANA zone (week and month buckets). */
+export const getProjectsOverview = (tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient("/projects/overview", {
+    query: { tz },
+    schema: ProjectsOverviewSchema,
+    signal: opts?.signal,
+    fallbackError: "Failed to load projects",
+  });
+
+/** R3 (RB-1): the project page. A stranger, a missing and a deleted project are all 404. */
+export const getProjectSummary = (projectId: string, tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(apiPath`/projects/${projectId}/summary`, {
+    query: { tz },
+    schema: ProjectSummarySchema,
+    signal: opts?.signal,
+    fallbackError: "Failed to load project",
+  });
+
+/** R3: mark a project finished, archived or active again (owner only). */
+export const setProjectStatus = (projectId: string, status: ProjectStatus) =>
+  apiClient(apiPath`/projects/${projectId}`, {
+    method: "PATCH",
+    body: { status },
+    requestSchema: SetProjectStatusRequestSchema,
+    fallbackError: "Failed to update project",
   });
