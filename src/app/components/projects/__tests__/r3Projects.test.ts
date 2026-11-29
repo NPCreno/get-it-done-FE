@@ -131,7 +131,7 @@ describe("rows", () => {
 
 const task = (id: string, over: Record<string, unknown> = {}) => ({
   task_id: id,
-  status: "Pending" as string,
+  status: "Pending" as "Pending" | "Complete" | "Overdue",
   due_date: null as string | null,
   createdAt: "2026-11-01T00:00:00Z",
   updatedAt: "2026-11-01T00:00:00Z",

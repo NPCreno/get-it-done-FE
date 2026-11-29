@@ -140,7 +140,8 @@ export const ProjectOverviewRowSchema = z.object({
   done: Count,
   nextTask: NextTaskSchema.nullable(),
   focusMinutes: Count,
-  owner_username: z.string().optional(),
+  /** Shared rows only; null when the owner's account has no username. */
+  owner_username: z.string().nullable().optional(),
 });
 export type ProjectOverviewRow = z.infer<typeof ProjectOverviewRowSchema>;
 
@@ -156,7 +157,7 @@ export type ProjectsOverview = z.infer<typeof ProjectsOverviewSchema>;
 /** GET /projects/:id/summary?tz=: the row plus the viewer's role, counts and their own focus numbers. */
 export const ProjectSummarySchema = ProjectOverviewRowSchema.extend({
   role: z.enum(PROJECT_ROLES),
-  owner_username: z.string(),
+  owner_username: z.string().nullable(),
   open: Count,
   sessions: Count,
   lastWorkedAt: ApiDate.nullable(),
