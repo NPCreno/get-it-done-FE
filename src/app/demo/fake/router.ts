@@ -66,6 +66,10 @@ export const ROUTES: readonly Route[] = [
   r("GET", "/projects/getAll/:userId", (c) =>
     ownUser(c) ?? envelope(c.store.projects.map((p) => crud.projectView(c.store, p)), "Projects fetched successfully")
   ),
+  // R3 (RB-1): the task creator reads the overview (archived projects are not offered). No focus in the demo.
+  r("GET", "/projects/overview", (c) => envelope(crud.overview(c.store, c.clock), "Projects overview fetched successfully")),
+  r("GET", "/projects/:projectId/summary", (c) => fromOut(crud.projectSummary(c.store, c.params.projectId))),
+  r("POST", "/focus-sessions", (c) => fromOut(crud.focusSession(c.store, c.body))),
   r("GET", "/tasks/getTasksByUser/:userId", (c) => {
     const w = rangeOf(c);
     if (!w) return fail(400, "Invalid startDate or endDate");

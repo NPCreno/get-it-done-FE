@@ -1,4 +1,5 @@
 "use client";
+import LinkedTaskLine from "./LinkedTaskLine";
 import { RotateCcw, X } from "lucide-react";
 import { DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
 import { FOCUS_ROUNDS_PER_CYCLE } from "@/lib/timerService";
@@ -50,6 +51,7 @@ export default function TicketTimer({ ctl }: { ctl: PomodoroController }) {
           {ctl.displayTime}
         </p>
         <p className={`mt-2.5 text-[15px] leading-[22px] ${s.txt2}`}>{faceLine(ctl.phase, ctl.type)}</p>
+        <LinkedTaskLine ctl={ctl} className={`${s.txt2} justify-start`} />
         <div className="flex items-center gap-1.5 mt-4">
           {Array.from({ length: FOCUS_ROUNDS_PER_CYCLE }, (_, i) => (
             <span

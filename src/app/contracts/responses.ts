@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { API_TOKEN_RULES, ApiDate, Count, DateOnly, NullableText, OptionalText } from "./common";
-import { API_TOKEN_STATUSES, NOTIFICATION_ACTION_TYPES, NOTIFICATION_TYPES, TASK_PRIORITIES, TASK_STATUSES } from "./enums";
+import {
+  API_TOKEN_STATUSES,
+  NOTIFICATION_ACTION_TYPES,
+  NOTIFICATION_TYPES,
+  PROJECT_ROLES,
+  PROJECT_STATUSES,
+  TASK_PRIORITIES,
+  TASK_STATUSES,
+} from "./enums";
 
 /**
  * Response schemas, derived field by field from the backend entities and the
@@ -32,6 +40,8 @@ const sharedTaskFields = {
   assignee_id: z.string().nullable().default(null),
   assignee_username: z.string().nullable().default(null),
   can_delete: z.boolean().default(true),
+  /** R3 (RB-1): when the task was marked Complete; null while open. Defaulted for an older backend. */
+  completedAt: ApiDate.nullable().default(null),
 };
 
 /** getTasksByUser (envelope). project_id is null for tasks without a project. */
@@ -101,6 +111,70 @@ export type ProjectListItem = z.infer<typeof ProjectListItemSchema>;
 /** projects/:id: the entity, without counts. */
 export const ProjectSchema = z.object(projectColumns);
 export type Project = z.infer<typeof ProjectSchema>;
+
+// ------------------------------------------------------- R3 project progress (RB-1)
+
+/** The open task a projects-list row shows as "Next: …" (earliest due, nulls last, then oldest). */
+export const NextTaskSchema = z.object({
+  task_id: z.string(),
+  title: z.string(),
+  due_date: ApiDate.nullable(),
+});
+export type NextTask = z.infer<typeof NextTaskSchema>;
+
+/**
+ * GET /projects/overview: one row per project. `total`/`done` count everyone's tasks; `focusMinutes` is
+ * the viewer's own (all time). `owner_username` is sent on shared rows only.
+ */
+export const ProjectOverviewRowSchema = z.object({
+  project_id: z.string(),
+  title: NullableText,
+  description: NullableText,
+  color: NullableText,
+  colorLabel: NullableText,
+  due_date: ApiDate.nullable(),
+  createdAt: ApiDate,
+  status: z.enum(PROJECT_STATUSES),
+  finishedAt: ApiDate.nullable(),
+  total: Count,
+  done: Count,
+  nextTask: NextTaskSchema.nullable(),
+  focusMinutes: Count,
+  /** Shared rows only; null when the owner's account has no username. */
+  owner_username: z.string().nullable().optional(),
+});
+export type ProjectOverviewRow = z.infer<typeof ProjectOverviewRowSchema>;
+
+/** GET /projects/overview?tz=: my projects (every status), the shared ones, counts and this week. */
+export const ProjectsOverviewSchema = z.object({
+  projects: ProjectOverviewRowSchema.array(),
+  shared: ProjectOverviewRowSchema.array(),
+  counts: z.object({ active: Count, finished: Count, archived: Count, finishedThisMonth: Count }),
+  week: z.object({ tasksDone: Count, focusMinutes: Count }),
+});
+export type ProjectsOverview = z.infer<typeof ProjectsOverviewSchema>;
+
+/** GET /projects/:id/summary?tz=: the row plus the viewer's role, counts and their own focus numbers. */
+export const ProjectSummarySchema = ProjectOverviewRowSchema.extend({
+  role: z.enum(PROJECT_ROLES),
+  owner_username: z.string().nullable(),
+  open: Count,
+  sessions: Count,
+  lastWorkedAt: ApiDate.nullable(),
+  taskSessions: z.record(z.string(), Count),
+});
+export type ProjectSummary = z.infer<typeof ProjectSummarySchema>;
+
+/** POST /focus-sessions (201 new, 200 when the clientId was already stored). */
+export const FocusSessionSchema = z.object({
+  id: z.string(),
+  clientId: z.string(),
+  minutes: Count,
+  taskId: z.string().nullable(),
+  projectId: z.string().nullable(),
+  endedAt: ApiDate,
+});
+export type FocusSession = z.infer<typeof FocusSessionSchema>;
 
 /** user/get/:id (raw): the entity minus password. */
 export const UserSchema = z.object({

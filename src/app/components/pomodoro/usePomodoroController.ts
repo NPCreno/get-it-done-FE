@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
 import { useTimer } from "@/hooks/useTimer";
-import { TimerConfig as TimerDurations, type TimerType } from "@/lib/timerService";
+import { TimerConfig as TimerDurations, timerService, type LinkedTask, type TimerType } from "@/lib/timerService";
 import { timerPhase, type TimerPhase } from "@/lib/timerPhase";
 import { clock, fractionLeft } from "./faceCopy";
 
@@ -27,6 +27,9 @@ export interface PomodoroController {
   canReset: boolean;
   /** Focus rounds done in this cycle, 0–4 (the ticket's pips). */
   completedFocusRounds: number;
+  /** R3: the task this focus counts toward ("On: …"), or null. */
+  linkedTask: LinkedTask | null;
+  unlink: () => void;
   toggle: () => void;
   reset: () => void;
   /** Pick a timer type. Asks first when that would throw away a running or used timer. */
@@ -47,6 +50,7 @@ export function usePomodoroController(): PomodoroController {
     isActive,
     currentTimer,
     completedFocusRounds,
+    linkedTask,
     toggle: toggleTimer,
     pause,
     reset: resetTimer,
@@ -80,6 +84,7 @@ export function usePomodoroController(): PomodoroController {
 
   const toggle = useCallback(() => toggleTimer(), [toggleTimer]);
   const reset = useCallback(() => resetTimer(currentTimer), [currentTimer, resetTimer]);
+  const unlink = useCallback(() => timerService.unlinkTask(), []);
 
   const phase = timerPhase(isActive, timeLeft, fullDuration);
 
@@ -95,11 +100,13 @@ export function usePomodoroController(): PomodoroController {
       fraction: fractionLeft(timeLeft, fullDuration),
       canReset: !isAtDefaultTime,
       completedFocusRounds,
+      linkedTask,
+      unlink,
       toggle,
       reset,
       requestType,
       confirm: { pending, accept, cancel },
     }),
-    [type, timeLeft, fullDuration, isActive, phase, isAtDefaultTime, completedFocusRounds, toggle, reset, requestType, pending, accept, cancel]
+    [type, timeLeft, fullDuration, isActive, phase, isAtDefaultTime, completedFocusRounds, linkedTask, unlink, toggle, reset, requestType, pending, accept, cancel]
   );
 }

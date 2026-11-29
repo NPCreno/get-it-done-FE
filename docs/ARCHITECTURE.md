@@ -78,5 +78,9 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - `components/shell/AppShell` is the one app frame (board 07), presentational so `/demo` can use it with no data hooks; `MainLayout` supplies the signed-in data. Breakpoints: 768 (`md:`) and 1200 (`desk:`).
 - Development-only pages use the `page.dev.tsx` extension, which `next.config.mjs` enables only for `next dev`.
 
+## Projects, project page and focus sessions (R3, plan 55-R3b)
+- `/projects` (board 08) reads one aggregate, `GET /projects/overview?tz=`; `/projects/[id]` (board 09) reads `GET /projects/:id/summary?tz=` plus the project's tasks (`getTasksByProj` over a fixed all-time window). Both keys live under the `projects` prefix, so task, project and focus-session events refresh them; the browser's IANA zone is part of the key. The view-project modal is gone: every project opens as a page.
+- Focus sessions are client-recorded: the timer service queues a finished focus round in `localStorage` (`gid_focus_queue`), and a hook on every signed-in page flushes it to `POST /focus-sessions`. The server is idempotent on `clientId`, so the queue retries freely; the project comes from the task on the server. `/demo` never queues.
+
 ## Deployment
 Vercel builds with the pinned pnpm version from `package.json`. `JWT_SECRET` must be set for Preview and Production, or the middleware refuses to start. The Dockerfile builds the same app on Node 22 for local or container use.

@@ -11,6 +11,7 @@ import * as projectsRequests from "@/app/api/projectsRequests";
 import * as taskRequests from "@/app/api/taskRequests";
 import * as tokensRequests from "@/app/api/tokensRequests";
 import * as oauthRequests from "@/app/api/oauthRequests";
+import * as focusRequests from "@/app/api/focusRequests";
 import { getAccessToken } from "@/app/utils/utils";
 import { expireSession, refreshSession } from "@/lib/clientSession";
 import * as specs from "@/lib/query/specs";
@@ -38,6 +39,7 @@ const ALLOW: Record<string, string> = {
   getProjectById: "project detail is on the projects page, not the dashboard",
   updateProject: "project CRUD is on the projects page, not the dashboard",
   deleteProjectById: "project CRUD is on the projects page, not the dashboard",
+  setProjectStatus: "project status is on the project page, not the dashboard",
   // FEAT-05 chat (specs.ts and chatRequests.ts)
   chatMembersSpec: "chat is not in the demo",
   sharedProjectsSpec: "chat is not in the demo",
@@ -100,6 +102,14 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   createSubTaskApi: (i) => [{ task_id: i.task, title: "Drift sub", status: "Pending" }],
   // projectsRequests.ts
   getProjectsForUser: () => [U],
+  // R3 (RB-1): the task creator reads the overview; the summary and the focus POST answer offline.
+  projectsOverviewSpec: () => [U, "UTC"],
+  projectSummarySpec: () => [U, "demo-project-1", "UTC"],
+  getProjectsOverview: () => ["UTC"],
+  getProjectSummary: () => ["demo-project-1", "UTC"],
+  postFocusSession: (i) => [
+    { clientId: "11111111-1111-4111-8111-111111111111", minutes: 25, startedAt: "2026-11-16T11:00:00.000Z", endedAt: "2026-11-16T11:25:00.000Z", taskId: i.task },
+  ],
 };
 
 const fetchMock = vi.fn(() => {
@@ -116,7 +126,7 @@ afterEach(() => {
 });
 
 const exportsOf = (m: Record<string, unknown>) => Object.entries(m).filter(([, v]) => typeof v === "function") as [string, (...a: unknown[]) => unknown][];
-const ALL = [...exportsOf(specs), ...exportsOf(taskRequests), ...exportsOf(projectsRequests), ...exportsOf(chatRequests), ...exportsOf(tokensRequests), ...exportsOf(oauthRequests)];
+const ALL = [...exportsOf(specs), ...exportsOf(taskRequests), ...exportsOf(projectsRequests), ...exportsOf(chatRequests), ...exportsOf(tokensRequests), ...exportsOf(oauthRequests), ...exportsOf(focusRequests)];
 
 describe("D8: endpoint coverage", () => {
   it("every export is in scope with args, or allowlisted with a reason; neither list is stale", () => {

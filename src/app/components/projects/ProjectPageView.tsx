@@ -1,0 +1,491 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, Ellipsis, Folder } from "lucide-react";
+import ToastHost from "@/app/components/ToastHost";
+import LoadingPage from "@/app/components/loader";
+import LoadError from "@/app/components/LoadError";
+import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
+import ChatPanel from "@/app/components/chat/ChatPanel";
+import MembersDialog from "@/app/components/chat/MembersDialog";
+import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
+import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
+import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
+import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
+import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
+import { Button } from "@/app/components/ui/button";
+import { EmptyState, ProgressBar } from "@/app/components/ui/display";
+import { Input } from "@/app/components/ui/field";
+import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { ConfirmDialog } from "@/app/components/ui/overlay";
+import type { ProjectStatus } from "@/app/contracts/enums";
+import type { ProjectSummary } from "@/app/contracts/responses";
+import type { ITask } from "@/app/interface/ITask";
+import { useToastController } from "@/hooks/useToastController";
+import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
+import { isUserFacing } from "@/lib/apiClient";
+import { setFlashToast } from "@/lib/flashToast";
+import { useChatMembers, useChatUnread, useRemoveChatMember } from "@/lib/query/chat";
+import { loadStateOf } from "@/lib/query/loadState";
+import { useCreateTask, useDeleteProject, useSetProjectStatus } from "@/lib/query/mutations";
+import { useAllProjectTasks, useProjectSummary, useProjects, useSessionUserId } from "@/lib/query/queries";
+import { settled } from "@/lib/query/unwrap";
+import { useSharingEnabled } from "@/lib/sharing";
+import { openTimerDialog } from "@/lib/timerDialog";
+import { timerService } from "@/lib/timerService";
+import { cn } from "@/lib/utils";
+import ProjectEditorDialog from "./ProjectEditorDialog";
+import { ProjectAbout } from "./ProjectAbout";
+import { HEADING, LABEL_H } from "./ProjectRow";
+import { DoneTaskRow, OpenTaskRow, TASK_ROW } from "./ProjectTaskRows";
+import { focusText, percentDone, projectsHref } from "./projectCopy";
+import {
+  DONE_SETTLE_MS,
+  NOT_AVAILABLE,
+  NOTHING_LEFT,
+  doneView,
+  quickAddDraft,
+  splitTasks,
+  statusActions,
+  statusToast,
+} from "./projectPage";
+import { useProjectEditor } from "./useProjectEditor";
+
+const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10";
+const NO_TASKS: ITask[] = [];
+const never = () => false;
+
+/**
+ * The project page (board 09, plan 55-R3b §2), replacing the view-project modal. The summary
+ * (`/projects/:id/summary`) gives the header, the focus numbers and the About card; the tasks come from
+ * `getTasksByProj` over every date. Board 09's content padding is 8 px less at the top than the shell's
+ * (16 / 24 / 32) and 48 at the bottom, hence the margins on the root.
+ */
+export default function ProjectPageView({ projectId }: { projectId: string }) {
+  const toast = useToastController();
+  const router = useRouter();
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const editor = useTaskEditor(toast);
+  const projectEditor = useProjectEditor(toast, editor, headingRef);
+  const taskDelete = useTaskDelete(toast, editor, headingRef);
+  const projects = useProjects();
+
+  const summaryQuery = useProjectSummary(projectId);
+  const tasksQuery = useAllProjectTasks(projectId);
+  const summaryState = loadStateOf(summaryQuery, never);
+  const notAvailable = summaryState.status === "error" && summaryState.failure.status === 404;
+  const tasksState = loadStateOf(tasksQuery, never);
+  const loading = summaryState.status === "loading" || (!notAvailable && tasksState.status === "loading");
+  const firstLoad = useFirstLoad(loading);
+  const loader = usePresence(firstLoad);
+  const pageIn = usePageIn(loader.leaving);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const now = useMemo(() => new Date(), [summaryQuery.dataUpdatedAt, tasksQuery.dataUpdatedAt]);
+
+  const summary = summaryState.status === "ready" ? summaryState.data : null;
+
+  return (
+    <TaskToastContext.Provider value={toast}>
+      <ToastHost controller={toast} />
+      <div
+        className={cn("-mt-2 flex flex-col gap-6 font-body text-base leading-6 md:mb-4 desk:mb-2", pageIn.active && PAGE_IN_CLASS)}
+        onAnimationEnd={pageIn.onAnimationEnd}
+      >
+        {notAvailable ? (
+          <NotAvailable />
+        ) : summaryState.status === "error" ? (
+          <LoadError
+            widget="this project"
+            failure={summaryState.failure}
+            onRetry={() => void summaryQuery.refetch()}
+            retrying={summaryQuery.isFetching}
+          />
+        ) : summary ? (
+          <ProjectBody
+            summary={summary}
+            refreshFailure={summaryState.status === "ready" ? summaryState.refreshFailure : undefined}
+            onRetrySummary={() => void summaryQuery.refetch()}
+            summaryRetrying={summaryQuery.isFetching}
+            tasks={tasksState.status === "ready" ? tasksState.data : NO_TASKS}
+            tasksState={tasksState}
+            onRetryTasks={() => void tasksQuery.refetch()}
+            tasksRetrying={tasksQuery.isFetching}
+            now={now}
+            headingRef={headingRef}
+            toast={toast}
+            onEditProject={() => projectEditor.open(projectId)}
+            onEditTask={(task) => editor.open({ mode: "update", task })}
+            onDeleteTask={(task) => taskDelete.requestDelete(task.task_id, task.title)}
+            onLeft={(title) => {
+              setFlashToast({ title: "Left project", description: `You left ${title}` });
+              router.push("/projects");
+            }}
+            onDeleted={() => {
+              setFlashToast({ title: "Project Deleted", description: "Your project has been deleted." });
+              router.push(projectsHref(summary.status));
+            }}
+          />
+        ) : null}
+      </div>
+
+      {loader.mounted && <LoadingPage leaving={loader.leaving} />}
+
+      <ProjectEditorDialog editor={projectEditor} />
+      <TaskEditorDialog editor={editor} projects={projects.data ?? []} />
+      <TaskDeleteConfirm flow={taskDelete} />
+    </TaskToastContext.Provider>
+  );
+}
+
+function NotAvailable() {
+  return (
+    <EmptyState
+      headingLevel={2}
+      icon={<Folder strokeWidth={2} />}
+      title={NOT_AVAILABLE.title}
+      body={NOT_AVAILABLE.body}
+      action={
+        <Button asChild variant="secondary">
+          <Link href="/projects">
+            <ArrowLeft aria-hidden="true" strokeWidth={2} />
+            {NOT_AVAILABLE.back}
+          </Link>
+        </Button>
+      }
+    />
+  );
+}
+
+type ToastLike = ReturnType<typeof useToastController>;
+
+interface BodyProps {
+  summary: ProjectSummary;
+  refreshFailure: Parameters<typeof LoadError>[0]["failure"] | undefined;
+  onRetrySummary: () => void;
+  summaryRetrying: boolean;
+  tasks: ITask[];
+  tasksState: ReturnType<typeof loadStateOf<ITask[]>>;
+  onRetryTasks: () => void;
+  tasksRetrying: boolean;
+  now: Date;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
+  toast: ToastLike;
+  onEditProject: () => void;
+  onEditTask: (task: ITask) => void;
+  onDeleteTask: (task: ITask) => void;
+  onLeft: (title: string) => void;
+  onDeleted: () => void;
+}
+
+function ProjectBody(p: BodyProps) {
+  const { summary, tasks, now, toast } = p;
+  const title = summary.title || "Untitled project";
+  const isOwner = summary.role === "owner";
+  const me = useSessionUserId();
+  const sharing = useSharingEnabled();
+  const members = useChatMembers(summary.project_id, { enabled: sharing });
+  const unread = useChatUnread().countFor(summary.project_id);
+  const setStatus = useSetProjectStatus();
+  const deleteProject = useDeleteProject();
+  const leave = useRemoveChatMember(summary.project_id);
+  const [dialog, setDialog] = useState<"members" | "chat" | "delete" | "leave" | null>(null);
+
+  // A just-ticked task stays in Up next until the done moment has played.
+  const [settling, setSettling] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const map = timers.current;
+    return () => map.forEach((t) => clearTimeout(t));
+  }, []);
+  const hold = useCallback((taskId: string) => {
+    setSettling((s) => new Set(s).add(taskId));
+    clearTimeout(timers.current.get(taskId));
+    timers.current.set(
+      taskId,
+      setTimeout(() => {
+        timers.current.delete(taskId);
+        setSettling((s) => {
+          const next = new Set(s);
+          next.delete(taskId);
+          return next;
+        });
+      }, DONE_SETTLE_MS)
+    );
+  }, []);
+
+  const { open, done } = useMemo(() => splitTasks(tasks, settling), [tasks, settling]);
+  const tasksReady = p.tasksState.status === "ready";
+  const doneCount = tasksReady ? tasks.filter((t) => t.status === "Complete").length : summary.done;
+  const total = tasksReady ? tasks.length : summary.total;
+  const people = members.data ? [members.data.owner, ...members.data.members] : null;
+  const shared = !isOwner || (members.data?.members.length ?? 0) > 0;
+
+  const changeStatus = async (to: ProjectStatus) => {
+    const from = summary.status;
+    const result = await settled(setStatus.mutateAsync({ projectId: summary.project_id, status: to }));
+    if (!result.ok) {
+      if (isUserFacing(result.failure)) toast.failure(result.failure);
+      return;
+    }
+    const copy = statusToast(to);
+    toast.success(
+      copy.title,
+      undefined,
+      copy.undo
+        ? {
+            label: "Undo",
+            onAction: () => {
+              void settled(setStatus.mutateAsync({ projectId: summary.project_id, status: from })).then((r) => {
+                if (!r.ok && isUserFacing(r.failure)) toast.failure(r.failure);
+              });
+            },
+          }
+        : undefined
+    );
+  };
+
+  const confirmDelete = async () => {
+    const result = await settled(deleteProject.mutateAsync(summary.project_id));
+    setDialog(null);
+    if (result.ok) p.onDeleted();
+    else if (isUserFacing(result.failure)) toast.failure(result.failure);
+  };
+
+  const confirmLeave = async () => {
+    setDialog(null);
+    if (!me) return;
+    const result = await settled(leave.mutateAsync(me));
+    if (result.ok) p.onLeft(title);
+    else if (isUserFacing(result.failure)) toast.failure(result.failure);
+  };
+
+  const focusOn = (task: ITask) => {
+    timerService.linkTask({ taskId: task.task_id, title: task.title });
+    openTimerDialog();
+  };
+
+  return (
+    <>
+      <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm leading-5 text-secondary">
+        <Link
+          href={projectsHref(summary.status)}
+          className="inline-flex min-h-11 items-center gap-1 font-bold text-accent-text focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          <ArrowLeft aria-hidden="true" strokeWidth={2} className="size-4" />
+          Projects
+        </Link>
+      </nav>
+
+      <div className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-2">
+          <h1 ref={p.headingRef} tabIndex={-1} className={cn(TITLE, "min-w-0 break-words outline-none")}>
+            {title}
+          </h1>
+          <Menu
+            trigger={
+              <Button variant="ghost" size="icon" aria-label="Project options">
+                <Ellipsis aria-hidden="true" strokeWidth={2} />
+              </Button>
+            }
+          >
+            {isOwner ? (
+              <>
+                <MenuItem onSelect={p.onEditProject}>Edit details</MenuItem>
+                {sharing ? <MenuItem onSelect={() => setDialog("members")}>Members</MenuItem> : null}
+                {sharing ? <MenuItem onSelect={() => setDialog("chat")}>{chatItemLabel(unread)}</MenuItem> : null}
+                {statusActions(summary.status).map((a) => (
+                  <MenuItem key={a.to} onSelect={() => void changeStatus(a.to)}>
+                    {a.label}
+                  </MenuItem>
+                ))}
+                <MenuSeparator />
+                <MenuItem destructive onSelect={() => setDialog("delete")}>
+                  Delete project
+                </MenuItem>
+              </>
+            ) : (
+              <>
+                <MenuItem onSelect={() => setDialog("chat")}>{chatItemLabel(unread)}</MenuItem>
+                <MenuSeparator />
+                <MenuItem destructive onSelect={() => setDialog("leave")}>
+                  Leave project
+                </MenuItem>
+              </>
+            )}
+          </Menu>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <p className={LABEL_H}>
+            {doneCount} of {total} done
+          </p>
+          <ProgressBar value={percentDone(doneCount, total)} label={`${title} progress`} className="basis-full md:shrink md:grow-0 md:basis-[320px]" />
+          {summary.focusMinutes > 0 ? (
+            <p className="text-sm leading-5 text-secondary">{focusText(summary.focusMinutes)} focused on this project</p>
+          ) : null}
+        </div>
+      </div>
+
+      {p.refreshFailure ? (
+        <LoadError widget="this project" failure={p.refreshFailure} onRetry={p.onRetrySummary} retrying={p.summaryRetrying} variant="compact" />
+      ) : null}
+
+      <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_280px] desk:items-start desk:gap-12">
+        <div className="flex min-w-0 flex-col gap-8">
+          <section aria-labelledby="up-next-h">
+            <div className="mb-2.5 flex items-baseline justify-between">
+              <h2 id="up-next-h" className={HEADING}>
+                Up next
+              </h2>
+              {tasksReady ? <span className="text-sm leading-5 text-secondary">{open.length} open</span> : null}
+            </div>
+            <QuickAdd projectId={summary.project_id} title={title} toast={toast} />
+            {p.tasksState.status === "error" ? (
+              <LoadError widget="this project's tasks" failure={p.tasksState.failure} onRetry={p.onRetryTasks} retrying={p.tasksRetrying} />
+            ) : tasksReady ? (
+              <ul className="rounded-card border border-border bg-surface-raised">
+                {open.length > 0 ? (
+                  open.map((task) => (
+                    <OpenTaskRow
+                      key={task.task_id}
+                      task={task}
+                      now={now}
+                      sessions={summary.taskSessions[task.task_id] ?? 0}
+                      shared={shared}
+                      onTicked={hold}
+                      onStatusError={(m) => toast.error("Something Went Wrong", m)}
+                      actions={{
+                        onEdit: p.onEditTask,
+                        onFocus: focusOn,
+                        onAssign: shared && sharing ? p.onEditTask : undefined,
+                        onDelete: p.onDeleteTask,
+                      }}
+                    />
+                  ))
+                ) : (
+                  <li className={cn(TASK_ROW, "pl-4 text-secondary")}>{NOTHING_LEFT}</li>
+                )}
+              </ul>
+            ) : null}
+          </section>
+
+          {tasksReady && done.length > 0 ? <DoneSection done={done} now={now} toast={toast} /> : null}
+        </div>
+
+        <ProjectAbout
+          summary={summary}
+          now={now}
+          isOwner={isOwner}
+          people={sharing ? people : null}
+          unread={unread}
+          onEdit={p.onEditProject}
+          onManageMembers={() => setDialog("members")}
+          onOpenChat={sharing ? () => setDialog("chat") : null}
+        />
+      </div>
+
+      {dialog === "members" && (
+        <MembersDialog projectId={summary.project_id} projectTitle={title} onClose={() => setDialog(null)} toast={toast} />
+      )}
+      {dialog === "chat" && (
+        <ChatPanel projectId={summary.project_id} projectTitle={title} isOwner={isOwner} onClose={() => setDialog(null)} toast={toast} />
+      )}
+      <ConfirmDialog
+        open={dialog === "delete"}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title="Delete Project"
+        body={`Are you sure you want to delete "${title}"? This action cannot be undone.`}
+        cancelLabel="Cancel"
+        confirmLabel="Delete"
+        pending={deleteProject.isPending}
+        onConfirm={() => void confirmDelete()}
+      />
+      <ConfirmDialog
+        open={dialog === "leave"}
+        onOpenChange={(o) => !o && setDialog(null)}
+        title="Leave this project?"
+        body="You will lose access to its tasks and chat until the owner adds you again. Tasks you were responsible for go back to the owner."
+        cancelLabel="Cancel"
+        confirmLabel="Leave"
+        pending={leave.isPending}
+        onConfirm={() => void confirmLeave()}
+      />
+    </>
+  );
+}
+
+/** "Chat", or "Chat · 3 unread" (today's unread count, in words for screen readers too). */
+function chatItemLabel(unread: number): string {
+  return unread > 0 ? `Chat · ${unread > 99 ? "99+" : unread} unread` : "Chat";
+}
+
+/** Board 09's add form: a visually hidden label, the input, the primary "Add". Focus stays in the input. */
+function QuickAdd({ projectId, title, toast }: { projectId: string; title: string; toast: ToastLike }) {
+  const [value, setValue] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const create = useCreateTask();
+  const submit = async () => {
+    const draft = quickAddDraft(projectId, value);
+    if (!draft || create.isPending) return;
+    const result = await settled(create.mutateAsync(draft));
+    if (result.ok) {
+      setValue("");
+      inputRef.current?.focus();
+    } else if (isUserFacing(result.failure)) {
+      toast.failure(result.failure);
+    }
+  };
+  return (
+    <form
+      aria-label={`Add a task to ${title}`}
+      className="mb-3 flex gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <label htmlFor="new-task" className="sr-only">
+        New task
+      </label>
+      <Input
+        ref={inputRef}
+        id="new-task"
+        placeholder="Add the next small step"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        autoComplete="off"
+      />
+      <Button type="submit" aria-disabled={create.isPending || undefined}>
+        Add
+      </Button>
+    </form>
+  );
+}
+
+function DoneSection({ done, now, toast }: { done: ITask[]; now: Date; toast: ToastLike }) {
+  const [expanded, setExpanded] = useState(false);
+  const view = doneView(done, expanded);
+  return (
+    <section aria-labelledby="done-h">
+      <div className="mb-2.5 flex items-baseline justify-between">
+        <h2 id="done-h" className={HEADING}>
+          Done
+        </h2>
+        <span className="text-sm font-bold leading-5 text-success">{done.length} finished</span>
+      </div>
+      <ul className="rounded-card border border-border bg-surface-raised">
+        {view.shown.map((task) => (
+          <DoneTaskRow key={task.task_id} task={task} now={now} onStatusError={(m) => toast.error("Something Went Wrong", m)} />
+        ))}
+        {view.toggle ? (
+          <li className={cn(TASK_ROW, "pl-4")}>
+            <Button variant="text" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
+              {view.toggle}
+            </Button>
+          </li>
+        ) : null}
+      </ul>
+    </section>
+  );
+}
+

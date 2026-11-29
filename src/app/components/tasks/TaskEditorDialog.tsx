@@ -3,8 +3,10 @@ import { useMemo } from "react";
 import TaskModal, { type SharedProjectOption } from "@/app/components/modals/taskModal";
 import type { IProject } from "@/app/interface/IProject";
 import { useSharedProjects } from "@/lib/query/chat";
+import { useProjectsOverview } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
 import AssigneeSelect from "./AssigneeSelect";
+import { selectableProjects } from "./assignee";
 import type { TaskEditor } from "./useTaskEditor";
 
 /**
@@ -22,16 +24,29 @@ export default function TaskEditorDialog({
 }) {
   const sharingEnabled = useSharingEnabled();
   const shared = useSharedProjects({ enabled: sharingEnabled && editor.isOpen });
+  // R3: archived projects (own and shared) are not offered for a new task.
+  const overview = useProjectsOverview({ enabled: editor.isOpen });
+  const archived = useMemo(
+    () =>
+      new Set(
+        [...(overview.data?.projects ?? []), ...(overview.data?.shared ?? [])]
+          .filter((p) => p.status === "archived")
+          .map((p) => p.project_id)
+      ),
+    [overview.data]
+  );
+  const keepId = editor.mode === "update" ? editor.assigneeProjectId : undefined;
   const sharedProjects = useMemo<SharedProjectOption[]>(
     () =>
-      (shared.data ?? []).map((p) => ({
+      selectableProjects(shared.data ?? [], archived, keepId).map((p) => ({
         project_id: p.project_id,
         title: p.title,
         color: p.color,
         owner_username: p.owner_username,
       })),
-    [shared.data]
+    [shared.data, archived, keepId]
   );
+  const ownProjects = useMemo(() => selectableProjects(projects, archived, keepId), [projects, archived, keepId]);
 
   if (!editor.isOpen) return null;
   const { values, setFieldValue } = editor.formik;
@@ -41,7 +56,7 @@ export default function TaskEditorDialog({
       formik={editor.formik}
       handleCreateTask={editor.submit}
       handleUpdateTask={editor.submit}
-      project={projects}
+      project={ownProjects}
       sharedProjects={sharingEnabled ? sharedProjects : []}
       assigneeField={
         <AssigneeSelect

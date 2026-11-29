@@ -5,7 +5,7 @@ import {
   UpdateTaskRequestSchema,
 } from "@/app/contracts/requests";
 import type { TaskStatus } from "@/app/contracts/enums";
-import { iso, utcDay, type Clock } from "./clock";
+import { DAY_MS, iso, utcDay, type Clock } from "./clock";
 import { DEMO_USER } from "./seed";
 import type { DemoStore, ProjectRow, SubTaskRow, TaskRow } from "./store";
 
@@ -75,6 +75,7 @@ export function taskView(store: DemoStore, t: TaskRow) {
     assignee_username: null,
     can_delete: true,
     project_owner_username: null,
+    completedAt: t.completedAt === null ? null : iso(t.completedAt),
   };
 }
 
@@ -256,4 +257,72 @@ export function setSubTaskStatus(store: DemoStore, clock: Clock, subId: string, 
   if (!hit) return NO_SUBTASK;
   setStatus(hit.sub, to, clock.now());
   return good(null, "Subtask status updated successfully");
+}
+
+// ------------------------------------------------------------ R3 projects (RB-1)
+
+/** Every demo project is active; the demo has no focus sessions. */
+export function overviewRow(store: DemoStore, p: ProjectRow) {
+  const mine = store.tasks.filter((t) => t.project_id === p.project_id);
+  const next =
+    mine
+      .filter((t) => t.status !== "Complete")
+      .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || a.createdAt - b.createdAt)[0] ?? null;
+  return {
+    project_id: p.project_id,
+    title: p.title,
+    description: p.description,
+    color: p.color,
+    colorLabel: p.colorLabel,
+    due_date: p.due === null ? null : iso(p.due),
+    createdAt: iso(p.createdAt),
+    status: "active" as const,
+    finishedAt: null,
+    total: mine.length,
+    done: mine.filter((t) => t.status === "Complete").length,
+    nextTask: next ? { task_id: next.task_id, title: next.title, due_date: next.due === null ? null : iso(next.due) } : null,
+    focusMinutes: 0,
+  };
+}
+
+/** GET /projects/overview: the week is the last 7 days (the demo has no time zone). */
+export function overview(store: DemoStore, clock: Clock) {
+  const since = clock.now() - 7 * DAY_MS;
+  return {
+    projects: store.projects.map((p) => overviewRow(store, p)),
+    shared: [],
+    counts: { active: store.projects.length, finished: 0, archived: 0, finishedThisMonth: 0 },
+    week: { tasksDone: store.tasks.filter((t) => t.completedAt !== null && t.completedAt >= since).length, focusMinutes: 0 },
+  };
+}
+
+export function projectSummary(store: DemoStore, projectId: string): Out<Record<string, unknown>> {
+  const p = projectOf(store, projectId);
+  if (!p) return bad(404, "Project not found");
+  const mine = store.tasks.filter((t) => t.project_id === p.project_id);
+  const last = Math.max(-Infinity, ...mine.map((t) => t.completedAt ?? -Infinity));
+  return good(
+    {
+      ...overviewRow(store, p),
+      role: "owner",
+      owner_username: DEMO_USER.username,
+      open: mine.filter((t) => t.status !== "Complete").length,
+      sessions: 0,
+      lastWorkedAt: Number.isFinite(last) ? iso(last) : null,
+      taskSessions: {},
+    },
+    "Project summary fetched successfully"
+  );
+}
+
+/** POST /focus-sessions: answered, never stored (the demo never posts one; this keeps a stray call offline). */
+export function focusSession(store: DemoStore, body: unknown): Out<Record<string, unknown>> {
+  const b = (body ?? {}) as { clientId?: unknown; minutes?: unknown; taskId?: unknown; endedAt?: unknown };
+  if (typeof b.clientId !== "string" || typeof b.minutes !== "number" || typeof b.endedAt !== "string") return bad(400, "Invalid focus session");
+  const task = typeof b.taskId === "string" ? findTask(store, b.taskId) : undefined;
+  if (typeof b.taskId === "string" && !task) return NO_TASK;
+  return good(
+    { id: b.clientId, clientId: b.clientId, minutes: b.minutes, taskId: task?.task_id ?? null, projectId: task?.project_id ?? null, endedAt: b.endedAt },
+    "Focus session recorded"
+  );
 }

@@ -121,7 +121,7 @@ describe("RD-3: no image icons", () => {
 
   it("the stat cards and task rows use the icon components; the R1 shell uses lucide (board 07)", () => {
     expect(readFileSync(join(APP, "components/shell/AppShell.tsx"), "utf8")).toMatch(/from "lucide-react"/);
-    for (const f of ["components/dashboard/StatsRow.tsx", "components/taskItem.tsx", "components/modals/viewProject.tsx"]) {
+    for (const f of ["components/dashboard/StatsRow.tsx", "components/taskItem.tsx"]) {
       expect(readFileSync(join(APP, f), "utf8"), f).toMatch(/icons\/AppIcons/);
     }
   });

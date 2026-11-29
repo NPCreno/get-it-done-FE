@@ -20,6 +20,8 @@ export function resourceOf(key: readonly unknown[]): string {
   if (area === "projects") {
     if (a === "shared") return "chat.shared";
     if (a === "chat-unread") return "chat.unread";
+    if (a === "overview") return "projects.overview";
+    if (b === "summary") return "projects.summary";
     if (b === "members") return "chat.members";
     if (b === "messages") return "chat.messages";
     return key.length > 3 ? "projects.detail" : "projects";
@@ -35,6 +37,12 @@ export const qk = {
   profile: (id: string) => [...u(id), "profile"] as const,
   projects: (id: string) => [...u(id), "projects"] as const,
   project: (id: string, projectId: string) => [...u(id), "projects", projectId] as const,
+  /**
+   * R3 (RB-1). Under the `projects` prefix, so a task change ("task" invalidates `projects`), a project save
+   * and a recorded focus session all refresh them.
+   */
+  projectsOverview: (id: string, tz: string) => [...u(id), "projects", "overview", tz] as const,
+  projectSummary: (id: string, projectId: string, tz: string) => [...u(id), "projects", projectId, "summary", tz] as const,
   tasks: (id: string) => [...u(id), "tasks"] as const, // prefix
   /** FEAT-09 prefixes for a targeted refresh: my task board (every window), one project's tasks. */
   upcomingAll: (id: string) => [...u(id), "tasks", "upcoming"] as const,

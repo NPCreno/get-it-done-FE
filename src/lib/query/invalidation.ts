@@ -8,6 +8,7 @@ export type DataEvent =
   | "subtask-status"
   | "project-saved" // created or updated
   | "project-deleted"
+  | "focus-session" // R3: a focus round was recorded (the overview's and summaries' focus numbers)
   | "profile"
   | "pomodoro-style" // FEAT-10: the Profile picker's own save
   | "appearance" // RD-1: the Appearance card's own save (theme and mode)
@@ -24,6 +25,8 @@ export function invalidationsFor(event: DataEvent, userId: string): QueryKey[] {
       return [qk.tasks(userId)];
     case "project-saved":
       return [qk.projects(userId), qk.analytics(userId)];
+    case "focus-session":
+      return [qk.projects(userId)];
     case "project-deleted":
       return [qk.projects(userId), qk.tasks(userId), qk.analytics(userId)];
     case "profile":

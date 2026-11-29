@@ -157,3 +157,21 @@ describe("toast", () => {
     expect(toastMotionClasses(true)).toContain("fade-out-0");
   });
 });
+
+describe("R3 kit additions", () => {
+  it("the text button is borderless accent-text with no padding (board 09 'Show 4 more')", () => {
+    const c = buttonVariants({ variant: "text" });
+    expect(c).toContain("text-accent-text");
+    expect(c).toContain("!px-0");
+    expect(c).toContain("bg-transparent");
+  });
+
+  it("menu items are 44 px Lato 700 16 on role tokens; the card is raised", async () => {
+    const { MENU_ITEM_CLASSES, MENU_CONTENT_CLASSES } = await import("../menu");
+    expect(MENU_ITEM_CLASSES).toContain("min-h-11");
+    expect(MENU_ITEM_CLASSES).toContain("font-body text-base font-bold");
+    expect(MENU_ITEM_CLASSES).toContain("data-[highlighted]:bg-surface-sunken");
+    expect(MENU_CONTENT_CLASSES).toContain("shadow-raised");
+    expect(MENU_CONTENT_CLASSES).toContain("rounded-card");
+  });
+});

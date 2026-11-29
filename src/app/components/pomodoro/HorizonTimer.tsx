@@ -1,4 +1,5 @@
 "use client";
+import LinkedTaskLine from "./LinkedTaskLine";
 import { RotateCcw, X } from "lucide-react";
 import { DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
 import { clock, faceLine, fractionDone, kicker, pct } from "./faceCopy";
@@ -49,6 +50,7 @@ export default function HorizonTimer({ ctl }: { ctl: PomodoroController }) {
           {ctl.displayTime}
         </p>
         <p className={`px-6 text-[17px] leading-[26px] text-center ${s.txt2}`}>{faceLine(ctl.phase, ctl.type)}</p>
+        <LinkedTaskLine ctl={ctl} className={`${s.txt2} `} />
       </div>
 
       <div aria-hidden="true" className={`absolute inset-x-0 top-[66%] h-0.5 ${s.hzLineBg}`}>

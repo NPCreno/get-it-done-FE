@@ -7,6 +7,7 @@ import { useUnreadCount } from "@/lib/query/notifications";
 import { useChatUnread } from "@/lib/query/chat";
 import { shallowEqual } from "../utils/shallowEqual";
 import { useNotificationStream } from "@/lib/useNotificationStream";
+import { useFocusQueueFlush } from "@/lib/useFocusQueueFlush";
 import ServerWakeBanner from "./ServerWakeBanner";
 import AppShell from "./shell/AppShell";
 import ShellPomodoro from "./shell/ShellPomodoro";
@@ -26,6 +27,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   // The profile query owns the fetch (deduplicated and cached across pages). The
   // context user is replaced only when a field actually changed.
   useNotificationStream();
+  // R3: finished focus rounds reach the server from any signed-in page.
+  useFocusQueueFlush();
   const profile = useProfile();
   const unread = useUnreadCount();
   const chatUnread = useChatUnread().total;

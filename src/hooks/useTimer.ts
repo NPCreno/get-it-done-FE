@@ -7,7 +7,8 @@ export const useTimer = (initialTimerType: TimerType = 'pomodoro') => {
     timeLeft: TimerConfig[initialTimerType],
     isRunning: false,
     currentTimer: initialTimerType,
-    completedFocusRounds: 0
+    completedFocusRounds: 0,
+    linkedTask: null
   }));
   
   const isMountedRef = useRef(true);
@@ -77,6 +78,7 @@ export const useTimer = (initialTimerType: TimerType = 'pomodoro') => {
     isActive: timerState.isRunning,
     currentTimer: timerState.currentTimer,
     completedFocusRounds: timerState.completedFocusRounds,
+    linkedTask: timerState.linkedTask,
     isAtDefaultTime: timerState.timeLeft === TimerConfig[timerState.currentTimer],
     toggle,
     start,
@@ -88,6 +90,7 @@ export const useTimer = (initialTimerType: TimerType = 'pomodoro') => {
     timerState.isRunning, 
     timerState.currentTimer, 
     timerState.completedFocusRounds,
+    timerState.linkedTask,
     toggle, 
     start, 
     pause, 

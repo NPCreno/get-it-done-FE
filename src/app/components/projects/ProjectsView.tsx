@@ -1,165 +1,194 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Folder, Plus } from "lucide-react";
 import ToastHost from "@/app/components/ToastHost";
-import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import LoadingPage from "@/app/components/loader";
+import LoadError from "@/app/components/LoadError";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
-import ViewProjectModal from "@/app/components/modals/viewProject";
-import ProjectChatActions from "@/app/components/chat/ProjectChatActions";
-import SharedProjectsSection from "@/app/components/chat/SharedProjectsSection";
-import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
-import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
-import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
-import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
-import type { IProject } from "@/app/interface/IProject";
-import type { ITask } from "@/app/interface/ITask";
+import { Button } from "@/app/components/ui/button";
+import { Tabs } from "@/app/components/ui/controls";
+import { EmptyState } from "@/app/components/ui/display";
+import type { ProjectsOverview } from "@/app/contracts/responses";
 import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
-import { useProjects, useProjectTasks } from "@/lib/query/queries";
+import { takeFlashToast } from "@/lib/flashToast";
 import { loadStateOf } from "@/lib/query/loadState";
-import { isEmptyList } from "@/lib/query/emptiness";
+import { useProjectsOverview } from "@/lib/query/queries";
 import ProjectEditorDialog from "./ProjectEditorDialog";
-import ProjectGrid from "./ProjectGrid";
+import { HEADING, ProjectList } from "./ProjectRow";
+import {
+  EMPTY_COPY,
+  EMPTY_TAB_COPY,
+  LIST_HEADINGS,
+  PROJECT_TABS,
+  SHARED_SUBTITLE,
+  focusText,
+  projectsHref,
+  projectsSubtitle,
+  rowsForTab,
+  tabFromParam,
+  tabLabels,
+  tasksDoneRest,
+  type ProjectTab,
+} from "./projectCopy";
 import { useProjectEditor } from "./useProjectEditor";
-import { sharedAsProject } from "./sharedProject";
 
-const NO_PROJECTS: IProject[] = [];
-const NO_TASKS: ITask[] = [];
+const NO_TASK_EDITOR = { close: () => {} };
+const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10";
+
+/** Nothing at all to list: no own project and nothing shared. */
+const isEmptyOverview = (d: ProjectsOverview) => d.projects.length === 0 && d.shared.length === 0;
 
 /**
- * The projects page body: the grid, the project editor and the view-project flow. `/projects`
- * wraps it in `MainLayout`.
+ * The projects list (board 08, plan 55-R3b §1). One request (`/projects/overview`) feeds the subtitle, the tabs,
+ * the week line, the rows and "Shared with me". Every row is a link to `/projects/[id]`; the old cards and
+ * the view-project modal are gone. `/projects` wraps it in `MainLayout`.
  */
 export default function ProjectsView() {
-  // One toast controller for the page: the host and every handler below share it.
   const toast = useToastController();
-  // The one task editor; it owns the task form and is the only writer of selectedTaskData.
-  const editor = useTaskEditor(toast);
-  // Where focus goes if the delete removes the button that opened the dialog.
   const headingRef = useRef<HTMLHeadingElement>(null);
-  // The project form, separate from the task form.
-  const projectEditor = useProjectEditor(toast, editor, headingRef);
-  const taskDelete = useTaskDelete(toast, editor, headingRef);
-  const [isViewProjectModalOpen, setIsViewProjectModalOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<IProject | null>(null);
-  // FEAT-09: the open project is someone else's (opened from "Shared with me").
-  const [selectedIsShared, setSelectedIsShared] = useState(false);
-  // Server data is owned by query hooks (src/lib/query). Mutations declare what they
-  // invalidate, so nothing here refetches because of a modal or a toast.
-  const projectsQuery = useProjects();
-  const projectData = projectsQuery.data ?? NO_PROJECTS;
-  const projectOptions = projectData; // one list feeds the grid and the task-modal options
-  const projectTasksQuery = useProjectTasks(selectedProject?.project_id);
-  const tasks: ITask[] = projectTasksQuery.data ?? NO_TASKS;
-  // Only a SUCCESSFUL empty list is "No Projects Yet"; a failure shows an error with retry.
-  const projectsState = loadStateOf(projectsQuery, isEmptyList);
-  const tasksState = loadStateOf(projectTasksQuery, isEmptyList);
-  const pageLoading = projectsState.status === "loading";
-  // Same title, description and class as before; only the timers moved into the controller.
-  const setStatusError = (message: string) => toast.error("Something Went Wrong", message);
+  const projectEditor = useProjectEditor(toast, NO_TASK_EDITOR, headingRef);
+  const router = useRouter();
+  const params = useSearchParams();
+  const tab = tabFromParam(params?.get("tab"));
+
+  const query = useProjectsOverview();
+  const state = loadStateOf(query, isEmptyOverview);
   // UX-04: the loader is for the first load only; it plays its exit while the page rises in.
-  const firstLoad = useFirstLoad(pageLoading);
+  const firstLoad = useFirstLoad(state.status === "loading");
   const loader = usePresence(firstLoad);
   const pageIn = usePageIn(loader.leaving);
+  // One clock per render, so every row reads the same "today".
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const now = useMemo(() => new Date(), [query.dataUpdatedAt]);
 
+  // A project deleted or left on its page says so here (the page's own toast left with it).
   useEffect(() => {
-    if (!editor.isOpen && !isViewProjectModalOpen) {
-      setSelectedProject(null);
-      setSelectedIsShared(false);
-    }
-  }, [isViewProjectModalOpen, editor.isOpen]);
+    const flash = takeFlashToast();
+    if (flash) toast.success(flash.title, flash.description);
+  }, [toast]);
+
+  const setTab = (next: string) => {
+    const t = tabFromParam(next);
+    if (t !== tab) router.replace(projectsHref(t), { scroll: false });
+  };
+
+  const retry = () => void query.refetch();
+  const data = state.status === "ready" || state.status === "empty" ? state.data : null;
+  const ownEmpty = !!data && data.projects.length === 0;
+  const subtitle = data && !ownEmpty ? projectsSubtitle(data.counts) : null;
 
   return (
-    // R1: the task rows below show the done moment's toast ("Done. That's N today." with Undo) here.
-    <TaskToastContext.Provider value={toast}>
+    <>
       <ToastHost controller={toast} />
-      <div className="main flex justify-center h-full w-full">
-        {/* Main Page */}
-        <div
-          className={`inside flex flex-col gap-5 max-w-[1440px] w-full mx-auto ${pageIn.active ? PAGE_IN_CLASS : ""}`}
-          onAnimationEnd={pageIn.onAnimationEnd}
-        >
-        <ProjectGrid
-          projectsState={projectsState}
-          projectData={projectData}
-          onRetry={() => void projectsQuery.refetch()}
-          retrying={projectsQuery.isFetching}
-          headingRef={headingRef}
-          onNewProject={() => projectEditor.open()}
-          onOpenProject={(project) => {
-            setSelectedProject(project);
-            setSelectedIsShared(false);
-            setIsViewProjectModalOpen(true);
-          }}
-          onAddTask={(project) => {
-            setSelectedProject(project);
-            setSelectedIsShared(false);
-            editor.open({ mode: "create", projectId: project.project_id });
-          }}
-          onEditProject={(project) => projectEditor.open(project.project_id)}
-          onDeleteProject={(projectId) => void projectEditor.remove(projectId)}
-        />
+      <div
+        className={`flex flex-col gap-6 font-body text-base leading-6 ${pageIn.active ? PAGE_IN_CLASS : ""}`}
+        onAnimationEnd={pageIn.onAnimationEnd}
+      >
+        {state.status !== "loading" && (
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-col gap-1.5">
+              <h1 ref={headingRef} tabIndex={-1} className={`${TITLE} outline-none`}>
+                Projects
+              </h1>
+              {subtitle ? <p className="text-secondary">{subtitle}</p> : null}
+            </div>
+            {!ownEmpty && (
+              <Button className="basis-full md:basis-auto" onClick={() => projectEditor.open()}>
+                <Plus aria-hidden="true" strokeWidth={2} />
+                New project
+              </Button>
+            )}
+          </div>
+        )}
 
-        {!pageLoading && (
-          <SharedProjectsSection
-            toast={toast}
-            onViewProject={(shared) => {
-              setSelectedProject(sharedAsProject(shared));
-              setSelectedIsShared(true);
-              setIsViewProjectModalOpen(true);
-            }}
+        {state.status === "error" && (
+          <LoadError widget="your projects" failure={state.failure} onRetry={retry} retrying={query.isFetching} />
+        )}
+
+        {state.status === "ready" && state.refreshFailure && (
+          <LoadError widget="your projects" failure={state.refreshFailure} onRetry={retry} retrying={query.isFetching} variant="compact" />
+        )}
+
+        {data && ownEmpty && (
+          <EmptyState
+            icon={<Folder strokeWidth={2} />}
+            title={EMPTY_COPY.title}
+            body={EMPTY_COPY.body}
+            action={
+              <Button onClick={() => projectEditor.open()}>
+                <Plus aria-hidden="true" strokeWidth={2} />
+                {EMPTY_COPY.action}
+              </Button>
+            }
           />
         )}
-        </div>
+
+        {data && !ownEmpty && <OwnProjects data={data} tab={tab} now={now} onTab={setTab} />}
+
+        {data && <SharedProjects data={data} tab={tab} now={now} />}
       </div>
 
       {/* After the page, outside its root (see DashboardView). */}
       {loader.mounted && <LoadingPage leaving={loader.leaving} />}
 
       <ProjectEditorDialog editor={projectEditor} />
+    </>
+  );
+}
 
-      {isViewProjectModalOpen && (
-        <ViewProjectModal
-          onClose={() => setIsViewProjectModalOpen(false)}
-          tasksLoad={{
-            state: tasksState,
-            onRetry: () => void projectTasksQuery.refetch(),
-            retrying: projectTasksQuery.isFetching,
-          }}
-          project={
-            selectedProject ?? {
-              id: 0,
-              project_id: "",
-              title: "",
-              description: "",
-              color: "",
-              colorLabel: "",
-              due_date: null,
-              createdAt: "",
-              updatedAt: "",
-              deletedAt: null,
-              user_id: "",
-            }
-          }
-          handleCreateTask={() => {
-            setIsViewProjectModalOpen(false);
-            editor.open({ mode: "create", projectId: selectedProject?.project_id });
-          }}
-          tasks={tasks ? tasks : []}
-          handleUpdateTask={(task) => {
-            setIsViewProjectModalOpen(false);
-            editor.open({ mode: "update", task });
-          }}
-          onStatusError={setStatusError}
-          handleDeleteTask={taskDelete.requestDelete}
-          canManageProject={!selectedIsShared}
-          extraActions={selectedProject && !selectedIsShared ? <ProjectChatActions project={selectedProject} toast={toast} /> : null}
+function OwnProjects({ data, tab, now, onTab }: { data: ProjectsOverview; tab: ProjectTab; now: Date; onTab: (t: string) => void }) {
+  const labels = tabLabels(data.counts);
+  const rows = rowsForTab(data.projects, tab);
+  const { tasksDone, focusMinutes } = data.week;
+  const strong = "font-heading [font-weight:var(--w-heading)] text-base leading-[22px] text-primary";
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          label="Filter projects"
+          items={PROJECT_TABS.map((t) => ({ value: t, label: labels[t] }))}
+          value={tab}
+          onValueChange={onTab}
+          tabClassName="px-[14px]"
         />
+        <p className="flex flex-wrap gap-x-6 gap-y-1 text-sm leading-5 text-secondary">
+          <span>
+            <b className={strong}>{tasksDone}</b> {tasksDoneRest(tasksDone)}
+          </span>
+          {focusMinutes > 0 ? (
+            <span>
+              <b className={strong}>{focusText(focusMinutes)}</b> focused
+            </span>
+          ) : null}
+        </p>
+      </div>
+      <h2 className="sr-only">{LIST_HEADINGS[tab]}</h2>
+      {rows.length > 0 ? (
+        <ProjectList rows={rows} now={now} />
+      ) : (
+        <p className="rounded-card border border-border bg-surface-raised p-4 text-secondary md:px-5 md:py-[18px] desk:px-6 desk:py-5">
+          {EMPTY_TAB_COPY[tab]}
+        </p>
       )}
+    </>
+  );
+}
 
-      <TaskEditorDialog editor={editor} projects={projectOptions} preselectedProject={selectedProject} />
-
-      <TaskDeleteConfirm flow={taskDelete} />
-    </TaskToastContext.Provider>
+/** FEAT-09 kept: projects someone shared with me, the same rows, filtered by the same tab. Hidden when none. */
+function SharedProjects({ data, tab, now }: { data: ProjectsOverview; tab: ProjectTab; now: Date }) {
+  const rows = rowsForTab(data.shared, tab);
+  if (rows.length === 0) return null;
+  return (
+    <section aria-labelledby="shared-projects-h" className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 id="shared-projects-h" className={HEADING}>
+          Shared with me
+        </h2>
+        <p className="text-sm leading-5 text-secondary">{SHARED_SUBTITLE}</p>
+      </div>
+      <ProjectList rows={rows} now={now} />
+    </section>
   );
 }

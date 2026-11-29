@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { onTimerDialogRequest } from "@/lib/timerDialog";
 import PomodoroButton from "@/app/components/PomodoroButton";
 import PomodoroModal from "@/app/components/modals/pomodoro";
 
@@ -10,6 +11,8 @@ import PomodoroModal from "@/app/components/modals/pomodoro";
  */
 export default function ShellPomodoro() {
   const [open, setOpen] = useState(false);
+  // R3: "Focus on this task" on the project page opens this dialog.
+  useEffect(() => onTimerDialogRequest(() => setOpen(true)), []);
   return (
     <>
       <PomodoroButton onOpenChange={setOpen} />

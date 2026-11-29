@@ -9,6 +9,7 @@ import { Checkbox, NavItem, RadioCards, Switch, Tabs } from "@/app/components/ui
 import { ConfirmDialog, Sheet } from "@/app/components/ui/overlay";
 import { ToastView } from "@/app/components/ui/toast";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
+import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { LogoTile } from "@/app/components/shell/LogoTile";
 import { ThemeWordmarkView } from "@/app/components/brand/ThemeWordmark";
@@ -234,6 +235,18 @@ function Frame({ theme, mode }: { theme: AppTheme; mode: "light" | "dark" }) {
               <Cap>Toasts sit bottom-right on desktop, bottom-centre above safe area on mobile, 5s, pause on hover.</Cap>
               <Button variant="secondary" size="sm" onClick={() => setLive(true)}>Open the live dialog and sheet</Button>
             </div>
+          </div>
+        </Section>
+
+        <Section title="Menu (R3, not drawn)" kind="Client · Radix dropdown menu · the account menu's look">
+          <div className="flex items-center gap-4">
+            <Menu trigger={<Button variant="ghost" size="icon" aria-label="Project options"><Ellipsis aria-hidden="true" /></Button>}>
+              <MenuItem onSelect={() => {}}>Edit details</MenuItem>
+              <MenuItem onSelect={() => {}}>Mark as finished</MenuItem>
+              <MenuSeparator />
+              <MenuItem destructive onSelect={() => {}}>Delete project</MenuItem>
+            </Menu>
+            <Button variant="text">Show 4 more</Button>
           </div>
         </Section>
 

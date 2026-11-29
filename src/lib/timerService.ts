@@ -1,3 +1,5 @@
+import { recordFocusRound } from './focusQueue';
+
 // Timer configuration
 const TimerConfigValues = {
   pomodoro: 25 * 60,    // 25 minutes in seconds
@@ -11,12 +13,41 @@ export type TimerType = keyof typeof TimerConfigValues;
 export type TimerConfigType = typeof TimerConfigValues;
 export const TimerConfig: TimerConfigType = TimerConfigValues;
 
+/** R3: the task a focus round counts toward ("Focus on this task"). Persisted with the timer state. */
+export interface LinkedTask {
+  taskId: string;
+  title: string;
+}
+
 export interface TimerState {
   timeLeft: number;
   isRunning: boolean;
   currentTimer: TimerType;
   /** FEAT-10: focus rounds finished in this cycle (0–4); the Ticket's pips. Client only. */
   completedFocusRounds: number;
+  /** R3: the linked task, or null (sessions then count toward the week only). */
+  linkedTask: LinkedTask | null;
+}
+
+/** R3: a focus round that reached 0 with the alarm. Breaks never make one. */
+export interface FinishedFocusRound {
+  minutes: number;
+  endedAt: Date;
+  taskId: string | null;
+}
+
+/** A stored link, or null for a missing or broken one. */
+export function storedLinkedTask(value: unknown): LinkedTask | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.taskId !== 'string' || !v.taskId || typeof v.title !== 'string') return null;
+  return { taskId: v.taskId, title: v.title.slice(0, 200) };
+}
+
+/** The finished round for a type, or null when it was not a focus round. */
+export function focusRoundOf(type: TimerType, endedAt: Date, linked: LinkedTask | null): FinishedFocusRound | null {
+  if (type !== 'pomodoro') return null;
+  return { minutes: Math.max(1, Math.round(TimerConfig.pomodoro / 60)), endedAt, taskId: linked?.taskId ?? null };
 }
 
 /** The Ticket shows four pips: a cycle is four focus rounds, then a long break. */
@@ -39,6 +70,7 @@ export function roundsAfterFinish(type: TimerType, rounds: number): number {
 }
 
 type Subscriber = (state: TimerState) => void;
+type FocusListener = (round: FinishedFocusRound) => void;
 
 export class TimerService {
   private static instance: TimerService | null = null;
@@ -49,6 +81,8 @@ export class TimerService {
   private currentTimeLeft: number = TimerConfig.pomodoro;
   private currentTimerType: TimerType = 'pomodoro';
   private completedFocusRounds: number = 0;
+  private linkedTask: LinkedTask | null = null;
+  private focusListeners: FocusListener[] = [];
   private audio: HTMLAudioElement | null = null;
   private beforeUnloadHandler: (() => void) | null = null;
 
@@ -124,6 +158,7 @@ export class TimerService {
         currentTimerType: this.currentTimerType,
         currentTimeLeft: this.currentTimeLeft,
         completedFocusRounds: this.completedFocusRounds,
+        linkedTask: this.linkedTask,
         savedAt: Date.now()
       };
       localStorage.setItem('pomodoroTimerState', JSON.stringify(state));
@@ -202,6 +237,33 @@ export class TimerService {
     }
   }
 
+  /** R3 "Focus on this task": later focus rounds count toward this task (and its project). */
+  public linkTask(task: LinkedTask): void {
+    this.linkedTask = { taskId: task.taskId, title: task.title };
+    this.notifySubscribers();
+    this.saveState();
+  }
+
+  public unlinkTask(): void {
+    if (!this.linkedTask) return;
+    this.linkedTask = null;
+    this.notifySubscribers();
+    this.saveState();
+  }
+
+  /** Completing or deleting the linked task unlinks it. */
+  public unlinkIfTask(taskId: string): void {
+    if (this.linkedTask?.taskId === taskId) this.unlinkTask();
+  }
+
+  /** R3: called when a focus round reaches 0 with the alarm (the place FEAT-10 counts a round). */
+  public onFocusRoundFinished(listener: FocusListener): () => void {
+    this.focusListeners.push(listener);
+    return () => {
+      this.focusListeners = this.focusListeners.filter((l) => l !== listener);
+    };
+  }
+
   public subscribe(callback: Subscriber): () => void {
     this.subscribers.push(callback);
     // Immediately send current state to new subscriber
@@ -218,7 +280,8 @@ export class TimerService {
       timeLeft: this.currentTimeLeft,
       isRunning: this.isRunning,
       currentTimer: this.currentTimerType,
-      completedFocusRounds: this.completedFocusRounds
+      completedFocusRounds: this.completedFocusRounds,
+      linkedTask: this.linkedTask
     };
   }
 
@@ -232,6 +295,18 @@ export class TimerService {
       this.currentTimeLeft = 0;
       // FEAT-10: counted here, where the alarm plays; pause() below saves it.
       this.completedFocusRounds = roundsAfterFinish(this.currentTimerType, this.completedFocusRounds);
+      // R3: the same moment records a focus session (breaks are never posted).
+      const round = focusRoundOf(this.currentTimerType, new Date(now), this.linkedTask);
+      if (round) {
+        recordFocusRound(round);
+        this.focusListeners.forEach((listener) => {
+          try {
+            listener(round);
+          } catch (error) {
+            console.error('Focus listener failed:', error);
+          }
+        });
+      }
       this.pause();
       // Play alarm when timer ends
       this.playSound('/soundfx/alarm.mp3');
@@ -267,6 +342,7 @@ export class TimerService {
 
       // FEAT-10: kept from here on; only the staleness rule above (and a broken state) clears it.
       this.completedFocusRounds = storedRounds(state.completedFocusRounds);
+      this.linkedTask = storedLinkedTask(state.linkedTask);
 
       const timePassed = Math.floor((Date.now() - state.savedAt) / 1000);
       
