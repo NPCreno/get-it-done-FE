@@ -13,6 +13,7 @@ import { ConfirmDialog } from "@/app/components/ui/overlay";
 import type { Notification } from "@/app/contracts/responses";
 import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
+import { useHydrated } from "@/hooks/useHydrated";
 import { isUserFacing } from "@/lib/apiClient";
 import { loadStateOf } from "@/lib/query/loadState";
 import {
@@ -49,7 +50,11 @@ export default function NotificationsView({ clock = () => new Date() }: {
   const filter = filterFromParam(params?.get("tab"));
 
   const query = useNotifications(filter);
-  const unread = useUnreadCount();
+  // The shell's unread count can fill this list's cache before this Suspense boundary hydrates; until hydration
+  // ends, render what the server rendered (loading, no count).
+  const hydrated = useHydrated();
+  const liveUnread = useUnreadCount();
+  const unread = hydrated ? liveUnread : 0;
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
   const clearAll = useClearNotifications();
@@ -57,7 +62,9 @@ export default function NotificationsView({ clock = () => new Date() }: {
 
   const items: Notification[] = useMemo(() => query.data?.pages.flatMap((p) => p.items) ?? [], [query.data]);
   const state = loadStateOf(
-    { status: query.status, data: query.data ? items : undefined, error: query.error, isPlaceholderData: query.isPlaceholderData },
+    hydrated
+      ? { status: query.status, data: query.data ? items : undefined, error: query.error, isPlaceholderData: query.isPlaceholderData }
+      : { status: "pending" as const, data: undefined, error: null, isPlaceholderData: false },
     (d) => d.length === 0
   );
   const regionRef = useRecoveryFocus<HTMLDivElement>(state.status);

@@ -157,6 +157,12 @@ describe("R4 icons, links and the tab", () => {
     expect(notificationTabs(0).map((t) => t.label)).toEqual(["All", "Unread"]);
   });
 
+  it("the view renders the server's loading state until hydration ends (the shell's count shares the All list)", () => {
+    const v = src("app/components/notifications/NotificationsView.tsx");
+    expect(v).toContain("const hydrated = useHydrated();");
+    expect(v).toContain("const unread = hydrated ? liveUnread : 0;");
+  });
+
   it("a row read on the Unread tab stays until that list refetches: mark-read refreshes only the All list", () => {
     expect(invalidationsFor("notification-read", "u1")).toEqual([qk.notificationsList("u1", "all")]);
     expect(qk.notificationsList("u1", "unread").slice(0, 3)).toEqual(qk.notifications("u1"));
