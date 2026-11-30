@@ -7,14 +7,17 @@ import { NOTIFICATIONS_COPY, NOTIFICATION_ICONS } from "./notificationCopy";
 
 /** Board 10's row: 40 px icon disc, the title and time, the body, the 10 px unread dot. */
 const ROW = cn(
-  "grid w-full grid-cols-[40px_minmax(0,1fr)_12px] items-start gap-3 border-t border-border p-4 text-left text-primary no-underline",
+  "grid w-full grid-cols-[40px_minmax(0,1fr)_12px] items-start gap-3 p-4 text-left text-primary no-underline",
   "md:gap-4 md:px-5 md:py-[18px]",
   "transition-colors duration-fast hover:bg-surface-sunken",
   "focus-visible:relative focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
 );
 
-/** The row's rounded corners follow the list's, so the hover fill stays inside the card. */
-const EDGE = "[li:first-child>&]:rounded-t-[13px] [li:first-child>&]:border-t-0 [li:last-child>&]:rounded-b-[13px]";
+/**
+ * The row's rounded corners follow the list's, so the hover fill stays inside the card. No separators: board 10
+ * draws none (its `.n:first-child` matches every row, each being its li's only child), copied as drawn like R3.
+ */
+const EDGE = "[li:first-child>&]:rounded-t-[13px] [li:last-child>&]:rounded-b-[13px]";
 
 export interface NotificationRowProps {
   item: Notification;
@@ -61,7 +64,7 @@ export default function NotificationRow({ item, time, onActivate }: Notification
           <span className="max-w-[62ch] font-body text-sm leading-5 text-secondary">{item.message}</span>
         ) : null}
       </span>
-      {unread ? <span aria-hidden="true" className="mt-1.5 size-2.5 rounded-full bg-accent" /> : <span aria-hidden="true" />}
+      {unread ? <span aria-hidden="true" className="mt-1.5 size-2.5 rounded-full bg-accent" /> : null}
     </>
   );
 

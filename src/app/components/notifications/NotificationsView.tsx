@@ -126,26 +126,14 @@ export default function NotificationsView({ clock = () => new Date() }: {
             tabClassName="px-3.5"
             idBase="notif-tab"
           />
-          <div className="flex flex-wrap items-center gap-1">
-            <Button
-              variant="ghost"
-              className="px-3 text-accent-text"
-              disabled={unread === 0 || markAll.isPending}
-              onClick={onMarkAll}
-            >
-              {COPY.markAll}
-            </Button>
-            {hasAny && (
-              <Button
-                variant="ghost"
-                className="px-3 text-secondary"
-                disabled={clearAll.isPending}
-                onClick={() => setConfirmClear(true)}
-              >
-                {COPY.clearAll}
-              </Button>
-            )}
-          </div>
+          <Button
+            variant="ghost"
+            className="px-3 text-accent-text"
+            disabled={unread === 0 || markAll.isPending}
+            onClick={onMarkAll}
+          >
+            {COPY.markAll}
+          </Button>
         </div>
 
         <div
@@ -193,6 +181,20 @@ export default function NotificationsView({ clock = () => new Date() }: {
                 </ul>
               </section>
             ))}
+
+          {/* Kept, not drawn on board 10: under the list, so the toolbar stays as drawn at every width. */}
+          {hasAny && !hasNextPage && (
+            <div className="flex justify-end">
+              <Button
+                variant="ghost"
+                className="px-3 text-secondary"
+                disabled={clearAll.isPending}
+                onClick={() => setConfirmClear(true)}
+              >
+                {COPY.clearAll}
+              </Button>
+            </div>
+          )}
 
           {state.status === "ready" && hasNextPage && (
             <div ref={sentinel} className="flex justify-center">

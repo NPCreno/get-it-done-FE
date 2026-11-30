@@ -70,7 +70,7 @@ export default function AccountSection() {
     <SettingsSection id="settings-account" title={COPY.title} description={SETTINGS_COPY.account.description}>
       <form className="flex flex-col gap-4" noValidate onSubmit={form.handleSubmit}>
         <div className="flex items-center gap-4">
-          <Avatar name={userData?.fullname || userData?.username} className="size-16 text-[22px]" />
+          <Avatar name={userData?.fullname || userData?.username} className="size-16 text-[22px] leading-none" />
         </div>
         <TextField
           label={COPY.name}
