@@ -300,6 +300,21 @@ describe("R4 time-zone sync (plan §3)", () => {
 });
 
 describe("R4 transport schemas (R4a contract)", () => {
+  it("the notification list matches the contract: filters, row fields, and every BE link is one the FE follows", async () => {
+    const contract = (await import("@/app/contracts/api-contract.json")).default as unknown as {
+      notifications: { filters: string[]; fields: { item: string[]; page: string[] }; links: string[] };
+    };
+    const { NOTIFICATION_FILTERS } = await import("@/app/contracts/enums");
+    const { NotificationSchema } = await import("@/app/contracts/responses");
+    expect([...NOTIFICATION_FILTERS]).toEqual(contract.notifications.filters);
+    expect(Object.keys(NotificationSchema.shape).sort()).toEqual([...contract.notifications.fields.item].sort());
+    expect(Object.keys(NotificationsPageSchema.shape).sort()).toEqual([...contract.notifications.fields.page].sort());
+    for (const link of contract.notifications.links) {
+      const sample = link.replace(":project_id", "9f1c2a7e-1b2c-4d5e-8f90-123456789abc");
+      expect(notificationHref({ type: "info", actionTarget: sample }), link).toBe(sample);
+    }
+  });
+
   it("the FE schemas carry exactly the contract's account fields", async () => {
     const contract = (await import("@/app/contracts/api-contract.json")).default as unknown as {
       account: { fields: Record<string, string[]> };
