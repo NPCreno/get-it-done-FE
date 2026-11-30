@@ -1,3 +1,4 @@
+import type { NotificationFilter } from "@/app/contracts/enums";
 import type { OAuthAuthorizeParams } from "@/app/contracts/requests";
 import type { TaskWindow } from "./window";
 
@@ -14,6 +15,7 @@ export function resourceOf(key: readonly unknown[]): string {
   const [, , area, a, b] = key;
   if (area === "profile") return "profile";
   if (area === "notifications") return "notifications";
+  if (area === "preferences") return "preferences";
   if (area === "api-tokens") return "apiTokens";
   if (area === "oauth-grants") return "oauthGrants";
   if (area === "oauth-check") return "oauth.check";
@@ -50,8 +52,12 @@ export const qk = {
   upcoming: (id: string, w: TaskWindow) => [...u(id), "tasks", "upcoming", w.start, w.end] as const,
   projectTasks: (id: string, projectId: string, w: TaskWindow) =>
     [...u(id), "tasks", "project", projectId, w.start, w.end] as const,
-  /** One infinite list per user; the cursor is a page param, not part of the key. */
+  /** The prefix of every notification list (invalidations and the stream use it). */
   notifications: (id: string) => [...u(id), "notifications"] as const,
+  /** R4: one infinite list per filter; the cursor is a page param, not part of the key. */
+  notificationsList: (id: string, filter: NotificationFilter) => [...u(id), "notifications", filter] as const,
+  /** R4 (RB-2): the notification switches, the zone and the password date. */
+  preferences: (id: string) => [...u(id), "preferences"] as const,
   /**
    * FEAT-05 chat. These sit under the `projects` prefix (plan 31b), so a project
    * save or delete also invalidates them; only active queries refetch.

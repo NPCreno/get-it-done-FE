@@ -13,6 +13,8 @@ export type DataEvent =
   | "pomodoro-style" // FEAT-10: the Profile picker's own save
   | "appearance" // RD-1: the Appearance card's own save (theme and mode)
   | "notifications" // read state changed, or cleared
+  | "notification-read" // R4: one row read; the Unread tab keeps it until its next refetch
+  | "preferences" // R4: a notification switch, the zone, or the password (its date)
   | "api-tokens" // created or revoked (FEAT-07)
   | "oauth-grants"; // an app connected (consent allowed) or disconnected (FEAT-07d)
 
@@ -35,6 +37,10 @@ export function invalidationsFor(event: DataEvent, userId: string): QueryKey[] {
       return [qk.profile(userId)];
     case "notifications":
       return [qk.notifications(userId)];
+    case "notification-read":
+      return [qk.notificationsList(userId, "all")];
+    case "preferences":
+      return [qk.preferences(userId)];
     case "api-tokens":
       return [qk.apiTokens(userId)];
     case "oauth-grants":

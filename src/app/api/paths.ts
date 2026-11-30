@@ -58,3 +58,10 @@ export const projectsOverviewPath = () => "/projects/overview";
 export const projectSummaryPath = (projectId: string) => apiPath`/projects/${projectId}/summary`;
 
 export const focusSessionsPath = () => "/focus-sessions";
+
+// R4 (RB-2): the signed-in user's own settings. `me` is the token's user; no id in the path.
+export const preferencesPath = () => "/users/me/preferences";
+
+export const changePasswordPath = () => "/users/me/password";
+
+export const deleteAccountPath = () => "/users/me/delete";

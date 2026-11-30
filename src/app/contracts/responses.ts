@@ -233,7 +233,10 @@ export type HeatmapCell = z.infer<typeof HeatmapCellSchema>;
 export const StreakSchema = z.object({ count: Count });
 export type Streak = z.infer<typeof StreakSchema>;
 
-/** One notification. metadata and actionTarget are never sent by the backend. */
+/**
+ * One notification. R4 (RB-2): `actionTarget` is the row's link. It is only a hint: the FE links a row only when
+ * the target is one of its own routes (`notificationHref`). Defaults to null, so an older response still parses.
+ */
 export const NotificationSchema = z.object({
   notif_id: z.string(),
   type: z.enum(NOTIFICATION_TYPES),
@@ -241,6 +244,7 @@ export const NotificationSchema = z.object({
   message: NullableText,
   read: z.boolean(),
   actionType: z.enum(NOTIFICATION_ACTION_TYPES).nullable(),
+  actionTarget: z.string().nullable().default(null),
   createdAt: ApiDate,
 });
 export type Notification = z.infer<typeof NotificationSchema>;
@@ -270,6 +274,21 @@ export const NotificationsPageSchema = z.object({
   next_cursor: z.string().nullable(),
 });
 export type NotificationsPage = z.infer<typeof NotificationsPageSchema>;
+
+/**
+ * R4 (RB-2) `GET /users/me/preferences`: the in-app notification switches, the weekly recap (stored only: the FE
+ * hides it until email works), the zone the server schedules in, and when the password last changed.
+ */
+export const NotificationPreferencesSchema = z.object({
+  notifyTaskReminders: z.boolean(),
+  notifyFocusFinished: z.boolean(),
+  notifyDailySummary: z.boolean(),
+  notifyWeeklyRecap: z.boolean(),
+  timeZone: z.string().nullable(),
+  passwordChangedAt: ApiDate.nullable(),
+  createdAt: ApiDate,
+});
+export type NotificationPreferences = z.infer<typeof NotificationPreferencesSchema>;
 
 // ------------------------------------------------------------------- chat (FEAT-05)
 

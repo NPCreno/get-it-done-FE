@@ -1,5 +1,8 @@
 "use client";
 import { useId, useRef, useState } from "react";
+import { Button } from "@/app/components/ui/button";
+import { SettingsSection } from "@/app/components/settings/SettingsSection";
+import { SETTINGS_COPY } from "@/app/components/settings/settingsCopy";
 import LoadError from "@/app/components/LoadError";
 import { API_TOKEN_RULES } from "@/app/contracts/common";
 import type { ApiToken } from "@/app/contracts/responses";
@@ -27,8 +30,9 @@ const STATUS_CLASS: Record<ApiToken["status"], string> = {
 };
 
 /**
- * FEAT-07 "Connect an AI assistant": server URL, the claude.ai connector steps and Connected apps
- * (FEAT-07d), then the token list, create and revoke.
+ * FEAT-07 "Connect an AI assistant": server URL, the claude.ai connector steps and the token list, create and
+ * revoke; then FEAT-07d "Connected apps". R4: two Settings sections in board 11's layout, restyled with the kit;
+ * behaviour unchanged.
  */
 export default function ApiTokensSection({ toast }: { toast: ToastController }) {
   const query = useApiTokens();
@@ -45,8 +49,9 @@ export default function ApiTokensSection({ toast }: { toast: ToastController }) 
 
   const tokens = state.status === "ready" ? state.data : [];
   const full = activeCount(tokens) >= API_TOKEN_RULES.maxActive;
-  const muted = "text-th-ink-note";
-  const border = "border-th-sep";
+  const muted = "text-secondary";
+  const border = "border-border";
+  const appsHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const confirmRevoke = async (token: ApiToken) => {
     setRevoking(null);
@@ -58,24 +63,22 @@ export default function ApiTokensSection({ toast }: { toast: ToastController }) 
   };
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className={`flex flex-col gap-4 rounded-[10px] p-5 bg-th-card text-th-ink [border-width:var(--edge-w)] border-th-edge`}
+    <>
+    <SettingsSection
+      id={headingId}
+      headingRef={headingRef}
+      title={SETTINGS_COPY.apiTokens.title}
+      description={SETTINGS_COPY.apiTokens.description}
     >
-      <div className="flex flex-col gap-1">
-        <h2 ref={headingRef} tabIndex={-1} id={headingId} className="font-lato text-2xl text-th-acc-t outline-none">
-          Connect an AI assistant
-        </h2>
-        <p className={`font-lato text-[13px] text-th-ink`}>
-          Your AI assistant (Claude, Claude Code, Cursor and others) can read and manage your tasks and projects. Deletes
-          can be recovered. Treat a token like a password: anyone who has it can use your account through an assistant.
-        </p>
-      </div>
+      <p className="text-sm leading-5 text-secondary">
+        Your AI assistant (Claude, Claude Code, Cursor and others) can read and manage your tasks and projects. Deletes
+        can be recovered. Treat a token like a password: anyone who has it can use your account through an assistant.
+      </p>
 
       {SERVER_URL && (
         <div className="flex flex-col gap-1">
           <div className="flex items-end justify-between gap-2">
-            <label htmlFor={`${headingId}-url`} className="font-lato text-base">
+            <label htmlFor={`${headingId}-url`} className="text-sm font-bold leading-5">
               Server URL
             </label>
             <CopyButton text={SERVER_URL} what="the server URL" target={urlRef} />
@@ -86,47 +89,39 @@ export default function ApiTokensSection({ toast }: { toast: ToastController }) 
             readOnly
             value={SERVER_URL}
             onFocus={(e) => e.currentTarget.select()}
-            className={`w-full rounded-md border px-2 py-2 font-mono text-xs border-th-line bg-th-code-bg text-th-ink`}
+            className="min-h-11 w-full rounded-field border border-border-strong bg-surface-sunken px-3.5 font-mono text-xs text-primary focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
           />
         </div>
       )}
 
       {SERVER_URL && (
         <div className="flex flex-col gap-1">
-          <h3 className="font-lato text-lg font-bold">Add it to claude.ai</h3>
-          <p className={`font-lato text-[13px] ${muted}`}>
+          <h3 className="font-heading text-base leading-[22px] [font-weight:var(--w-heading)]">Add it to claude.ai</h3>
+          <p className={`text-sm leading-5 ${muted}`}>
             Works in claude.ai and the Claude desktop and phone apps. No token needed: you sign in and approve here.
           </p>
-          <ol className="list-decimal pl-5 font-lato text-[13px]">
+          <ol className="list-decimal pl-5 text-sm leading-5">
             {CONNECTOR_STEPS.map((step) => (
               <li key={step}>{step}</li>
             ))}
           </ol>
-          <p className={`font-lato text-xs ${muted}`}>{WAKE_UP_RETRY_COPY}</p>
+          <p className={`text-xs leading-4 ${muted}`}>{WAKE_UP_RETRY_COPY}</p>
         </div>
       )}
 
-      <ConnectedAppsList toast={toast} />
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col">
-          <h3 className="font-lato text-lg font-bold">Your tokens</h3>
-          <p className={`font-lato text-xs ${muted}`}>For Claude Code, Cursor and other assistants that take a token.</p>
+          <h3 className="font-heading text-base leading-[22px] [font-weight:var(--w-heading)]">Your tokens</h3>
+          <p className={`text-sm leading-5 ${muted}`}>For Claude Code, Cursor and other assistants that take a token.</p>
         </div>
-        <button
-          ref={createButtonRef}
-          type="button"
-          onClick={() => setCreating(true)}
-          disabled={full}
-          className="rounded-[5px] bg-th-acc px-4 py-2 font-lato text-sm font-bold text-th-on-acc transition-colors hover:bg-th-acc-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-th-focus focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <Button ref={createButtonRef} size="sm" onClick={() => setCreating(true)} disabled={full}>
           Create token
-        </button>
+        </Button>
       </div>
-      {full && <p className={`font-lato text-xs ${muted}`}>{LIMIT_REACHED_COPY}</p>}
+      {full && <p className={`text-sm leading-5 ${muted}`}>{LIMIT_REACHED_COPY}</p>}
 
       {state.status === "loading" ? (
-        <p role="status" className={`font-lato text-sm ${muted}`}>
+        <p role="status" className={`text-sm ${muted}`}>
           Loading your tokens…
         </p>
       ) : state.status === "error" ? (
@@ -137,7 +132,7 @@ export default function ApiTokensSection({ toast }: { toast: ToastController }) 
           retrying={query.isFetching}
         />
       ) : state.status === "empty" ? (
-        <p className={`font-lato text-sm ${muted}`}>No tokens yet.</p>
+        <p className={`text-sm ${muted}`}>No tokens yet.</p>
       ) : (
         <>
           {state.refreshFailure && (
@@ -152,7 +147,7 @@ export default function ApiTokensSection({ toast }: { toast: ToastController }) 
           {/* `relative` (BUG-06): the table is wider than a phone; its `sr-only` (absolute) caption and
               "Actions" label must overflow this scroller, not the page's scroll box. */}
           <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse font-lato text-sm">
+            <table className="w-full min-w-[560px] border-collapse text-sm">
               <caption className="sr-only">Your personal access tokens</caption>
               <thead>
                 <tr className={`border-b text-left ${border} ${muted}`}>
@@ -178,14 +173,9 @@ export default function ApiTokensSection({ toast }: { toast: ToastController }) 
                     </td>
                     <td className="py-2 text-right">
                       {t.status === "active" && (
-                        <button
-                          type="button"
-                          onClick={() => setRevoking(t)}
-                          aria-label={`Revoke ${t.name}`}
-                          className="rounded-[5px] border border-th-danger-t px-3 py-1 text-xs text-th-danger-t focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-th-focus"
-                        >
+                        <Button variant="secondary" size="sm" onClick={() => setRevoking(t)} aria-label={`Revoke ${t.name}`}>
                           Revoke
-                        </button>
+                        </Button>
                       )}
                     </td>
                   </tr>
@@ -222,6 +212,16 @@ export default function ApiTokensSection({ toast }: { toast: ToastController }) 
           onConfirm={() => void confirmRevoke(revoking)}
         />
       )}
-    </section>
+    </SettingsSection>
+
+    <SettingsSection
+      id={`${headingId}-apps`}
+      headingRef={appsHeadingRef}
+      title={SETTINGS_COPY.connectedApps.title}
+      description={SETTINGS_COPY.connectedApps.description}
+    >
+      <ConnectedAppsList toast={toast} headingRef={appsHeadingRef} />
+    </SettingsSection>
+    </>
   );
 }

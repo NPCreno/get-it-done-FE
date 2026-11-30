@@ -25,6 +25,7 @@ const n = (id: string, read: boolean): Notification => ({
   message: "m",
   read,
   actionType: "acknowledge",
+  actionTarget: null,
   createdAt: "2026-11-16T00:00:00.000Z",
 });
 const pages = (...items: Notification[][]): NotificationPages => ({
@@ -41,12 +42,12 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("F5: query layer", () => {
   it("the key equals the request parameters and the request gets the cursor and signal", async () => {
-    const spec = notificationsSpec(U);
-    expect(spec.queryKey).toEqual(["u", U, "notifications"]);
+    const spec = notificationsSpec(U, "unread");
+    expect(spec.queryKey).toEqual(["u", U, "notifications", "unread"]);
     vi.mocked(getNotificationsPage).mockResolvedValueOnce(okResult({ items: [], unread_count: 0, next_cursor: null }) as never);
     const signal = new AbortController().signal;
     await spec.queryFn({ signal, pageParam: "abc" });
-    expect(getNotificationsPage).toHaveBeenCalledWith("abc", { signal });
+    expect(getNotificationsPage).toHaveBeenCalledWith("unread", "abc", { signal });
     expect(spec.getNextPageParam({ next_cursor: "x" })).toBe("x");
     expect(spec.getNextPageParam({ next_cursor: null })).toBeUndefined();
   });
@@ -64,21 +65,21 @@ describe("F5: query layer", () => {
 
   it("mark-read is optimistic and rolls back only its own row on failure", async () => {
     const qc = testClient();
-    qc.setQueryData(qk.notifications(U), pages([n("a", false), n("b", false)]));
+    qc.setQueryData(qk.notificationsList(U, "all"), pages([n("a", false), n("b", false)]));
     const gate = deferred<ReturnType<typeof okResult>>();
     vi.mocked(markNotificationRead).mockReturnValueOnce(gate.promise as never);
     const m = new MutationObserver(qc, markReadOptions(qc, U));
     const p = m.mutate("a").catch(() => {});
     await flush();
-    const mid = qc.getQueryData<NotificationPages>(qk.notifications(U))!;
+    const mid = qc.getQueryData<NotificationPages>(qk.notificationsList(U, "all"))!;
     expect(mid.pages[0].items.map((i) => i.read)).toEqual([true, false]);
     expect(mid.pages[0].unread_count).toBe(1);
     // another row changes meanwhile
-    qc.setQueryData(qk.notifications(U), applyRead(mid, "b"));
+    qc.setQueryData(qk.notificationsList(U, "all"), applyRead(mid, "b"));
     vi.mocked(markNotificationRead).mockResolvedValue(failResult("http") as never);
     gate.resolve(failResult("http") as never);
     await p;
-    const end = qc.getQueryData<NotificationPages>(qk.notifications(U))!;
+    const end = qc.getQueryData<NotificationPages>(qk.notificationsList(U, "all"))!;
     expect(end.pages[0].items.map((i) => i.read)).toEqual([false, true]);
   });
 

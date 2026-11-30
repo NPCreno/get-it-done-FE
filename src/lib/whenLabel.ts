@@ -135,3 +135,56 @@ export function lastWorkedLabel(at: string | Date, now: Date = new Date(), tz?: 
   if (off === -1) return `Yesterday, ${time}`;
   return `${shortDate(d, now, tz)}, ${time}`;
 }
+
+// ------------------------------------------------------------------ R4: notifications and settings
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+] as const;
+
+/** Day index of this week's Monday (board 10's "Earlier this week" starts on Monday). */
+function mondayIndex(p: LocalParts): number {
+  return p.dayIndex - ((p.weekday + 6) % 7);
+}
+
+/** "October", or "October 2025" outside the current year. */
+export function monthName(d: string | Date, now: Date = new Date(), tz?: string): string {
+  const p = localParts(toDate(d), tz);
+  return `${MONTH_NAMES[p.month - 1]}${p.year === localParts(now, tz).year ? "" : ` ${p.year}`}`;
+}
+
+/**
+ * Board 10's day groups, by the local day of `createdAt`: "Today", "Yesterday", "Earlier this week" (since
+ * Monday), "Last week" (the Monday-to-Sunday before), then the month ("October", "October 2025").
+ * A time a little in the future (clock skew) is "Today".
+ */
+export function notificationGroup(createdAt: string | Date, now: Date = new Date(), tz?: string): string {
+  const d = toDate(createdAt);
+  const p = localParts(d, tz);
+  const n = localParts(now, tz);
+  const off = p.dayIndex - n.dayIndex;
+  if (off >= 0) return "Today";
+  if (off === -1) return "Yesterday";
+  const monday = mondayIndex(n);
+  if (p.dayIndex >= monday) return "Earlier this week";
+  if (p.dayIndex >= monday - 7) return "Last week";
+  return monthName(d, now, tz);
+}
+
+/** Board 10's time column: "10:40" today and yesterday, "Wed" within this week, "12 Nov" before that. */
+export function notificationTime(createdAt: string | Date, now: Date = new Date(), tz?: string): string {
+  const d = toDate(createdAt);
+  const p = localParts(d, tz);
+  const n = localParts(now, tz);
+  const off = p.dayIndex - n.dayIndex;
+  if (off >= -1) return `${pad(p.hour)}:${pad(p.minute)}`;
+  if (p.dayIndex >= mondayIndex(n)) return WEEKDAYS[p.weekday];
+  return dayMonth(p, n.year);
+}
+
+/** "10:42": the Settings "Saved at" time, 24-hour, local. */
+export function clockTime(d: string | Date, tz?: string): string {
+  const p = localParts(toDate(d), tz);
+  return `${pad(p.hour)}:${pad(p.minute)}`;
+}

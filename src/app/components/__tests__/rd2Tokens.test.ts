@@ -91,11 +91,11 @@ describe("RD-2 Phase 2 done: the whole src/app tree is on theme tokens", () => {
 
 /**
  * RD-3 (plan 53b §1.2): icons are inline SVG in `currentColor` (components/icons/AppIcons.tsx), coloured by
- * tokens. No component may point at a `/svgs/` image again. The two pictures left are multi-colour and are
- * not icons a theme colours: the notification type badges and the chart card's "Coming soon" illustration.
+ * tokens. No component may point at a `/svgs/` image again. The one picture left is multi-colour and is not
+ * an icon a theme colours: the chart card's "Coming soon" illustration (R4 replaced the notification badges
+ * with board 10's lucide icons).
  */
 const SVG_IMAGE_EXEMPT: Record<string, string> = {
-  "components/notificationCard.tsx": "notification type badges (multi-colour pictures)",
   "components/chartCard.tsx": "chart placeholder illustration",
 };
 
