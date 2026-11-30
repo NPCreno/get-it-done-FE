@@ -5,6 +5,7 @@ import type { Clock } from "./clock";
 import { DAY_MS } from "./clock";
 import * as crud from "./crud";
 import { DEMO_USER_ID } from "./seed";
+import * as settings from "./settings";
 import type { DemoStore } from "./store";
 
 /**
@@ -62,7 +63,33 @@ const r = (method: string, pattern: string, handle: Route["handle"]): Route => (
   handle,
 });
 
+/** R4: the account routes that only a real account can do. */
+export const NOT_IN_DEMO = "Not in the demo.";
+
 export const ROUTES: readonly Route[] = [
+  // R4 (plan 55-R4b §4): notifications with `filter`, the preferences, and the password and delete routes.
+  r("GET", "/notifications", (c) =>
+    envelope(settings.notificationsPage(c.store, c.clock, c.query.filter), "Notifications fetched successfully")
+  ),
+  r("PATCH", "/notifications/read-all", (c) =>
+    envelope({ updated: settings.markAllRead(c.store, c.clock) }, "Notifications marked as read")
+  ),
+  r("PATCH", "/notifications/:notifId/read", (c) =>
+    settings.markRead(c.store, c.clock, c.params.notifId) ? envelope(null, "Notification marked as read") : fail(404, "Notification not found")
+  ),
+  r("DELETE", "/notifications/clear/:userId", (c) => {
+    const denied = ownUser(c);
+    if (denied) return denied;
+    settings.clearAll(c.store, c.clock);
+    return envelope(null, "Notifications cleared");
+  }),
+  r("GET", "/users/me/preferences", (c) => envelope(settings.demoSettings(c.store, c.clock).preferences, "Preferences fetched")),
+  r("PATCH", "/users/me/preferences", (c) => {
+    const prefs = settings.updatePreferences(c.store, c.clock, c.body);
+    return prefs ? envelope(prefs, "Preferences updated") : fail(400, "Invalid preferences");
+  }),
+  r("POST", "/users/me/password", () => fail(400, NOT_IN_DEMO)),
+  r("POST", "/users/me/delete", () => fail(400, NOT_IN_DEMO)),
   r("GET", "/projects/getAll/:userId", (c) =>
     ownUser(c) ?? envelope(c.store.projects.map((p) => crud.projectView(c.store, p)), "Projects fetched successfully")
   ),
