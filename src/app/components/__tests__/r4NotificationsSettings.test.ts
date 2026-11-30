@@ -300,6 +300,17 @@ describe("R4 time-zone sync (plan §3)", () => {
 });
 
 describe("R4 transport schemas (R4a contract)", () => {
+  it("the FE schemas carry exactly the contract's account fields", async () => {
+    const contract = (await import("@/app/contracts/api-contract.json")).default as unknown as {
+      account: { fields: Record<string, string[]> };
+    };
+    const f = contract.account.fields;
+    expect(Object.keys(NotificationPreferencesSchema.shape).sort()).toEqual([...f.preferences].sort());
+    expect(Object.keys(UpdatePreferencesRequestSchema.shape).sort()).toEqual([...f.preferencesBody].sort());
+    expect(Object.keys(ChangePasswordRequestSchema.shape).sort()).toEqual([...f.passwordBody].sort());
+    expect(Object.keys(DeleteAccountRequestSchema.shape).sort()).toEqual([...f.deleteBody].sort());
+  });
+
   it("preferences parse; a missing date is null, not undefined", () => {
     const p = NotificationPreferencesSchema.parse({
       notifyTaskReminders: true,

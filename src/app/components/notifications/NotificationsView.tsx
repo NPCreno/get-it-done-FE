@@ -39,7 +39,10 @@ const DAY_H = "font-btn [font-weight:var(--w-btn)] text-sm leading-5 text-second
  * Board 10 (plan 55-R4b §1). The tab lives in the URL (`?tab=unread`) and is the API's `filter`. Rows group by
  * local day; scrolling to the end loads the next page (today's cursor). `/notifications` wraps it in `MainLayout`.
  */
-export default function NotificationsView() {
+export default function NotificationsView({ clock = () => new Date() }: {
+  /** The dev board preview pins "today" to the board's Wednesday; the app uses the real clock. */
+  clock?: () => Date;
+} = {}) {
   const toast = useToastController();
   const router = useRouter();
   const params = useSearchParams();
@@ -64,7 +67,7 @@ export default function NotificationsView() {
   const pageIn = usePageIn(loader.leaving);
   // One clock per data update, so every row reads the same "today".
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const now = useMemo(() => new Date(), [query.dataUpdatedAt]);
+  const now = useMemo(() => clock(), [query.dataUpdatedAt]);
   const groups = useMemo(() => groupNotifications(items, now), [items, now]);
 
   // Infinite scroll: the sentinel under the list loads the next page when it comes into view.

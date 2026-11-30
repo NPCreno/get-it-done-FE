@@ -24,6 +24,9 @@ import {
   projectsOverviewPath,
   projectSummaryPath,
   focusSessionsPath,
+  preferencesPath,
+  changePasswordPath,
+  deleteAccountPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -69,6 +72,11 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   projectsOverview: { build: () => projectsOverviewPath(), values: {} },
   projectSummary: { build: () => projectSummaryPath(ID), values: { project_id: ID } },
   focusSessionCreate: { build: () => focusSessionsPath(), values: {} },
+  // R4 (RB-2): the signed-in user's own settings.
+  accountPreferences: { build: () => preferencesPath(), values: {} },
+  accountPreferencesUpdate: { build: () => preferencesPath(), values: {} },
+  accountPassword: { build: () => changePasswordPath(), values: {} },
+  accountDelete: { build: () => deleteAccountPath(), values: {} },
 };
 
 describe("request path builders match the vendored contract routes", () => {
