@@ -11,8 +11,9 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(auth)/forgot-password/page.tsx` — R2: board 06's page (`ForgotPasswordView`), but it redirects to `/login` while `PASSWORD_RESET_ENABLED` is off (until FEAT-02)
 - `src/app/(routes)/dashboard/page.tsx` — dashboard: `<MainLayout><DashboardView/></MainLayout>` only
 - `src/app/(routes)/projects/page.tsx` — projects: `<MainLayout><ProjectsView/></MainLayout>` only
-- `src/app/(routes)/notifications/page.tsx` — notifications list
-- `src/app/(routes)/profileSettings/page.tsx` — profile editing and logout
+- `src/app/(routes)/notifications/page.tsx` — wraps `components/notifications/NotificationsView` (R4, board 10) in `MainLayout`
+- `src/app/(routes)/profileSettings/page.tsx` — wraps `components/settings/SettingsView` (R4, board 11) in `MainLayout`
+- `src/app/dev/r4/` — dev only (`page.dev.tsx`): boards 10 and 11 with the boards' data on an in-browser transport (`?page=notifications|settings`)
 - `src/app/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
 
 ## Middleware and BFF
@@ -40,12 +41,14 @@ One line per significant source file. Paths are relative to the repo root.
 - `__tests__/serverWake.test.ts`, `serverWakeView.test.ts`, `apiClientWake.test.ts`, `clientSessionWake.test.ts` — UX-03
 
 ## Demo infrastructure (`src/app/demo/`, DEMO-01a; no page or UI yet)
+- `fake/settings.ts` (R4) — the demo's notifications (board 10's seven rows) and preferences; the password and delete routes answer "Not in the demo."
 - `runtime.ts` — `createDemoRuntime({clock}) → { store, transport, queryClient, reset(), start(), stop() }`, framework-free; its `QueryClient` is never registered with `registerQueryClient`
 - `fake/clock.ts`, `seed.ts` (relative to `clock.now()`, id `demo-user`, `demo@example.invalid`), `store.ts` (instance state, `generation`, `retire()`), `crud.ts` (validates with the real request schemas), `analytics.ts` (demo-only simplified rules), `router.ts` (15 routes by method + anchored path, 501 otherwise, optional hit log)
 - `DemoRuntimeBoundary.tsx` (one runtime per mount, inner `FormProvider` + `DemoIdentity` + the demo's own `QueryClientProvider`), `DemoLayout.tsx` (banner, Reset, Sign up / Log in, no protected links), `DemoBody.tsx` (re-exports `components/dashboard/DashboardView`), `page.tsx` (`/demo`), `demoUser.ts`
 - `__tests__/` — `fake.test.ts` (seed invariants, schema conformance, semantics, router), `runtime.test.ts` (lifecycle, isolation, concurrency, reset), `endpoints.test.ts` (D8 drift guard over `specs.ts`, `taskRequests.ts`, `projectsRequests.ts`)
 
 ## Query layer (`src/lib/query/`)
+- `preferences.ts` (R4) — `usePreferences`, `useSetPreference` (optimistic per switch, compare-and-swap rollback), `useChangePassword`, `useDeleteAccount`, `useTimeZoneSync` (MainLayout, once per session)
 - `client.ts` — `createQueryClient()` defaults, `clearQueryCache()` (called on logout/expiry); `../../app/providers/QueryProvider.tsx` mounts it
 - `keys.ts` — `qk` key factories; `specs.ts` — key + request built from the same params; `window.ts` — 5-minute task window
 - `queries.ts` — `useProfile`, `useProjects`, `useProject`, `useUpcomingTasks`, `useProjectTasks`, `useDashboardSummary`, `useCompletionTrend`, `useTaskDistribution`, `useCalendarHeatmap`, `useStreak`, `useSessionUserId`, `useTaskWindow`
@@ -99,7 +102,8 @@ Dashboard and data display
 - `MonthlyHeatmap.tsx` — calendar heatmap
 - `streakCounter.tsx` — streak display
 - `taskItem.tsx` — task row with status and subtasks
-- `notificationCard.tsx` — single notification (mark-as-read)
+- `notifications/` (R4, board 10) — `NotificationsView` (tabs in `?tab=`, day groups, infinite scroll, Clear all), `NotificationRow` (link only to the FE's own routes, else a button), `notificationCopy.ts` (copy, icons, `groupNotifications`, tab helpers)
+- `settings/` (R4, board 11) — `SettingsView`, `SettingsSection` (`section.set` layout), `AccountSection`, `AppearanceSection` (board 20 theme cards, board 11 Mode cards, the 17D picker), `NotificationPrefsSection` (switches + Timer sound), `PasswordSection` (+ `ChangePasswordDialog`), `DeleteAccountSection` (+ `DeleteAccountDialog`), `settingsCopy.ts`
 - `chat/` (FEAT-05): `ChatPanel.tsx` (side panel: `role="log"` message list, load older, composer, delete), `MembersDialog.tsx` (owner: list, add by username, remove), (R3: "Shared with me", Members, Chat and Leave moved to the project page), `UnreadBadge.tsx` (FEAT-08 unread count with an accessible name)
 - `src/lib/chatSocket.ts`, `useChatRoom.ts` — the managed chat WebSocket (one per tab) and the hook that keeps a project's message cache live; `src/lib/query/chat.ts` (members, shared projects, messages, the four mutations), `chatCache.ts` (pure message-cache helpers), `chatUnread.ts` (FEAT-08 pure unread helpers: `formatUnread`, `selectUnread`, optimistic clear/restore); `chat.ts` also holds `useChatUnread`, `useMarkChatRead`, `useMarkChatReadWhileOpen` and the per-tab open-chats store; `src/app/api/chatRequests.ts`
 - `apiTokens/` (FEAT-07): `ApiTokensSection.tsx` (Profile's "Connect an AI assistant": server URL, token table, create and revoke), `CreateTokenDialog.tsx`, `TokenCreatedDialog.tsx` (the secret once, with setup snippets), `RevokeTokenDialog.tsx`, `TokenDialogShell.tsx` (their shared dialog frame), `CopyButton.tsx` (clipboard, "Copied" in a live region, selects the text if the clipboard fails), `tokenCopy.ts` (pure labels, dates, expiry choices, fixed error copy)
@@ -109,14 +113,14 @@ Dashboard and data display
 - `src/lib/notificationStream.ts`, `useNotificationStream.ts` — the managed SSE stream; `notificationRoutes.ts` — action-route allowlist; `relativeTime.ts`; `src/lib/query/notifications.ts`, `notificationsOptimistic.ts` — list, read-state and clear hooks; `src/app/api/notificationsRequests.ts`
 
 Inputs and small UI
-- `inputBox.tsx`, `dropdown.tsx`, `datePicker.tsx`, `datePickerWithTime.tsx`, `weekdaySelector.tsx`, `toggleSwitch.tsx` — form controls
+- `inputBox.tsx`, `dropdown.tsx`, `datePicker.tsx`, `datePickerWithTime.tsx`, `weekdaySelector.tsx` — form controls
 - `toast.tsx` — feedback
 - `loader.tsx` — `LoadingPage` (UX-04; reads the theme), `LoaderView` (pure, theme prop) and `ThemeLoaderMark` (RD-3: Classic's arc tile, Calm's ripple disc, Field notes' wordmark with a pen sweep), an overlay for a first load (`variant="page"`) or the mark alone (`variant="inline"`); `loaderClasses.ts` — its class strings, `CALM_LOADER`, `FIELD_LOADER` and `PAGE_IN_CLASS` (tested in `__tests__/loader.test.ts` with the Tailwind motion tokens)
 - `brand/ThemeWordmark.tsx`, `brand/wordmarkClasses.ts` — RD-3 wordmark per theme and place (sidebar, drawer, auth, loader), accessible name "Get It Done"; tests in `__tests__/themeWordmark.test.ts`
 - `icons/AppIcons.tsx` — RD-3 inline SVG icons in `currentColor` (navigation, stat cards, trash, check disc); tests in `__tests__/appIcons.test.ts`
 - `ToastHost.tsx` — renders a page's toast from its controller with the kit `ToastView` (R1: bottom-right / bottom-centre, 5 s, pause on hover, Undo/Retry); `tasks/useTaskDone.ts` — the done moment in task rows (`TaskToastContext`, "Done. That's N today." + Undo)
 - `PomodoroButton.tsx` — opens the Pomodoro dialog; shows the style's mini (`pomodoro/PomodoroMini`), play/pause and reset beside it
-- `src/app/components/appearance/AppearanceCard.tsx` — RD-1 Profile → Appearance (board 20): Theme radio cards with live previews in each theme's own tokens (Calm and Field notes "Coming soon" until plan 54; the section has `id="appearance"`)
+- (R4: the RD-1 Appearance card became `settings/AppearanceSection.tsx`)
 - `src/app/components/appearance/NewLooksCard.tsx` — RD-3 one-time dashboard card "New: pick a look" (passed to `DashboardView` as `notice`; shows only while `ENABLED_THEMES.length > 1`); `src/lib/newLooks.ts` — its pure once-per-device rule (`takeNewLooksTurn`, `markNewLooksSeen`), tests in `src/lib/__tests__/newLooks.test.ts`, the Mode radio group (Light, Dark, System), the status line, and the Pomodoro picker
 - `src/app/components/pomodoro/` (FEAT-10) — `usePomodoroController.ts` (all timer behaviour), `DialTimer.tsx`, `TicketTimer.tsx`, `HorizonTimer.tsx` (the three faces), `ModeRadios.tsx` (native radio group for the timer type), `PomodoroMini.tsx` (the button's mini), `PomodoroStylePicker.tsx` (Profile → Appearance), `geometry.ts` (dial wedge and ticks), `faceCopy.ts` (lines, fractions, next hint, captions), `faceClasses.ts` (colour roles); tests in `__tests__/faces.test.ts`
 - `ChartDataTable.tsx` — screen-reader-only table (caption, columns, rows) that accompanies each chart
