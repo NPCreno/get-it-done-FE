@@ -203,7 +203,7 @@ describe("router rules", () => {
     expect(matchRoute("GET", "/x/tasks/streak/demo-user")).toBeNull();
     expect(matchRoute("GET", "/tasks/streak/demo-user/extra")).toBeNull();
     expect(matchRoute("POST", "/tasks/streak/demo-user")).toBeNull();
-    expect(ROUTES).toHaveLength(18); // R3 added overview, summary and the focus POST
+    expect(ROUTES).toHaveLength(26); // R3 added overview, summary and the focus POST; R4 notifications (4), preferences (2), password, delete
   });
 
   it("decodes each segment once", async () => {

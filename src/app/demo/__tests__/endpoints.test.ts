@@ -12,6 +12,8 @@ import * as taskRequests from "@/app/api/taskRequests";
 import * as tokensRequests from "@/app/api/tokensRequests";
 import * as oauthRequests from "@/app/api/oauthRequests";
 import * as focusRequests from "@/app/api/focusRequests";
+import * as notificationsRequests from "@/app/api/notificationsRequests";
+import * as userRequests from "@/app/api/userRequests";
 import { getAccessToken } from "@/app/utils/utils";
 import { expireSession, refreshSession } from "@/lib/clientSession";
 import * as specs from "@/lib/query/specs";
@@ -69,6 +71,12 @@ const ALLOW: Record<string, string> = {
   revokeOAuthGrant: "account settings are not in the demo",
   checkOAuthAuthorize: "account settings are not in the demo (the consent page needs a real sign-in)",
   sendOAuthDecision: "account settings are not in the demo (the consent page needs a real sign-in)",
+  // userRequests.ts (R4: the preferences answer offline; the account itself is not in the demo)
+  createUser: "signup goes to the same-origin BFF route, never the transport",
+  getUser: "GET /user/get/:id is used only by MainLayout's useProfile; the demo has no MainLayout (501 by design)",
+  updateUser: "the profile form is on Settings, which the demo has no route to",
+  changePassword: "answers 400 'Not in the demo.' (checked separately below, so its route is still hit)",
+  deleteAccount: "answers 400 'Not in the demo.' (checked separately below, so its route is still hit)",
 };
 
 const NOW = Date.parse("2026-11-16T12:00:00Z");
@@ -107,6 +115,13 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   projectSummarySpec: () => [U, "demo-project-1", "UTC"],
   getProjectsOverview: () => ["UTC"],
   getProjectSummary: () => ["demo-project-1", "UTC"],
+  // R4 (plan 55-R4b §4): notifications with the filter, read state, and the preferences answer offline.
+  getNotificationsPage: () => ["unread", undefined],
+  markNotificationRead: () => ["demo-notif-1"],
+  markAllNotificationsRead: () => [],
+  clearNotifications: () => [U],
+  getPreferences: () => [],
+  updatePreferences: () => [{ notifyDailySummary: false, timeZone: "Asia/Singapore" }],
   postFocusSession: (i) => [
     { clientId: "11111111-1111-4111-8111-111111111111", minutes: 25, startedAt: "2026-11-16T11:00:00.000Z", endedAt: "2026-11-16T11:25:00.000Z", taskId: i.task },
   ],
@@ -126,7 +141,17 @@ afterEach(() => {
 });
 
 const exportsOf = (m: Record<string, unknown>) => Object.entries(m).filter(([, v]) => typeof v === "function") as [string, (...a: unknown[]) => unknown][];
-const ALL = [...exportsOf(specs), ...exportsOf(taskRequests), ...exportsOf(projectsRequests), ...exportsOf(chatRequests), ...exportsOf(tokensRequests), ...exportsOf(oauthRequests), ...exportsOf(focusRequests)];
+const ALL = [
+  ...exportsOf(specs),
+  ...exportsOf(taskRequests),
+  ...exportsOf(projectsRequests),
+  ...exportsOf(chatRequests),
+  ...exportsOf(tokensRequests),
+  ...exportsOf(oauthRequests),
+  ...exportsOf(focusRequests),
+  ...exportsOf(notificationsRequests),
+  ...exportsOf(userRequests),
+];
 
 describe("D8: endpoint coverage", () => {
   it("every export is in scope with args, or allowlisted with a reason; neither list is stale", () => {
@@ -149,7 +174,7 @@ describe("D8: endpoint coverage", () => {
       const ids: Ids = { task: task.task_id, other: other.task_id, sub: task.subtasks[0].taskSubInstance_id, sub2: task.subtasks[1].taskSubInstance_id };
 
       // Reads first, destructive helpers last (they remove rows the others use).
-      const destructive = new Set(["deleteTaskApi", "deleteSubTaskApi", "deleteRecurringTasksApi"]);
+      const destructive = new Set(["deleteTaskApi", "deleteSubTaskApi", "deleteRecurringTasksApi", "clearNotifications"]);
       const inScope = ALL.filter(([n]) => n in ARGS).sort(([a], [b]) => Number(destructive.has(a)) - Number(destructive.has(b)));
       expect(inScope.length).toBeGreaterThan(0);
       for (const [name, fn] of inScope) {
@@ -164,6 +189,16 @@ describe("D8: endpoint coverage", () => {
         const mine = rt.transport.hits.slice(before);
         expect(mine.length, `${name} made no request`).toBeGreaterThan(0);
         expect(mine.filter((h) => h.startsWith("UNMATCHED")), `${name} hit an unmatched route`).toEqual([]);
+      }
+      // R4: the password and delete routes answer a friendly refusal, offline.
+      for (const call of [
+        () => userRequests.changePassword({ currentPassword: "x", newPassword: "secret12" }),
+        () => userRequests.deleteAccount({ password: "x" }),
+      ]) {
+        const r = await call();
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.status).toBe(400);
+        if (!r.ok) expect(r.message).toBe("Not in the demo.");
       }
       const unhit = ROUTE_KEYS.filter((k) => !rt.transport.hits.includes(k));
       expect(unhit, `fake routes no dashboard entry reaches: ${unhit.join(", ")}`).toEqual([]);

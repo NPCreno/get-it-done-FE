@@ -14,6 +14,9 @@ import ShellPomodoro from "./shell/ShellPomodoro";
 import { useAppearanceCookie } from "@/hooks/useAppearance";
 import { withCookieAppearance } from "@/lib/appearance";
 import { logOutAndLeave } from "@/lib/logOut";
+import { useTimeZoneSync } from "@/lib/query/preferences";
+import { timerService } from "@/lib/timerService";
+import { soundOn } from "./settings/settingsCopy";
 
 /**
  * Every signed-in page's layout. R1: the board 07 shell (`AppShell`), fed here with the data only a signed-in
@@ -29,6 +32,8 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
   useNotificationStream();
   // R3: finished focus rounds reach the server from any signed-in page.
   useFocusQueueFlush();
+  // R4: the server schedules reminders in the account's zone; keep it the device's (once per session).
+  useTimeZoneSync();
   const profile = useProfile();
   const unread = useUnreadCount();
   const chatUnread = useChatUnread().total;
@@ -46,6 +51,12 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       setUserData((prev) => (shallowEqual(prev, fresh) ? prev : fresh));
     }
   }, [profile.data, setUserData]);
+
+  // R4 Settings → "Timer sound" (`soundFx`): the timer plays its sounds unless it was switched off.
+  const soundFx = userData?.soundFx;
+  useEffect(() => {
+    timerService.setSoundEnabled(soundOn(soundFx));
+  }, [soundFx]);
 
   const user = userData ? { name: userData.fullname || userData.username, email: userData.email } : null;
 

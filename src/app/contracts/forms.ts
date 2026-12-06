@@ -41,10 +41,8 @@ export interface SubTaskFormValues {
   status: string;
 }
 
+/** R4 Settings → Account: only the name and username (the password has its own dialog). */
 export interface ProfileFormValues {
   fullname: string;
   username: string;
-  password: string;
-  enableNotifications: boolean;
-  soundFx: boolean;
 }

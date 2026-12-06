@@ -84,6 +84,8 @@ export class TimerService {
   private linkedTask: LinkedTask | null = null;
   private focusListeners: FocusListener[] = [];
   private audio: HTMLAudioElement | null = null;
+  /** R4 Settings → "Timer sound" (`soundFx`). On unless the account switched it off. */
+  private soundEnabled: boolean = true;
   private beforeUnloadHandler: (() => void) | null = null;
 
   private constructor() {
@@ -135,7 +137,13 @@ export class TimerService {
     this.subscribers.forEach(subscriber => subscriber(state));
   }
 
+  /** R4: follows the account's `soundFx` ("false" = off; unset keeps today's sound). */
+  public setSoundEnabled(enabled: boolean): void {
+    this.soundEnabled = enabled;
+  }
+
   private async playSound(url: string): Promise<void> {
+    if (!this.soundEnabled) return;
     try {
       // Only play sound in browser environment with audio support
       if (typeof window !== 'undefined' && this.audio) {

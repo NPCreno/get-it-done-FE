@@ -26,7 +26,22 @@ export const POMODORO_STYLES = ["dial", "ticket", "horizon"] as const;
 export const BOOLEAN_STRINGS = ["true", "false"] as const;
 // FEAT-09: `assignment` ("<user> assigned you <task>"). A type the FE does not list is dropped from the
 // bell, never fatal (see NotificationsPageSchema).
-export const NOTIFICATION_TYPES = ["achievement", "milestone", "streak", "levelUp", "reward", "taskDue", "assignment"] as const;
+// R4 (RB-2): `focusFinished`, `dailySummary`, `projectProgress` and `info`, made by the server's schedule.
+export const NOTIFICATION_TYPES = [
+  "achievement",
+  "milestone",
+  "streak",
+  "levelUp",
+  "reward",
+  "taskDue",
+  "assignment",
+  "focusFinished",
+  "dailySummary",
+  "projectProgress",
+  "info",
+] as const;
+/** R4: `GET /notifications?filter=`. */
+export const NOTIFICATION_FILTERS = ["all", "unread"] as const;
 /** R3 (RB-1): a project's status. New projects are always `active`. */
 export const PROJECT_STATUSES = ["active", "finished", "archived"] as const;
 /** R3: the viewer's role on a project summary. */
@@ -44,6 +59,7 @@ export type PomodoroStyle = (typeof POMODORO_STYLES)[number];
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number];
 export type ProjectRole = (typeof PROJECT_ROLES)[number];
+export type NotificationFilter = (typeof NOTIFICATION_FILTERS)[number];
 export type NotificationActionType = (typeof NOTIFICATION_ACTION_TYPES)[number];
 export type BooleanString = (typeof BOOLEAN_STRINGS)[number];
 

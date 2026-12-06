@@ -1,15 +1,20 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
 import { LIMITS } from "../contracts/common";
 import { NotificationsPageSchema } from "../contracts/responses";
+import type { NotificationFilter } from "../contracts/enums";
 import { notificationReadPath, notificationsListPath, notificationsReadAllPath } from "./paths";
 
 export const NOTIFICATIONS_PAGE_SIZE = 50;
 if (NOTIFICATIONS_PAGE_SIZE > LIMITS.notificationsPageMax) throw new Error("page size exceeds the contract maximum");
 
 /** `cursor` is opaque: pass back exactly what the previous page returned. */
-export const getNotificationsPage = (cursor: string | undefined, opts?: { signal?: AbortSignal }) =>
+export const getNotificationsPage = (
+  filter: NotificationFilter,
+  cursor: string | undefined,
+  opts?: { signal?: AbortSignal }
+) =>
   apiClient(notificationsListPath(), {
-    query: { limit: NOTIFICATIONS_PAGE_SIZE, cursor },
+    query: { limit: NOTIFICATIONS_PAGE_SIZE, cursor, filter },
     schema: NotificationsPageSchema,
     signal: opts?.signal,
     fallbackError: "Failed to load notifications",

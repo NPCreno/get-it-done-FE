@@ -54,7 +54,7 @@ describe("the Profile form's Save never sends the timer style", () => {
       theme: "dark",
       pomodoroStyle: "horizon",
     };
-    const out = toProfileUpdateRequest(values, { fullname: "Ann Lee", username: "ann_lee" });
+    const out = toProfileUpdateRequest(values as never, { fullname: "Ann Lee", username: "ann_lee" });
     expect(out).not.toHaveProperty("pomodoroStyle");
   });
 });

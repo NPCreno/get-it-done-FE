@@ -4,9 +4,10 @@ import { AlertCircle, Check } from "lucide-react";
 import { POMODORO_STYLES, type PomodoroStyle } from "@/app/contracts/enums";
 import { POMODORO_STYLE_HINTS, POMODORO_STYLE_NAMES, pickerStatusText } from "@/lib/pomodoroStyle";
 import { useSetPomodoroStyle } from "@/lib/query/mutations";
+import { cn } from "@/lib/utils";
 
 /**
- * FEAT-10 Profile → Appearance, "Pomodoro timer" (board 17D). A real radio group (native radios in
+ * FEAT-10 Settings → Appearance, "Pomodoro timer" (board 17D; R4 restyled with the role tokens). A real radio group (native radios in
  * labels, arrow keys move and select). Not part of the Profile form: it saves on change and never
  * makes the form dirty; the radios have no `name` the form reads.
  */
@@ -14,21 +15,13 @@ export default function PomodoroStylePicker() {
   const { style, pick, status } = useSetPomodoroStyle();
   const name = useId();
   const hintId = useId();
-  const txt = "text-th-ink";
-  const txt2 = "text-th-ink2";
-  const line = "border-th-line";
-  const statusColour =
-    status.kind === "saved"
-      ? "text-th-ok-t"
-      : status.kind === "failed"
-        ? "text-th-danger-t"
-        : txt2;
+  const statusColour = status.kind === "saved" ? "text-success" : status.kind === "failed" ? "text-error" : "text-secondary";
 
   return (
     <div className="flex flex-col gap-2">
-      <fieldset className="flex flex-col gap-2 border-0 m-0 p-0" aria-describedby={hintId}>
-        <legend className={`p-0 mb-0.5 font-lato text-base font-bold leading-[22px] ${txt}`}>Pomodoro timer</legend>
-        <p id={hintId} className={`-mt-1.5 mb-1.5 font-lato text-[13px] leading-[18px] ${txt2}`}>
+      <fieldset className="m-0 flex flex-col gap-2 border-0 p-0" aria-describedby={hintId}>
+        <legend className="mb-0.5 p-0 font-body text-sm font-bold leading-5 text-primary">Pomodoro timer</legend>
+        <p id={hintId} className="-mt-1.5 mb-1.5 font-body text-[13px] leading-[18px] text-secondary">
           Changes the timer right away.
         </p>
         {POMODORO_STYLES.map((s) => {
@@ -36,47 +29,40 @@ export default function PomodoroStylePicker() {
           return (
             <label
               key={s}
-              className={`grid grid-cols-[64px_minmax(0,1fr)_20px] items-center gap-3 min-h-[64px] rounded-xl cursor-pointer font-lato has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-th-focus has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[var(--card)] ${
+              className={cn(
+                "grid min-h-16 cursor-pointer grid-cols-[64px_minmax(0,1fr)_20px] items-center gap-3 rounded-xl font-body",
+                "has-[:focus-visible]:[outline-style:solid] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring",
                 on
-                  ? `border-2 py-[7px] pl-[7px] pr-[11px] border-th-acc-t bg-th-acc-sub`
-                  : `border py-2 pl-2 pr-3 ${line}`
-              }`}
+                  ? "border-2 border-accent-text bg-accent-subtle py-[7px] pl-[7px] pr-[11px]"
+                  : "border border-border py-2 pl-2 pr-3"
+              )}
             >
-              <input
-                type="radio"
-                className="sr-only"
-                name={name}
-                value={s}
-                checked={on}
-                onChange={() => pick(s)}
-              />
-              <span
-                aria-hidden="true"
-                className={`grid place-items-center w-16 h-12 rounded-lg overflow-hidden bg-th-page`}
-              >
+              <input type="radio" className="sr-only" name={name} value={s} checked={on} onChange={() => pick(s)} />
+              <span aria-hidden="true" className="grid h-12 w-16 place-items-center overflow-hidden rounded-lg bg-surface">
                 <Thumb style={s} />
               </span>
               <span className="flex flex-col">
-                <span className={`text-[15px] font-bold leading-5 ${txt}`}>{POMODORO_STYLE_NAMES[s]}</span>
-                <span className={`text-[13px] leading-[18px] ${txt2}`}>{POMODORO_STYLE_HINTS[s]}</span>
+                <span className="text-[15px] font-bold leading-5 text-primary">{POMODORO_STYLE_NAMES[s]}</span>
+                <span className="text-[13px] leading-[18px] text-secondary">{POMODORO_STYLE_HINTS[s]}</span>
               </span>
               <span
                 aria-hidden="true"
-                className={`grid place-items-center size-5 rounded-full border-2 ${
-                  on ? "border-th-acc-t" : "border-th-ink2"
-                }`}
+                className={cn(
+                  "grid size-5 place-items-center rounded-full border-2",
+                  on ? "border-accent-text" : "border-[color:var(--text-secondary)]"
+                )}
               >
-                {on && <span className={`size-2.5 rounded-full bg-th-acc-t`} />}
+                {on && <span className="size-2.5 rounded-full bg-accent-text" />}
               </span>
             </label>
           );
         })}
       </fieldset>
-      <p role="status" className={`flex items-center gap-1.5 min-h-[18px] font-lato text-[13px] leading-[18px] ${statusColour}`}>
+      <p role="status" className={cn("flex min-h-[18px] items-center gap-1.5 font-body text-[13px] leading-[18px]", statusColour)}>
         {status.kind === "saving" && (
           <span
             aria-hidden="true"
-            className={`size-3 rounded-full border-2 motion-safe:animate-spin border-th-line border-t-th-ink2`}
+            className="size-3 rounded-full border-2 border-border border-t-[color:var(--text-secondary)] motion-safe:animate-spin"
           />
         )}
         {status.kind === "saved" && <Check aria-hidden="true" className="size-3.5" strokeWidth={2.5} />}

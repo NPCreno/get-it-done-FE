@@ -131,13 +131,12 @@ export function toProfileUpdateRequest(
   v: ProfileFormValues,
   original: { fullname: string; username: string }
 ): UpdateUserRequest {
-  const out: UpdateUserRequest = {
-    enableNotifications: v.enableNotifications ? "true" : "false",
-    soundFx: v.soundFx ? "true" : "false",
-  };
-  if (v.fullname && v.fullname !== original.fullname) out.fullname = v.fullname;
-  if (v.username && v.username !== original.username) out.username = v.username;
-  if (v.password) out.password = v.password;
-  // RD-1: no theme here. Appearance saves on its own (useSetAppearance), never with the form.
+  // R4: only what changed of the name and username. The password has its own route, the switches save on their
+  // own (`enableNotifications` is no longer sent), and so do the appearance and the timer style.
+  const out: UpdateUserRequest = {};
+  const fullname = v.fullname.trim();
+  const username = v.username.trim();
+  if (fullname && fullname !== original.fullname) out.fullname = fullname;
+  if (username && username !== original.username) out.username = username;
   return out;
 }

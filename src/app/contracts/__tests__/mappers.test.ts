@@ -152,35 +152,35 @@ describe("other create mappers pass their schemas", () => {
   });
 });
 
-describe("toProfileUpdateRequest", () => {
+describe("toProfileUpdateRequest (R4: name and username only)", () => {
   const original = { fullname: "Ann Lee", username: "ann_lee" };
   const values = (over: Partial<ProfileFormValues> = {}): ProfileFormValues => ({
     fullname: "Ann Lee",
     username: "ann_lee",
-    password: "",
-    enableNotifications: true,
-    soundFx: false,
     ...over,
   });
 
-  it("sends names only when they changed; an empty password is not sent", () => {
+  it("sends nothing when nothing changed", () => {
     const u = toProfileUpdateRequest(values(), original);
-    expect(u).toEqual({ enableNotifications: "true", soundFx: "false" });
+    expect(u).toEqual({});
     expect(UpdateUserRequestSchema.safeParse(u).success).toBe(true);
   });
 
-  it("includes a changed name, username and password", () => {
-    const u = toProfileUpdateRequest(values({ fullname: "Ann Marie", username: "annm", password: "newpass1" }), original);
-    expect(u).toMatchObject({ fullname: "Ann Marie", username: "annm", password: "newpass1" });
+  it("sends a changed name and username, trimmed", () => {
+    const u = toProfileUpdateRequest(values({ fullname: " Ann Marie ", username: "annm" }), original);
+    expect(u).toEqual({ fullname: "Ann Marie", username: "annm" });
     expect(UpdateUserRequestSchema.safeParse(u).success).toBe(true);
   });
 
-  it("never sends theme or appTheme: appearance saves on its own (RD-1)", () => {
+  it("never sends a password, the switches, theme or appTheme", () => {
     // A stale form value (e.g. from an old object spread) must not reach the request either.
-    const stale = { ...values(), theme: "dark", appTheme: "calm" } as ProfileFormValues;
+    const stale = { ...values(), password: "newpass1", enableNotifications: true, soundFx: false, theme: "dark", appTheme: "calm" } as ProfileFormValues;
     const u = toProfileUpdateRequest(stale, original);
-    expect(u).not.toHaveProperty("theme");
-    expect(u).not.toHaveProperty("appTheme");
+    expect(u).toEqual({});
+  });
+
+  it("the request schema no longer takes a password (the BE answers 400 to it)", () => {
+    expect(UpdateUserRequestSchema.safeParse({ password: "newpass1" }).data).toEqual({});
   });
 });
 

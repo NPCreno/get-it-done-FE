@@ -1,5 +1,6 @@
 "use client";
-import { useId, useRef, useState } from "react";
+import { useState, type RefObject } from "react";
+import { Button } from "@/app/components/ui/button";
 import LoadError from "@/app/components/LoadError";
 import type { OAuthGrant } from "@/app/contracts/responses";
 import type { ToastController } from "@/hooks/toastController";
@@ -13,22 +14,21 @@ import { NO_CONNECTED_APPS_COPY, tokenDate } from "./tokenCopy";
 
 interface ConnectedAppsListProps {
   toast: ToastController;
+  /** R4: the Settings section's heading, where focus lands when a row goes. */
+  headingRef: RefObject<HTMLHeadingElement | null>;
 }
 
 /**
  * FEAT-07d "Connected apps": apps the user approved on the consent page (claude.ai and other MCP
  * clients). Disconnect revokes the grant and every token issued under it.
  */
-export default function ConnectedAppsList({ toast }: ConnectedAppsListProps) {
+export default function ConnectedAppsList({ toast, headingRef }: ConnectedAppsListProps) {
   const query = useOAuthGrants();
   const state = loadStateOf(query, isEmptyList);
   const revoke = useRevokeOAuthGrant();
   const [disconnecting, setDisconnecting] = useState<OAuthGrant | null>(null);
-  const headingId = useId();
-  const headingRef = useRef<HTMLHeadingElement>(null);
-
-  const muted = "text-th-ink-note";
-  const border = "border-th-sep";
+  const muted = "text-secondary";
+  const border = "border-border";
 
   const confirmDisconnect = async (grant: OAuthGrant) => {
     setDisconnecting(null);
@@ -40,13 +40,10 @@ export default function ConnectedAppsList({ toast }: ConnectedAppsListProps) {
   };
 
   return (
-    <div className="flex flex-col gap-2" aria-labelledby={headingId} role="group">
-      <h3 ref={headingRef} tabIndex={-1} id={headingId} className="font-lato text-lg font-bold outline-none">
-        Connected apps
-      </h3>
+    <div className="flex flex-col gap-2">
 
       {state.status === "loading" ? (
-        <p role="status" className={`font-lato text-sm ${muted}`}>
+        <p role="status" className={`text-sm ${muted}`}>
           Loading your connected apps…
         </p>
       ) : state.status === "error" ? (
@@ -57,7 +54,7 @@ export default function ConnectedAppsList({ toast }: ConnectedAppsListProps) {
           retrying={query.isFetching}
         />
       ) : state.status === "empty" ? (
-        <p className={`font-lato text-sm ${muted}`}>{NO_CONNECTED_APPS_COPY}</p>
+        <p className={`text-sm ${muted}`}>{NO_CONNECTED_APPS_COPY}</p>
       ) : (
         <>
           {state.refreshFailure && (
@@ -69,7 +66,7 @@ export default function ConnectedAppsList({ toast }: ConnectedAppsListProps) {
               variant="compact"
             />
           )}
-          <ul className="flex flex-col font-lato text-sm">
+          <ul className="flex flex-col text-sm">
             {state.data.map((g) => (
               <li key={g.id} className={`flex flex-wrap items-center justify-between gap-3 border-b py-2 last:border-b-0 ${border}`}>
                 <div className="min-w-0">
@@ -81,14 +78,9 @@ export default function ConnectedAppsList({ toast }: ConnectedAppsListProps) {
                     Last used {tokenDate(g.last_used_at)}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setDisconnecting(g)}
-                  aria-label={`Disconnect ${g.client_name}`}
-                  className="rounded-[5px] border border-th-danger-t px-3 py-1 text-xs text-th-danger-t focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-th-focus"
-                >
+                <Button variant="secondary" size="sm" onClick={() => setDisconnecting(g)} aria-label={`Disconnect ${g.client_name}`}>
                   Disconnect
-                </button>
+                </Button>
               </li>
             ))}
           </ul>

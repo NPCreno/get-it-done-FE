@@ -151,7 +151,8 @@ export function DailySegments({ done, total, className }: { done: number; total:
 export function EmptyState({ icon, title, body, action, className, headingLevel = 2 }: {
   icon: React.ReactNode;
   title: string;
-  body: React.ReactNode;
+  /** Optional (R4: "You're all caught up." is a title alone). */
+  body?: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
   headingLevel?: 2 | 3 | 4;
@@ -163,7 +164,7 @@ export function EmptyState({ icon, title, body, action, className, headingLevel 
         {icon}
       </span>
       <H className="font-heading text-xl leading-[26px] tracking-[-.01em] [font-weight:var(--w-heading)]">{title}</H>
-      <p className="max-w-[46ch] font-body text-base leading-6 text-secondary">{body}</p>
+      {body ? <p className="max-w-[46ch] font-body text-base leading-6 text-secondary">{body}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </Card>
   );

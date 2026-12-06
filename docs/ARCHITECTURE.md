@@ -82,5 +82,9 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - `/projects` (board 08) reads one aggregate, `GET /projects/overview?tz=`; `/projects/[id]` (board 09) reads `GET /projects/:id/summary?tz=` plus the project's tasks (`getTasksByProj` over a fixed all-time window). Both keys live under the `projects` prefix, so task, project and focus-session events refresh them; the browser's IANA zone is part of the key. The view-project modal is gone: every project opens as a page.
 - Focus sessions are client-recorded: the timer service queues a finished focus round in `localStorage` (`gid_focus_queue`), and a hook on every signed-in page flushes it to `POST /focus-sessions`. The server is idempotent on `clientId`, so the queue retries freely; the project comes from the task on the server. `/demo` never queues.
 
+## Notifications and Settings (R4, plan 55-R4b)
+- `/notifications` (board 10): one infinite query per filter (`qk.notificationsList(id, filter)` under the `notifications` prefix). Mark-read is optimistic in every list and refetches only the All list, so the Unread tab keeps a row read there until its next refetch. Row links come from `notificationHref`, which accepts the BE's `actionTarget` only when it is one of the FE's routes and rebuilds the href.
+- `/profileSettings` (board 11): each section saves on its own; the Account form sends only the name and username (the password has its own route, `POST /users/me/password`). Preferences live at `GET|PATCH /users/me/preferences` (`qk.preferences`); the zone is synced from the device once per session in `MainLayout`.
+
 ## Deployment
 Vercel builds with the pinned pnpm version from `package.json`. `JWT_SECRET` must be set for Preview and Production, or the middleware refuses to start. The Dockerfile builds the same app on Node 22 for local or container use.

@@ -1,5 +1,6 @@
 import * as yup from "yup";
 
+/** R4 Settings → Account: the name and username. The password has its own dialog (ChangePasswordDialog). */
 export const updateUserSchema = yup.object().shape({
   fullname: yup
     .string()
@@ -13,20 +14,5 @@ export const updateUserSchema = yup.object().shape({
     .matches(
       /^[a-zA-Z0-9_]+$/,
       "Username can only contain letters, numbers, and underscores"
-    ),
-
-  password: yup
-    .string()
-    .test(
-      "password-conditional-validation",
-      "Password must be 6-20 characters and contain at least one number",
-      (value) => {
-        if (!value) return true; // Skip validation if password is empty
-        return (
-          value.length >= 6 &&
-          value.length <= 20 &&
-          /[0-9]/.test(value)
-        );
-      }
     ),
 });
