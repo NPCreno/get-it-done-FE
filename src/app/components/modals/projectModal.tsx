@@ -6,6 +6,7 @@ import { FieldHint, TextField, controlClasses, fieldLabelClasses } from "@/app/c
 import { Select } from "@/app/components/ui/select";
 import { PROJECT_COLORS } from "@/lib/projectColors";
 import { cn } from "@/lib/utils";
+import { toIso } from "@/app/contracts/mappers";
 
 interface ProjectModalProps {
   isOpen: boolean;
@@ -47,10 +48,9 @@ function localInputValue(iso: string | null): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** The picked day at local midnight, as the old calendar picker saved it. */
+/** The picked day at local midnight, as the old calendar picker saved it (`toIso`, BUG-09b). */
 function isoFromInput(value: string): string | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toISOString() : null;
+  return toIso(value) ?? null;
 }
 
 /**

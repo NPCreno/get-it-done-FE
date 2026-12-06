@@ -168,7 +168,7 @@ shadcn (`shadcn/`)
 - `requests.ts` — zod request schemas (no `user_id`)
 - `responses.ts` — zod response schemas, one per endpoint shape
 - `forms.ts` — form value types (ISO-string dates)
-- `mappers.ts` — `toCreateTaskRequest`, `toUpdateTaskRequest`, `toCreateProjectRequest`, `toUpdateProjectRequest`, `toCreateSubTaskRequest`, `toSignupRequest`, `toProfileUpdateRequest`, `toIso`, `cleanRepeatDays`
+- `mappers.ts` — `toCreateTaskRequest`, `toUpdateTaskRequest`, `toCreateProjectRequest`, `toUpdateProjectRequest`, `toCreateSubTaskRequest`, `toSignupRequest`, `toProfileUpdateRequest`, `toIso` (a `YYYY-MM-DD` string is local midnight, BUG-09b), `localMidnight`, `cleanRepeatDays`; tests `__tests__/mappers.test.ts` and `__tests__/mappersTimeZone.test.ts` (runs under `America/New_York` and `Asia/Manila` by setting `process.env.TZ` in `beforeAll`)
 - `api-contract.json` — vendored copy of the BE export; `__fixtures__/` — captured BE responses
 - `__tests__/` — contract, response-fixture and mapper tests; `zod-behavior.test.ts` pins how zod validates our schemas (Group B, must not change on a zod upgrade) and zod's default message wording (Group M)
 - `../../../scripts/api-contract.mjs` — `contract:sync` / `contract:check`; `../../../vitest.config.ts`
