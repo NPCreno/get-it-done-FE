@@ -82,7 +82,8 @@ export function useTaskEditor(toast: ToastController) {
               isRecurring: false,
               assignee_id: edited.assignee_id ?? UNASSIGNED,
             }
-          : { ...INITIAL_VALUES, status: "Pending" },
+          : // R5 (board 14): a new task starts with Priority and Status unset ("Select priority" / "Select status").
+            { ...INITIAL_VALUES, priority: "", status: "" },
       });
       setSelectedTaskData(edited);
       setSession({ open: true, mode, task: edited, projectId });

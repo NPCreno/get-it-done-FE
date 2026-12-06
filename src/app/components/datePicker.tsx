@@ -1,16 +1,34 @@
 "use client"
 
 import * as React from "react"
-import { format } from "date-fns"
-
+import * as PopoverPrimitive from "@radix-ui/react-popover"
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { Button } from "@/app/components/shadcn/button"
-import { Calendar } from "@/app/components/shadcn/calendar"
+import { Button } from "@/app/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/shadcn/popover"
+import { FIELD_LABEL, FIELD_MENU, fieldControl, fieldTrigger } from "@/app/components/fields/fieldRules"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/app/components/shadcn/popover"
+  addMonths,
+  atTime,
+  CALENDAR_WEEKDAYS,
+  calendarMonth,
+  dayKey,
+  dayName,
+  moveDay,
+  parseTime,
+  startOfDay,
+  timeOf,
+} from "@/app/components/fields/calendar"
+import { fieldDate, fieldDateTime } from "@/lib/whenLabel"
+
+/*
+ * R5 (board 14): the date fields. The trigger is a button drawn as the control: a `text-secondary` calendar
+ * icon, then "Mon 16 Nov 2026" (`date`) or "Wed 18 Nov, 17:00" (`datewithtime`), or the placeholder. The
+ * popover opens below and flips or shifts to stay on screen (Radix). Inside: the month header, the Monday-first
+ * grid (36 px round days; other-month days quieter; today ringed; the chosen day `accent-fill`) and, for
+ * `datewithtime`, a Time field and "Done". A day is always local midnight before its time is set, so a date
+ * picked without a time goes out as local midnight (BUG-09b).
+ */
 
 interface DatePickerProps {
   date?: Date
@@ -22,57 +40,208 @@ interface DatePickerProps {
   labelId?: string
   errorId?: string
   invalid?: boolean
+  disabled?: boolean
 }
 
-export function DatePicker({ date, setDate, customClass, placeholder, id, labelId, errorId, invalid }: DatePickerProps) {
+interface CalendarFieldProps extends DatePickerProps {
+  withTime: boolean
+  /** "Today" for the grid (tests and the dev preview pin it). Defaults to now. */
+  today?: Date
+}
+
+/** "Today" for every calendar below it; only the dev board preview sets it (to the board's 16 Nov 2026). */
+export const CalendarTodayContext = React.createContext<Date | null>(null)
+
+export function DatePicker(props: DatePickerProps) {
+  return <CalendarField {...props} withTime={false} />
+}
+
+const NO_TIME = { hours: 0, minutes: 0 }
+
+export function CalendarField({ date, setDate, customClass, placeholder, id, labelId, errorId, invalid, disabled, withTime, today }: CalendarFieldProps) {
   const [open, setOpen] = React.useState(false)
-  const handleDateSelect = (day: Date | undefined) => {
-    if (day) {
-      setDate(day as Date)
-      setOpen(false)
+  const pinned = React.useContext(CalendarTodayContext)
+  const now = today ?? pinned ?? new Date()
+  // The pickers keep today's rule: no day before today.
+  const minDate = startOfDay(now)
+  const initial = date ?? now
+  const [view, setView] = React.useState({ year: initial.getFullYear(), month: initial.getMonth() })
+  const [focusKey, setFocusKey] = React.useState<string>(dayKey(date ?? now))
+  const [timeText, setTimeText] = React.useState(date ? timeOf(date) : "00:00")
+  const gridRef = React.useRef<HTMLDivElement>(null)
+  const moveFocus = React.useRef(false)
+
+  // Each opening starts at the chosen day (or today) and its time.
+  const onOpenChange = (next: boolean) => {
+    if (next) {
+      const start = date ?? now
+      setView({ year: start.getFullYear(), month: start.getMonth() })
+      setFocusKey(dayKey(start))
+      setTimeText(date ? timeOf(date) : "00:00")
+    }
+    setOpen(next)
+  }
+
+  React.useEffect(() => {
+    if (!moveFocus.current) return
+    moveFocus.current = false
+    gridRef.current?.querySelector<HTMLButtonElement>(`[data-day="${focusKey}"]`)?.focus()
+  }, [focusKey, view])
+
+  const month = calendarMonth(view.year, view.month, { today: now, selected: date ?? null, minDate })
+  // One day button is in the tab order: the focused one if shown, else the chosen day, today or the first.
+  const tabbable =
+    month.cells.find((c) => c.key === focusKey && !c.disabled) ??
+    month.cells.find((c) => c.selected && !c.disabled) ??
+    month.cells.find((c) => c.today) ??
+    month.cells.find((c) => !c.outside && !c.disabled) ??
+    month.cells[0]
+
+  const pick = (day: Date) => {
+    const time = withTime ? parseTime(timeText) ?? NO_TIME : NO_TIME
+    setDate(atTime(day, time))
+    setFocusKey(dayKey(day))
+    if (!withTime) setOpen(false)
+  }
+
+  const onGridKey = (e: React.KeyboardEvent, from: Date) => {
+    const next = moveDay(from, e.key)
+    if (!next) return
+    e.preventDefault()
+    moveFocus.current = true
+    setFocusKey(dayKey(next))
+    if (next.getMonth() !== view.month || next.getFullYear() !== view.year) {
+      setView({ year: next.getFullYear(), month: next.getMonth() })
     }
   }
-  
+
+  const onTimeChange = (text: string) => {
+    setTimeText(text)
+    const t = parseTime(text)
+    if (t && date) setDate(atTime(date, t))
+  }
+
+  const label = date ? (withTime ? fieldDateTime(date) : fieldDate(date)) : null
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
-        <Button
+        <button
+          type="button"
           id={id}
           aria-labelledby={labelId && id ? `${labelId} ${id}` : undefined}
           aria-describedby={errorId}
-          aria-invalid={invalid || undefined}
-          variant={"outline"}
-          className={cn(
-            "w-full justify-between text-left font-normal h-[40px] rounded-[10px]",
-            "bg-th-card text-th-ink border border-th-sel-border"
-          )}
+          aria-haspopup="dialog"
+          disabled={disabled}
+          className={fieldTrigger(invalid)}
         >
-          {date ? format(date, "PPP") : <span className="text-th-ink">{placeholder}</span>}
-          <svg width="20" height="20" viewBox="0 0 20 21" fill="none" xmlns="http://www.w3.org/2000/svg" className="text-th-ico-date" aria-hidden="true">
-          <path d="M16.25 4.02466H3.75C2.71447 4.02466 1.875 4.86412 1.875 5.89966V17.1497C1.875 18.1852 2.71447 19.0247 3.75 19.0247H16.25C17.2855 19.0247 18.125 18.1852 18.125 17.1497V5.89966C18.125 4.86412 17.2855 4.02466 16.25 4.02466Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-          <path d="M11.5625 10.8989C12.0803 10.8989 12.5 10.4792 12.5 9.96143C12.5 9.44366 12.0803 9.02393 11.5625 9.02393C11.0447 9.02393 10.625 9.44366 10.625 9.96143C10.625 10.4792 11.0447 10.8989 11.5625 10.8989Z" fill="currentColor"/>
-          <path d="M14.6875 10.8989C15.2053 10.8989 15.625 10.4792 15.625 9.96143C15.625 9.44366 15.2053 9.02393 14.6875 9.02393C14.1697 9.02393 13.75 9.44366 13.75 9.96143C13.75 10.4792 14.1697 10.8989 14.6875 10.8989Z" fill="currentColor"/>
-          <path d="M11.5625 14.0239C12.0803 14.0239 12.5 13.6042 12.5 13.0864C12.5 12.5687 12.0803 12.1489 11.5625 12.1489C11.0447 12.1489 10.625 12.5687 10.625 13.0864C10.625 13.6042 11.0447 14.0239 11.5625 14.0239Z" fill="currentColor"/>
-          <path d="M14.6875 14.0239C15.2053 14.0239 15.625 13.6042 15.625 13.0864C15.625 12.5687 15.2053 12.1489 14.6875 12.1489C14.1697 12.1489 13.75 12.5687 13.75 13.0864C13.75 13.6042 14.1697 14.0239 14.6875 14.0239Z" fill="currentColor"/>
-          <path d="M5.3125 14.0239C5.83027 14.0239 6.25 13.6042 6.25 13.0864C6.25 12.5687 5.83027 12.1489 5.3125 12.1489C4.79473 12.1489 4.375 12.5687 4.375 13.0864C4.375 13.6042 4.79473 14.0239 5.3125 14.0239Z" fill="currentColor"/>
-          <path d="M8.4375 14.0239C8.95527 14.0239 9.375 13.6042 9.375 13.0864C9.375 12.5687 8.95527 12.1489 8.4375 12.1489C7.91973 12.1489 7.5 12.5687 7.5 13.0864C7.5 13.6042 7.91973 14.0239 8.4375 14.0239Z" fill="currentColor"/>
-          <path d="M5.3125 17.1489C5.83027 17.1489 6.25 16.7292 6.25 16.2114C6.25 15.6937 5.83027 15.2739 5.3125 15.2739C4.79473 15.2739 4.375 15.6937 4.375 16.2114C4.375 16.7292 4.79473 17.1489 5.3125 17.1489Z" fill="currentColor"/>
-          <path d="M8.4375 17.1489C8.95527 17.1489 9.375 16.7292 9.375 16.2114C9.375 15.6937 8.95527 15.2739 8.4375 15.2739C7.91973 15.2739 7.5 15.6937 7.5 16.2114C7.5 16.7292 7.91973 17.1489 8.4375 17.1489Z" fill="currentColor"/>
-          <path d="M11.5625 17.1489C12.0803 17.1489 12.5 16.7292 12.5 16.2114C12.5 15.6937 12.0803 15.2739 11.5625 15.2739C11.0447 15.2739 10.625 15.6937 10.625 16.2114C10.625 16.7292 11.0447 17.1489 11.5625 17.1489Z" fill="currentColor"/>
-          <path d="M15 2.77393V4.02393M5 2.77393V4.02393V2.77393Z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M18.125 7.14966H1.875" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-          </svg>
-        </Button>
+          <CalendarIcon aria-hidden="true" strokeWidth={2} className="size-5 shrink-0 text-secondary" />
+          {label ? (
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-secondary">{placeholder}</span>
+          )}
+        </button>
       </PopoverTrigger>
-      <PopoverContent className={`w-auto p-0 ${customClass} `}>
-        <Calendar
-          mode="single"
-          selected={date}
-          onSelect={handleDateSelect}
-          initialFocus
-          disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
-          className="bg-th-card text-th-ink [border-width:var(--edge-w)] border-th-edge"
-        />
+      <PopoverContent
+        side="bottom"
+        align="start"
+        sideOffset={6}
+        collisionPadding={8}
+        aria-label={withTime ? "Choose a date and time" : "Choose a date"}
+        onOpenAutoFocus={(e) => {
+          // Focus the chosen day (or today), not the "Previous month" button.
+          e.preventDefault()
+          gridRef.current?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus()
+        }}
+        className={cn(
+          FIELD_MENU,
+          "flex w-[max(var(--radix-popover-trigger-width),296px)] max-w-[calc(100vw-16px)] flex-col gap-3 p-[14px]",
+          customClass
+        )}
+      >
+        <div className="flex items-center justify-between">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-9"
+            aria-label="Previous month"
+            onClick={() => setView(addMonths(view.year, view.month, -1))}
+          >
+            <ChevronLeft aria-hidden="true" strokeWidth={2} />
+          </Button>
+          <span aria-live="polite" className="font-heading text-base leading-[22px] [font-weight:var(--w-heading)]">
+            {month.label}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-9"
+            aria-label="Next month"
+            onClick={() => setView(addMonths(view.year, view.month, 1))}
+          >
+            <ChevronRight aria-hidden="true" strokeWidth={2} />
+          </Button>
+        </div>
+        <div ref={gridRef} role="group" aria-label={month.label} className="grid grid-cols-7 gap-[2px] text-center font-body text-sm leading-5">
+          {CALENDAR_WEEKDAYS.map((d) => (
+            <abbr key={d.long} title={d.long} className="grid h-7 place-items-center font-bold text-secondary no-underline">
+              {d.short}
+            </abbr>
+          ))}
+          {month.cells.map((c) => (
+            <button
+              key={c.key}
+              type="button"
+              data-day={c.key}
+              tabIndex={c === tabbable ? 0 : -1}
+              disabled={c.disabled}
+              aria-label={dayName(c.date)}
+              aria-pressed={c.selected}
+              aria-current={c.today ? "date" : undefined}
+              onClick={() => pick(c.date)}
+              onKeyDown={(e) => onGridKey(e, c.date)}
+              className={cn(
+                "grid h-9 place-items-center rounded-full",
+                "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+                c.selected
+                  ? "bg-accent-fill font-bold text-on-accent"
+                  : cn(
+                      "text-primary enabled:hover:bg-surface-sunken",
+                      (c.outside || c.disabled) && "text-secondary opacity-60",
+                      c.today && "shadow-[inset_0_0_0_1px_var(--border-strong)]"
+                    ),
+                c.disabled ? "cursor-not-allowed" : "cursor-pointer"
+              )}
+            >
+              {c.day}
+            </button>
+          ))}
+        </div>
+        {withTime ? (
+          <div className="flex items-center gap-2 border-t border-border pt-3">
+            <label htmlFor={`${id}-time`} className={cn(FIELD_LABEL, "flex-1")}>
+              Time
+            </label>
+            <input
+              id={`${id}-time`}
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="HH:MM"
+              value={timeText}
+              onChange={(e) => onTimeChange(e.target.value)}
+              onBlur={() => {
+                const t = parseTime(timeText)
+                setTimeText(t ? timeOf(atTime(new Date(), t)) : date ? timeOf(date) : "00:00")
+              }}
+              className={cn(fieldControl(false), "w-24")}
+            />
+            <PopoverPrimitive.Close asChild>
+              <Button variant="primary">Done</Button>
+            </PopoverPrimitive.Close>
+          </div>
+        ) : null}
       </PopoverContent>
     </Popover>
   )
