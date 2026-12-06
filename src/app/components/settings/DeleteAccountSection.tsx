@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { useFocusOnFailure } from "@/app/components/auth/authHooks";
 import { DialogClose } from "@/app/components/shadcn/dialog";
 import { PasswordField } from "@/app/components/auth/PasswordField";
 import { Button } from "@/app/components/ui/button";
@@ -38,11 +39,13 @@ export function DeleteAccountDialog({ onClose, leave = logOutAndLeave }: { onClo
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
-  const alertRef = useRef<HTMLDivElement>(null);
+  // Focus the alert after each failure (an effect: it also runs while the tab is in the background).
+  const [failures, setFailures] = useState(0);
+  const alertRef = useFocusOnFailure(failures);
 
   const showError = (text: string) => {
     setError(text);
-    requestAnimationFrame(() => alertRef.current?.focus());
+    setFailures((n) => n + 1);
   };
 
   const submit = async (e: React.FormEvent) => {

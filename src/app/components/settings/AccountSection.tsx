@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useFocusOnFailure } from "@/app/components/auth/authHooks";
 import { useFormik } from "formik";
 import { Check } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
@@ -34,7 +35,9 @@ export default function AccountSection() {
   const update = useUpdateProfile();
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
-  const alertRef = useRef<HTMLDivElement>(null);
+  // Focus the alert after each failure (an effect: it also runs while the tab is in the background).
+  const [failures, setFailures] = useState(0);
+  const alertRef = useFocusOnFailure(failures);
 
   const form = useFormik<ProfileFormValues>({
     initialValues: { fullname: userData?.fullname ?? "", username: userData?.username ?? "" },
@@ -56,8 +59,7 @@ export default function AccountSection() {
         setSavedAt(new Date());
       } else {
         setServerError(accountErrorText(r.failure));
-        // After the alert renders.
-        requestAnimationFrame(() => alertRef.current?.focus());
+        setFailures((n) => n + 1);
       }
     },
   });

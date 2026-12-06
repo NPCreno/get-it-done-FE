@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { useFocusOnFailure } from "@/app/components/auth/authHooks";
 import { DialogClose } from "@/app/components/shadcn/dialog";
 import { passwordHint } from "@/app/components/auth/authCopy";
 import { PasswordField } from "@/app/components/auth/PasswordField";
@@ -60,12 +61,14 @@ export function ChangePasswordDialog({ onClose, onDone }: { onClose: () => void;
   const [next, setNext] = useState("");
   const [nextTouched, setNextTouched] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const alertRef = useRef<HTMLDivElement>(null);
+  // Focus the alert after each failure (an effect: it also runs while the tab is in the background).
+  const [failures, setFailures] = useState(0);
+  const alertRef = useFocusOnFailure(failures);
   const currentRef = useRef<HTMLInputElement>(null);
 
   const showError = (text: string) => {
     setError(text);
-    requestAnimationFrame(() => alertRef.current?.focus());
+    setFailures((n) => n + 1);
   };
 
   const submit = async (e: React.FormEvent) => {

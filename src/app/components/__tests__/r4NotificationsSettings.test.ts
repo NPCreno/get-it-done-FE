@@ -208,7 +208,8 @@ describe("R4 Settings copy and rules (board 11)", () => {
     for (const file of ["app/components/settings/PasswordSection.tsx", "app/components/settings/DeleteAccountSection.tsx"]) {
       const s = src(file);
       expect(s).toContain('<InlineAlert ref={alertRef} tone="error" tabIndex={-1}>');
-      expect(s).toContain("requestAnimationFrame(() => alertRef.current?.focus())");
+      expect(s).toContain("const alertRef = useFocusOnFailure(failures);");
+      expect(s).toContain("setFailures((n) => n + 1);");
     }
     const del = src("app/components/settings/DeleteAccountSection.tsx");
     expect(del).toContain("initialFocusRef={keepRef}");
