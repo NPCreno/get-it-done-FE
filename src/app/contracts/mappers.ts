@@ -36,9 +36,31 @@ export type CreateUserDraft = Partial<CreateUserRequest>;
 
 type DateInput = string | Date | null | undefined;
 
-/** ISO string, or undefined for empty/invalid input. */
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * BUG-09b: a day picked without a time ("2026-11-30", a native date input) as LOCAL midnight of that day.
+ * `new Date("2026-11-30")` would read it as UTC midnight, which is the day before west of UTC; the BE reads
+ * recurring `start_date`/`end_date` by the owner's local calendar day. Null when not `YYYY-MM-DD` or not a
+ * real calendar day (no Feb 31 rolling into March).
+ */
+export function localMidnight(value: string): Date | null {
+  const m = DATE_ONLY.exec(value);
+  if (!m) return null;
+  const [year, month, day] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(2000, month - 1, day);
+  d.setFullYear(year, month - 1, day); // setFullYear keeps years 0–99 as written
+  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day ? d : null;
+}
+
+/**
+ * ISO string, or undefined for empty/invalid input. A date-only string is local midnight (BUG-09b);
+ * `datetime-local` strings ("2026-11-30T14:00") already parse as local, and full ISO strings and Date
+ * objects pass through unchanged.
+ */
 export function toIso(value: DateInput): string | undefined {
   if (value === null || value === undefined || value === "") return undefined;
+  if (typeof value === "string" && DATE_ONLY.test(value)) return localMidnight(value)?.toISOString();
   const d = value instanceof Date ? value : new Date(value);
   return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
 }
