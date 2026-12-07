@@ -13,6 +13,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(routes)/projects/page.tsx` — projects: `<MainLayout><ProjectsView/></MainLayout>` only
 - `src/app/(routes)/notifications/page.tsx` — wraps `components/notifications/NotificationsView` (R4, board 10) in `MainLayout`
 - `src/app/(routes)/profileSettings/page.tsx` — wraps `components/settings/SettingsView` (R4, board 11) in `MainLayout`
+- `src/app/dev/r5/` — dev only (`page.dev.tsx`, `R5Preview.tsx`): board 14's task creator frames with the board's data (`?page=kit|empty|recurring|errors`; `CalendarTodayContext` pins today to 16 Nov 2026)
 - `src/app/dev/r4/` — dev only (`page.dev.tsx`): boards 10 and 11 with the boards' data on an in-browser transport (`?page=notifications|settings`)
 - `src/app/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
 
@@ -113,7 +114,8 @@ Dashboard and data display
 - `src/lib/notificationStream.ts`, `useNotificationStream.ts` — the managed SSE stream; `notificationRoutes.ts` — action-route allowlist; `relativeTime.ts`; `src/lib/query/notifications.ts`, `notificationsOptimistic.ts` — list, read-state and clear hooks; `src/app/api/notificationsRequests.ts`
 
 Inputs and small UI
-- `inputBox.tsx`, `dropdown.tsx`, `datePicker.tsx`, `datePickerWithTime.tsx`, `weekdaySelector.tsx` — form controls
+- `inputBox.tsx`, `dropdown.tsx`, `datePicker.tsx`, `datePickerWithTime.tsx`, `weekdaySelector.tsx` — form controls (R5, board 14: kit fields; `dropdown.tsx` exports `FieldSelect` on Radix Select, `datePicker.tsx` the `CalendarField` popover and `CalendarTodayContext`)
+- `src/app/components/fields/` — R5 pure rules: `fieldRules.ts` (field classes, "(optional)", priority flags, option marks and groups, weekday toggles), `calendar.ts` (Monday-first month grid, time parsing, local-midnight days), `taskDialog.ts` (dialog copy, field order and first invalid field, dialog and sheet classes); tests in `__tests__/taskCreator.test.ts`
 - `toast.tsx` — feedback
 - `loader.tsx` — `LoadingPage` (UX-04; reads the theme), `LoaderView` (pure, theme prop) and `ThemeLoaderMark` (RD-3: Classic's arc tile, Calm's ripple disc, Field notes' wordmark with a pen sweep), an overlay for a first load (`variant="page"`) or the mark alone (`variant="inline"`); `loaderClasses.ts` — its class strings, `CALM_LOADER`, `FIELD_LOADER` and `PAGE_IN_CLASS` (tested in `__tests__/loader.test.ts` with the Tailwind motion tokens)
 - `brand/ThemeWordmark.tsx`, `brand/wordmarkClasses.ts` — RD-3 wordmark per theme and place (sidebar, drawer, auth, loader), accessible name "Get It Done"; tests in `__tests__/themeWordmark.test.ts`
