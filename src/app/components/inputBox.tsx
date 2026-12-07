@@ -1,8 +1,11 @@
 import React, { useId } from "react";
+import { FieldHint } from "@/app/components/ui/field";
+import { cn } from "@/lib/utils";
 import { DatePicker } from "./datePicker";
 import { CustomDropdownMenu } from "./dropdown";
 import { DatePickerWithTime } from "./datePickerWithTime";
 import WeekdaySelector from "./weekdaySelector";
+import { FIELD_LABEL, FIELD_OPTIONAL, fieldControl, splitOptional } from "./fields/fieldRules";
 export interface DropdownOption {
   name: string;
   color?: string;
@@ -34,7 +37,7 @@ interface InputBoxProps {
     title?: string;
     project_id?: string;
     group?: string;
-  }[];  
+  }[];
   customClass?: string;
   labelCustomClass?: string;
   isLanding?: boolean;
@@ -43,6 +46,11 @@ interface InputBoxProps {
   ref?: React.RefObject<HTMLInputElement | null>;
 }
 
+/**
+ * R5 (board 14): one field. The label sits above (Lato 700 14/20, 6 px gap; a trailing " (optional)" is quieter),
+ * the control is 44 px on the kit's control style, and an error is a 2 px `error` border plus an icon and text
+ * under it. Props and the eight types are unchanged, so every caller keeps working.
+ */
 export default function InputBox({
   label,
   placeholder,
@@ -62,29 +70,48 @@ export default function InputBox({
   autoFocus,
   ref
 }: InputBoxProps) {
-  // Programmatic label and error wiring. Additive: value, handlers and ref are unchanged.
+  // Programmatic label and error wiring. Value, handlers and ref are unchanged.
   const id = useId();
   const labelId = `${id}-label`;
   const errorId = `${id}-error`;
   const isNativeControl = type === "text" || type === "password" || type === "email" || type === "textarea";
-  const labelClass = `text-base font-normal font-lato ${error ? "text-th-danger-t" : isLanding ? "text-th-acc-t" : "text-th-ink"}`;
   const describedBy = error ? errorId : undefined;
+  const invalid = !!error;
+  const parts = label ? splitOptional(label) : null;
+  const labelClass = cn(FIELD_LABEL, isLanding && "text-accent-text", !isLabelVisible && "sr-only", labelCustomClass);
+  const labelText = parts ? (
+    <>
+      {parts.text}
+      {parts.optional ? (
+        <>
+          {" "}
+          <span className={FIELD_OPTIONAL}>(optional)</span>
+        </>
+      ) : null}
+    </>
+  ) : null;
+
+  const dateChange = (date: Date) => {
+    const syntheticEvent = {
+      target: { value: date.toISOString() },
+    } as React.ChangeEvent<HTMLInputElement>;
+    onChange?.(syntheticEvent);
+  };
+
   return (
-    <div className="w-full">
-      <div className={`${error ? "shake" : ""} ${labelCustomClass}`}>
-        {label && (
-          isNativeControl ? (
-            <label id={labelId} htmlFor={id} className={`${isLabelVisible ? "" : "sr-only "}${labelClass}`}>
-              {label}
-            </label>
-          ) : (
-            // Buttons and groups have no native label association; the control points back here with aria-labelledby.
-            <span id={labelId} className={`${isLabelVisible ? "" : "sr-only "}${labelClass}`}>
-              {label}
-            </span>
-          )
-        )}
-      </div>
+    <div className="flex w-full min-w-0 flex-col gap-1.5">
+      {parts && (
+        isNativeControl ? (
+          <label id={labelId} htmlFor={id} className={labelClass}>
+            {labelText}
+          </label>
+        ) : (
+          // Buttons and groups have no native label association; the control points back here with aria-labelledby.
+          <span id={labelId} className={labelClass}>
+            {labelText}
+          </span>
+        )
+      )}
 
       {(type === "text" || type === "password" || type === "email")? (
         <input
@@ -92,13 +119,10 @@ export default function InputBox({
           onChange={onChange}
           type={type}
           id={id}
-          aria-invalid={!!error}
+          aria-invalid={invalid}
           aria-describedby={describedBy}
           onBlur={onBlur}
-          className={`rounded-md border w-full h-[40px] py-2 px-2
-            outline-none transition-all duration-200 bg-th-card border-th-line ${isLanding ? "text-th-acc-t" : "text-th-ink"}
-            ${error ? "focus:ring-th-danger-t" : "focus:ring-th-focus focus:ring-2"}
-            disabled:opacity-50 disabled:cursor-not-allowed ${customClass}`}
+          className={cn(fieldControl(invalid), customClass)}
           placeholder={placeholder}
           disabled={disabled}
           onKeyDown={onKeyDown}
@@ -111,47 +135,36 @@ export default function InputBox({
           value={value.name ?? ""}
           onChange={onChange}
           id={id}
-          aria-invalid={!!error}
+          aria-invalid={invalid}
           aria-describedby={describedBy}
           onBlur={onBlur}
-          className={`resize-y rounded-md border w-full min-h-[70px] max-h-[200px] py-2 px-2
-            outline-none transition-all duration-200 bg-th-card text-th-ink border-th-line
-            ${error ? "focus:ring-th-danger-t" : "focus:ring-th-focus focus:ring-2"}
-            disabled:opacity-50 disabled:cursor-not-allowed ${customClass}`}
+          className={cn(fieldControl(invalid), "block min-h-[76px] max-h-[200px] resize-y py-[10px]", customClass)}
           placeholder={placeholder}
           disabled={disabled}
         />
       ) : type === "date" ? (
         <DatePicker
           date={value.name ? new Date(value.name) : undefined}
-          setDate={(date: Date) => {
-            const syntheticEvent = {
-              target: { value: date.toISOString() },
-            } as React.ChangeEvent<HTMLInputElement>;
-            onChange?.(syntheticEvent);
-          }}
+          setDate={dateChange}
           placeholder={placeholder}
           customClass={customClass}
           id={id}
           labelId={labelId}
           errorId={describedBy}
-          invalid={!!error}
+          invalid={invalid}
+          disabled={disabled}
         />
       ) : type === "datewithtime" ? (
         <DatePickerWithTime
           date={value.name ? new Date(value.name) : undefined}
-          setDate={(date: Date) => {
-            const syntheticEvent = {
-              target: { value: date.toISOString() },
-            } as React.ChangeEvent<HTMLInputElement>;
-            onChange?.(syntheticEvent);
-          }}
+          setDate={dateChange}
           placeholder={placeholder}
           customClass={customClass}
           id={id}
           labelId={labelId}
           errorId={describedBy}
-          invalid={!!error}
+          invalid={invalid}
+          disabled={disabled}
         />
       ) : type === "weekdayselector" ? (
         <WeekdaySelector
@@ -167,7 +180,7 @@ export default function InputBox({
           errorId={describedBy}
         />
       ) : type === "dropdown" ? (
-        <CustomDropdownMenu 
+        <CustomDropdownMenu
           placeholder={placeholder}
           options={dropdownptions ?? []}
           selectedOption={value}
@@ -176,14 +189,16 @@ export default function InputBox({
           id={id}
           labelId={labelId}
           errorId={describedBy}
-          invalid={!!error}
+          invalid={invalid}
         />
       ) : (
         <></>
       )}
 
       {error && (
-        <span id={errorId} className="text-th-danger-t font-lato text-xs">{error}</span>
+        <FieldHint tone="error" id={errorId}>
+          {error}
+        </FieldHint>
       )}
     </div>
   );

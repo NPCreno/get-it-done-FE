@@ -188,3 +188,15 @@ export function clockTime(d: string | Date, tz?: string): string {
   const p = localParts(toDate(d), tz);
   return `${pad(p.hour)}:${pad(p.minute)}`;
 }
+
+/** R5 (board 14): a date-and-time field's value, "Wed 18 Nov, 17:00" (24-hour, local). */
+export function fieldDateTime(d: string | Date, tz?: string): string {
+  const p = localParts(toDate(d), tz);
+  return `${WEEKDAYS[p.weekday]} ${p.day} ${MONTHS[p.month - 1]}, ${pad(p.hour)}:${pad(p.minute)}`;
+}
+
+/** R5 (board 14): a date field's value, always with the year: "Mon 16 Nov 2026". */
+export function fieldDate(d: string | Date, tz?: string): string {
+  const p = localParts(toDate(d), tz);
+  return `${WEEKDAYS[p.weekday]} ${p.day} ${MONTHS[p.month - 1]} ${p.year}`;
+}

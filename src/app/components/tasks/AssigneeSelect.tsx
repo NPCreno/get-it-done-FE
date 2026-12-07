@@ -1,5 +1,8 @@
 "use client";
 import { useId } from "react";
+import { FieldSelect } from "@/app/components/dropdown";
+import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
+import { FieldHint } from "@/app/components/ui/field";
 import { useChatMembers } from "@/lib/query/chat";
 import { useSessionUserId } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
@@ -28,37 +31,36 @@ export default function AssigneeSelect({ projectId, value, onChange, isRecurring
   const id = useId();
 
   if (showRecurringAssigneeHint({ projectId, isRecurring, sharingEnabled })) {
-    return <p className="font-ui text-xs text-th-ink-note">{RECURRING_ASSIGNEE_HINT}</p>;
+    return <p className="font-body text-sm leading-5 text-secondary">{RECURRING_ASSIGNEE_HINT}</p>;
   }
   if (!visible) return null;
 
   const options = assigneeOptions(members.data, me);
   // Keep a chosen person selectable while the list loads, so the value never jumps.
   const known = options.some((o) => o.value === value);
+  const all = known ? options : [...options, { value, label: members.isPending ? "Loading…" : "Current assignee" }];
+  const labelId = `${id}-label`;
+  const errorId = `${id}-error`;
+  // R5: the kit dropdown with board 14's label style (the field itself is not drawn on board 14).
   return (
-    <div className="flex w-full flex-col gap-1">
-      <label htmlFor={id} className="font-ui text-sm text-th-ink">
+    <div className="flex w-full min-w-0 flex-col gap-1.5">
+      <span id={labelId} className={FIELD_LABEL}>
         Assignee
-      </label>
-      <select
+      </span>
+      <FieldSelect
         id={id}
+        labelId={labelId}
+        errorId={members.isError ? errorId : undefined}
+        options={all}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onValueChange={onChange}
+        placeholder="Unassigned"
         disabled={disabled}
-        aria-describedby={members.isError ? `${id}-error` : undefined}
-        className="h-[40px] w-full rounded-[10px] border px-3 font-ui text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-th-focus focus-visible:ring-offset-2 focus-visible:ring-offset-th-card border-th-ctl-border bg-th-card text-th-ink"
-      >
-        {options.map((o) => (
-          <option key={o.value || "unassigned"} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-        {!known && <option value={value}>{members.isPending ? "Loading…" : "Current assignee"}</option>}
-      </select>
+      />
       {members.isError && (
-        <p id={`${id}-error`} className="font-ui text-xs text-th-danger-t">
+        <FieldHint tone="error" id={errorId}>
           Couldn&apos;t load the project&apos;s members.
-        </p>
+        </FieldHint>
       )}
     </div>
   );

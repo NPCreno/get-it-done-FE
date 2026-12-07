@@ -54,7 +54,7 @@ export default function StatsCard({
       animate={{ opacity: 1, y: 0 }}
       transition={statCardTransition(delay)}
       className={`lg:p-5 p-1 flex flex-row items-center gap-6 rounded-xl w-full h-full transition-all duration-300 
-      bg-th-stat-bg [border-width:var(--stat-bw)] border-th-rule hover:shadow-lg group ${getGradientClass()} ${className}`}
+      bg-th-stat-bg [border-width:var(--stat-bw)] border-th-rule hover:shadow-raised group ${getGradientClass()} ${className}`}
     >
       <div className={`relative sm:p-3 rounded-xl shadow-sm group-hover:shadow-md transition-all duration-300 ${getIconColor()}
       bg-th-tile-bg [border-width:var(--edge-w)] border-th-edge`}>

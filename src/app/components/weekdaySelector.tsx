@@ -1,29 +1,12 @@
 'use client'
 import { useState } from 'react'
+import { cn } from '@/lib/utils'
+import { toggleDay, weekdayClasses, WEEKDAY_TOGGLES } from '@/app/components/fields/fieldRules'
 
-const WEEKDAYS = [
-    {value: 'Monday',
-     label: 'M' 
-    }, 
-    {value: 'Tuesday',
-    label: 'T'
-    }, 
-    {value: 'Wednesday',
-    label: 'W'
-    }, 
-    {value: 'Thursday',
-    label: 'T'
-    }, 
-    {value: 'Friday',
-    label: 'F'
-    }, 
-    {value: 'Saturday',
-    label: 'S'
-    }, 
-    {value: 'Sunday',
-    label: 'S'
-    }]
-
+/**
+ * R5 (board 14): seven round 44 px toggles (M T W T F S S, named Monday…Sunday, `aria-pressed`) in a group
+ * named by the field label. Disabled, the whole group is at 0.5.
+ */
 export default function WeekdaySelector({
   onChange,
   defaultSelected = [],
@@ -40,45 +23,33 @@ export default function WeekdaySelector({
 }) {
   const [selected, setSelected] = useState<string[]>(defaultSelected)
 
-  const toggleDay = (day: string) => {
-    const updated =
-      selected.includes(day)
-        ? selected.filter(d => d !== day)
-        : [...selected, day]
-
-    setSelected(updated)
-    onChange?.(updated)
-  }
-
   return (
     <div
       role="group"
       aria-labelledby={labelId}
       aria-describedby={errorId}
-      className={`flex gap-[6px] justify-start items-center h-[40px] ${isDisabled ? 'opacity-50' : ''}`}
+      className={cn('flex gap-1', isDisabled && 'opacity-50')}
     >
-      {WEEKDAYS.map(day => (
-        <button
-          key={day.value}
-          type="button"
-          aria-pressed={selected.includes(day.value)}
-          aria-label={day.value}
-          disabled={isDisabled}
-          onClick={() => {
-            if (!isDisabled) {
-              toggleDay(day.value)
-            }
-          }}
-          className={` rounded-full border w-[30px] h-[30px] border-th-acc-soft flex justify-center items-center ${
-            selected.includes(day.value)
-              ? 'bg-th-acc text-th-on-acc'
-              : 'text-th-acc-t'
-          } ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`
-        }
-        >
-          {day.label}
-        </button>
-      ))}
+      {WEEKDAY_TOGGLES.map((day) => {
+        const on = selected.includes(day.value)
+        return (
+          <button
+            key={day.value}
+            type="button"
+            aria-pressed={on}
+            aria-label={day.value}
+            disabled={isDisabled}
+            onClick={() => {
+              const updated = toggleDay(selected, day.value)
+              setSelected(updated)
+              onChange?.(updated)
+            }}
+            className={weekdayClasses(on)}
+          >
+            {day.label}
+          </button>
+        )
+      })}
     </div>
   )
 }

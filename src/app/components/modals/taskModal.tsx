@@ -1,8 +1,18 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef } from "react";
+import { Loader2, X } from "lucide-react";
 import InputBox from "../inputBox";
 import { IProject } from "@/app/interface/IProject";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
+import { Button } from "@/app/components/ui/button";
+import { Switch } from "@/app/components/ui/controls";
 import { assigneeAfterProjectChange } from "@/app/components/tasks/assignee";
+import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
+import {
+  firstInvalidField,
+  TASK_DIALOG_CLASSES as C,
+  TASK_FIELD_COPY as F,
+  taskDialogCopy,
+} from "@/app/components/fields/taskDialog";
 
 /** FEAT-09: a project someone shared with me, listed under "Shared with me". */
 export interface SharedProjectOption {
@@ -77,7 +87,17 @@ interface FormikType {
   setFieldError: (field: keyof FormErrors, message: string) => void;
 }
 
+// No dots on these: priority shows a flag (by name), status and repeat have no mark.
+const priorityOptions = [{ name: "Low" }, { name: "Medium" }, { name: "High" }];
+const statusOptions = [{ name: "Pending" }, { name: "Complete" }];
+const repeatEveryOptions = [{ name: "Day" }, { name: "Week" }, { name: "Month" }];
 
+const isoOrNull = (v: string) => (v ? new Date(v).toISOString() : null);
+
+/**
+ * R5 (board 14): "Add new task". The same Formik form, editor and save calls as before; only the drawing and
+ * the copy changed. Below 600 px wide it is a bottom sheet whose body scrolls while the footer stays.
+ */
 export default function TaskModal({
   onClose,
   formik,
@@ -90,26 +110,11 @@ export default function TaskModal({
   isUpdate,
   isLoading,
 }: taskModalProps) {
-  const [height, setHeight] = useState(0);
-  const ref = useRef<HTMLDivElement>(null);
-
-  const priorityOptions = [
-    // Option dots are theme tokens (Classic: today's palette colours).
-    { name: "Low", color: "var(--dot-low)" },
-    { name: "Medium", color: "var(--dot-med)" },
-    { name: "High", color: "var(--dot-high)" },
-  ];
-
-  const statusOptions = [
-    { name: "Pending", color: "var(--dot-low)" },
-    { name: "Complete", color: "var(--dot-done)" },
-  ];
-
-  const repeatEveryOptions = [
-    { name: "Day" },
-    { name: "Week" },
-    { name: "Month" },
-  ];
+  const formId = useId();
+  const repeatId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  const focusPending = useRef(false);
+  const copy = taskDialogCopy(!!isUpdate);
 
   const projectOptions = [
     ...project.map((option: IProject) => ({
@@ -146,15 +151,23 @@ export default function TaskModal({
     formik.setFieldError("due_date", "");
   };
 
+  // A failed Create shows every error at once, then focuses the first invalid field in form order.
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      if (ref.current) {
-        setHeight(ref.current.scrollHeight + 40);
-      }
-    });
+    if (!focusPending.current) return;
+    focusPending.current = false;
+    const field = firstInvalidField(formik.errors as Record<string, unknown>);
+    if (!field) return;
+    const box = formRef.current?.querySelector(`[data-field="${field}"]`);
+    box?.querySelector<HTMLElement>("input, textarea, button:not(:disabled)")?.focus();
+  }, [formik.errors]);
 
-    return () => cancelAnimationFrame(frame);
-  }, [formik.values.isRecurring, formik.errors]);
+  const submit = () => {
+    focusPending.current = true;
+    if (isUpdate) handleUpdateTask(formik.values);
+    else handleCreateTask(formik.values);
+  };
+
+  const dateValue = (v: string | null) => ({ name: v ? v.toString() : "" });
 
   return (
     <Dialog
@@ -166,204 +179,156 @@ export default function TaskModal({
         }
       }}
     >
-      <DialogContent
-        overlayClassName="fixed inset-0 bg-black bg-opacity-40 flex justify-center items-center z-50"
-        className={`modal-popup bg-th-card [border-width:var(--edge-w)] border-th-edge w-[550px] rounded-[10px] p-5 shadow-lg overflow-hidden transition-all duration-200 ease-in-out`}
-        style={{ height }}
-      >
-        <div ref={ref} className="h-auto flex flex-col gap-5 ">
-          <div className="flex flex-col">
-            <div className="flex flex-row justify-between items-center">
-              <DialogTitle className="text-th-ink text-[20px] font-bold font-lato">
-                {isUpdate ? "Task" : "Add New Task"}
-              </DialogTitle>
-              <DialogClose asChild>
-              <button
-                type="button"
-                className="cursor-pointer"
-                aria-label="Close"
-              >
-                <svg
-                  aria-hidden="true"
-                  width="20"
-                  height="20"
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path
-                    d="M11.5 4.50098L4.5 11.501M11.5 11.501L4.5 4.50098L11.5 11.501Z"
-                    className="stroke-th-ico-close"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </button>
-              </DialogClose>
+      <DialogContent overlayClassName={C.overlay} className={C.content}>
+        <div className={C.header}>
+          <div className="flex flex-col gap-0.5">
+            <DialogTitle className={C.title}>{copy.title}</DialogTitle>
+            <DialogDescription className={C.description}>{copy.description}</DialogDescription>
+          </div>
+          <DialogClose asChild>
+            <Button variant="ghost" size="icon" aria-label="Close">
+              <X aria-hidden="true" strokeWidth={2} />
+            </Button>
+          </DialogClose>
+        </div>
+
+        <form
+          ref={formRef}
+          id={formId}
+          noValidate
+          className={C.body}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!isLoading) submit();
+          }}
+        >
+          <div data-field="title">
+            <InputBox
+              type="text"
+              label={F.title.label}
+              placeholder={F.title.placeholder}
+              value={{ name: formik.values.title }}
+              onChange={(e) => formik.setFieldValue("title", e.target.value)}
+              error={formik.errors.title}
+            />
+          </div>
+
+          <div data-field="description">
+            <InputBox
+              type="textarea"
+              label={F.description.label}
+              placeholder={F.description.placeholder}
+              value={{ name: formik.values.description }}
+              onChange={(e) => formik.setFieldValue("description", e.target.value)}
+              error={formik.errors.description}
+            />
+          </div>
+
+          <div className={C.two}>
+            <div data-field="priority" className="min-w-0">
+              <InputBox
+                type="dropdown"
+                label={F.priority.label}
+                value={{ name: formik.values.priority }}
+                onSelect={(option) => formik.setFieldValue("priority", option.name)}
+                placeholder={F.priority.placeholder}
+                dropdownptions={priorityOptions}
+                error={formik.errors.priority}
+              />
             </div>
-            <DialogDescription className="text-th-dlg-note text-sm font-lato">
-              {isUpdate
-                ? "View or update task"
-                : "Create a new task to track your work"}
-            </DialogDescription>
+            <div data-field="project" className="min-w-0">
+              <InputBox
+                type="dropdown"
+                label={F.project.label}
+                value={{
+                  name: preselectedProject ? preselectedProject.title : formik.values.project_title,
+                  color: preselectedProject ? preselectedProject.color : formik.values.project_color,
+                  project_id: preselectedProject ? preselectedProject.project_id : formik.values.project_id,
+                }}
+                onSelect={(option) => {
+                  formik.setFieldValue("project_title", option.name);
+                  formik.setFieldValue("project_color", option.color ?? "");
+                  formik.setFieldValue("project_id", option.project_id ?? "");
+                  // FEAT-09: a new project has different people, so the assignee starts over.
+                  formik.setFieldValue(
+                    "assignee_id",
+                    assigneeAfterProjectChange(formik.values.project_id, option.project_id ?? "", formik.values.assignee_id ?? "")
+                  );
+                }}
+                placeholder={F.project.placeholder}
+                dropdownptions={projectOptions}
+                error={formik.errors.project}
+                disabled={preselectedProject ? true : false}
+              />
+            </div>
           </div>
 
-          <InputBox
-            type="text"
-            label="Task Title"
-            placeholder="Enter Task title"
-            value={{ name: formik.values.title }}
-            onChange={(e) => formik.setFieldValue("title", e.target.value)}
-            isLabelVisible={true}
-            error={formik.errors.title}
-            customClass="fade-in-delay-1"
-            labelCustomClass="fade-in-delay-1"
-          />
+          {/* FEAT-09 (not drawn on board 14): the Assignee field on its own row. */}
+          {assigneeField}
 
-          <InputBox
-            type="textarea"
-            label="Description"
-            placeholder="Enter description (optional)"
-            value={{ name: formik.values.description }}
-            onChange={(e) =>
-              formik.setFieldValue("description", e.target.value)
-            }
-            isLabelVisible={true}
-            error={formik.errors.description}
-            customClass="fade-in-delay-2"
-            labelCustomClass="fade-in-delay-2"
-          />
-
-          <div className="flex flex-row gap-5 fade-in-delay-2">
-            <InputBox
-              type="dropdown"
-              label="Priority"
-              value={{ name: formik.values.priority }}
-              onSelect={(option) => {
-                formik.setFieldValue("priority", option.name);
-              }}
-              isLabelVisible={true}
-              placeholder="Select priority"
-              dropdownptions={priorityOptions}
-              error={formik.errors.priority}
-              labelCustomClass="fade-in-delay-2"
-            />
-            <InputBox
-              type="dropdown"
-              label="Project"
-              value={{
-                name: preselectedProject
-                  ? preselectedProject.title
-                  : formik.values.project_title,
-                color: preselectedProject
-                  ? preselectedProject.color
-                  : formik.values.project_color,
-                project_id: preselectedProject
-                  ? preselectedProject.project_id
-                  : formik.values.project_id,
-              }}
-              onSelect={(option) => {
-                formik.setFieldValue("project_title", option.name);
-                formik.setFieldValue("project_color", option.color ?? "");
-                formik.setFieldValue("project_id", option.project_id ?? "");
-                // FEAT-09: a new project has different people, so the assignee starts over.
-                formik.setFieldValue(
-                  "assignee_id",
-                  assigneeAfterProjectChange(formik.values.project_id, option.project_id ?? "", formik.values.assignee_id ?? "")
-                );
-              }}
-              isLabelVisible={true}
-              placeholder="Select project (optional)"
-              dropdownptions={projectOptions}
-              error={formik.errors.project}
-              labelCustomClass="fade-in-delay-3"
-              disabled={preselectedProject ? true : false}
-            />
-          </div>
-
-          {assigneeField && <div className="fade-in-delay-3">{assigneeField}</div>}
-
-          <div className="flex flex-row gap-5 fade-in-delay-3">
-            <InputBox
-              type="dropdown"
-              label="Status"
-              value={{ name: formik.values.status }}
-              onSelect={(option) => {
-                formik.setFieldValue("status", option.name);
-              }}
-              isLabelVisible={true}
-              placeholder="Select status"
-              dropdownptions={statusOptions}
-              error={formik.errors.status}
-            />
-            <InputBox
-              type="datewithtime"
-              label="Due Date"
-              value={{
-                name: formik.values.due_date
-                  ? formik.values.due_date.toString()
-                  : "",
-              }}
-              onChange={(e) =>
-                formik.setFieldValue(
-                  "due_date",
-                  e.target.value ? new Date(e.target.value).toISOString() : null
-                )
-              }
-              isLabelVisible={true}
-              placeholder="Select due date (optional)"
-              error={formik.errors.due_date}
-              customClass="translate-x-[-230px] translate-y-[-400px]"
-            />
+          <div className={C.two}>
+            <div data-field="status" className="min-w-0">
+              <InputBox
+                type="dropdown"
+                label={F.status.label}
+                value={{ name: formik.values.status }}
+                onSelect={(option) => formik.setFieldValue("status", option.name)}
+                placeholder={F.status.placeholder}
+                dropdownptions={statusOptions}
+                error={formik.errors.status}
+              />
+            </div>
+            <div data-field="due_date" className="min-w-0">
+              <InputBox
+                type="datewithtime"
+                label={F.due.label}
+                value={dateValue(formik.values.due_date)}
+                onChange={(e) => formik.setFieldValue("due_date", isoOrNull(e.target.value))}
+                placeholder={F.due.placeholder}
+                error={formik.errors.due_date}
+              />
+            </div>
           </div>
 
           {!isUpdate && (
-            <>
-              <div className="flex flex-row w-full justify-center">
-                <button
-                  className={`flex justify-center items-center font-lato font-bold text-[13px] p-[10px] ${
-                          formik.values.isRecurring ? "bg-th-acc text-th-on-acc rounded-sm" : "text-th-acc-t"
-                        }`}
-                  onClick={() =>
-                    formik.setFieldValue(
-                      "isRecurring",
-                      !formik.values.isRecurring
-                    )
-                  }
-                >
-                  Recurring
-                </button>
+            <div>
+              <div className={C.repeatRow}>
+                <div>
+                  <p id={`${repeatId}-t`} className={FIELD_LABEL}>
+                    {F.repeatTitle}
+                  </p>
+                  <p className="font-body text-sm leading-5 text-secondary">{F.repeatLine}</p>
+                </div>
+                <Switch
+                  checked={formik.values.isRecurring}
+                  onCheckedChange={(on) => formik.setFieldValue("isRecurring", on)}
+                  labelledBy={`${repeatId}-t`}
+                />
               </div>
 
               {formik.values.isRecurring && (
-                <>
-                  <div className="fade-in">
-                    <div className="flex flex-row gap-5 fade-in-delay-1">
+                <div className={C.repeatBody}>
+                  <div className={C.two}>
+                    <div data-field="repeat_every" className="min-w-0">
                       <InputBox
                         type="dropdown"
-                        label="Repeat Every"
+                        label={F.repeatEvery.label}
                         value={{ name: formik.values.repeat_every }}
-                        onSelect={(option) => {
-                          formik.setFieldValue("repeat_every", option.name);
-                        }}
-                        isLabelVisible={true}
-                        placeholder="Select repeat every"
+                        onSelect={(option) => formik.setFieldValue("repeat_every", option.name)}
+                        placeholder={F.repeatEvery.placeholder}
                         dropdownptions={repeatEveryOptions}
                         error={formik.errors.repeat_every}
                       />
+                    </div>
+                    <div data-field="repeat_days" className="min-w-0">
                       <InputBox
                         type="weekdayselector"
-                        label="Repeat Days"
+                        label={F.repeatDays.label}
                         value={{ name: formik.values.repeat_days.join(",") }}
                         onChange={(e) =>
-                          formik.setFieldValue(
-                            "repeat_days",
-                            e.target.name ? e.target.name.split(",").filter(Boolean) : []
-                          )
+                          formik.setFieldValue("repeat_days", e.target.name ? e.target.name.split(",").filter(Boolean) : [])
                         }
-                        isLabelVisible={true}
-                        placeholder="Select repeat days"
+                        placeholder={F.repeatDays.placeholder}
                         error={
                           Array.isArray(formik.errors.repeat_days)
                             ? formik.errors.repeat_days.join(", ")
@@ -372,82 +337,54 @@ export default function TaskModal({
                         disabled={formik.values.repeat_every !== "Week"}
                       />
                     </div>
+                  </div>
 
-                    <div className="flex flex-row gap-5 fade-in-delay-2">
+                  <div className={C.two}>
+                    <div data-field="start_date" className="min-w-0">
                       <InputBox
                         type="date"
-                        label="Start Date"
-                        value={{
-                          name: formik.values.start_date
-                            ? formik.values.start_date.toString()
-                            : "",
-                        }}
-                        onChange={(e) => {
-                          formik.setFieldValue(
-                            "start_date",
-                            e.target.value
-                              ? new Date(e.target.value).toISOString()
-                              : null
-                          );
-                        }}
-                        isLabelVisible={true}
-                        placeholder="Select start date"
+                        label={F.start.label}
+                        value={dateValue(formik.values.start_date)}
+                        onChange={(e) => formik.setFieldValue("start_date", isoOrNull(e.target.value))}
+                        placeholder={F.start.placeholder}
                         error={formik.errors.start_date}
                       />
+                    </div>
+                    <div data-field="end_date" className="min-w-0">
                       <InputBox
                         type="date"
-                        label="End Date"
-                        value={{
-                          name: formik.values.end_date
-                            ? formik.values.end_date.toString()
-                            : "",
-                        }}
-                        onChange={(e) =>
-                          formik.setFieldValue(
-                            "end_date",
-                            e.target.value
-                              ? new Date(e.target.value).toISOString()
-                              : null
-                          )
-                        }
-                        isLabelVisible={true}
-                        placeholder="Select end date (optional)"
+                        label={F.end.label}
+                        value={dateValue(formik.values.end_date)}
+                        onChange={(e) => formik.setFieldValue("end_date", isoOrNull(e.target.value))}
+                        placeholder={F.end.placeholder}
                         error={formik.errors.end_date}
                       />
                     </div>
                   </div>
-                </>
+                </div>
               )}
-            </>
-          )}
-
-          <div className="flex flex-row justify-end gap-4 w-full">
-            <div className="w-full"></div>
-            <div className="flex flex-row gap-[10px]">
-              <DialogClose asChild>
-              <button
-                type="button"
-                className="border border-th-acc-soft rounded-[5px] flex justify-center items-center text-th-acc-t 
-                font-lato text-[13px] font-bold p-[10px]"
-              >
-                Cancel
-              </button>
-              </DialogClose>
-              <button
-                disabled={isLoading}
-                className="bg-th-acc rounded-[5px] w-[60px] flex justify-center items-center text-th-on-acc font-lato 
-                text-[13px] font-bold p-[10px]"
-                type="button"
-                onClick={() =>
-                  isUpdate
-                    ? handleUpdateTask(formik.values)
-                    : handleCreateTask(formik.values)
-                }
-              >
-                {isLoading ? <div className="loader"></div> : (isUpdate ? "Update" : "Create")}
-              </button>
             </div>
-          </div>
+          )}
+        </form>
+
+        <div className={C.footer}>
+          <DialogClose asChild>
+            <Button variant="secondary" className={C.footerButton}>
+              {F.cancel}
+            </Button>
+          </DialogClose>
+          <Button
+            type="submit"
+            form={formId}
+            variant="primary"
+            className={C.footerButton}
+            disabled={isLoading}
+            aria-busy={isLoading || undefined}
+          >
+            {/* Pending keeps the label's width: the label stays (transparent) under the spinner. */}
+            <span className={isLoading ? "opacity-0" : undefined}>{copy.submit}</span>
+            {isLoading ? <Loader2 aria-hidden="true" className="absolute animate-spin" /> : null}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
