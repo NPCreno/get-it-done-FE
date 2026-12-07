@@ -19,7 +19,7 @@ interface AnalyticsGridProps {
 export default function AnalyticsGrid({ data }: AnalyticsGridProps) {
   return (
     <div className="h-full grid grid-cols-1 lg:grid-cols-2 gap-5 w-full fade-in-delay-2">
-      <div className="transform transition-all duration-500 hover:scale-[1.01] hover:shadow-lg hover:shadow-primary-100/20">
+      <div className="transform transition-transform duration-500 hover:scale-[1.01]">
         <ChartCard
           header="Task Completion Trend"
           delay="fade-in-left-delay-1"
@@ -27,7 +27,7 @@ export default function AnalyticsGrid({ data }: AnalyticsGridProps) {
           load={data.trendLoad}
         />
       </div>
-      <div className="transform transition-all duration-500 hover:scale-[1.01] hover:shadow-lg hover:shadow-amber-100/20">
+      <div className="transform transition-transform duration-500 hover:scale-[1.01]">
         <ChartCard
           header="Task Distribution by project"
           delay="fade-in-left-delay-2"
@@ -35,7 +35,7 @@ export default function AnalyticsGrid({ data }: AnalyticsGridProps) {
           load={data.distributionLoad}
         />
       </div>
-      <div className="transform transition-all duration-500 hover:scale-[1.01] hover:shadow-lg hover:shadow-blue-100/20">
+      <div className="transform transition-transform duration-500 hover:scale-[1.01]">
         <ChartCard
           header="Productivity Streak"
           delay="fade-in-left-delay-3"
@@ -43,7 +43,7 @@ export default function AnalyticsGrid({ data }: AnalyticsGridProps) {
           load={data.streakLoad}
         />
       </div>
-      <div className="transform transition-all duration-500 hover:scale-[1.01] hover:shadow-lg hover:shadow-green-100/20">
+      <div className="transform transition-transform duration-500 hover:scale-[1.01]">
         <ChartCard
           header="Calendar Heat map"
           delay="fade-in-left-delay-4"

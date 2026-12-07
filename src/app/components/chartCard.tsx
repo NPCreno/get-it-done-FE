@@ -158,7 +158,7 @@ export default function ChartCard({
       className={`relative flex flex-col gap-[10px] justify-start items-start 
        
         rounded-card w-full h-full min-h-[300px]
-      hover:shadow-[0px_2px_5.1px_-1px_rgba(0,0,0,0.25)] transition-all duration-300 fade-in-left 
+      hover:shadow-raised transition-all duration-300 fade-in-left 
       bg-th-card${delay} group`}
       role="region"
       aria-label={`${header} chart`}

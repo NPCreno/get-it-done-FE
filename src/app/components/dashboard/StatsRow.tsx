@@ -32,9 +32,9 @@ export default function StatsRow({ data }: StatsRowProps) {
         />
       )}
 
-      {/* first row cards */}
+      {/* first row cards. BUG-12: the wrapper only lifts; the rounded card draws the one hover shadow. */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 w-full fade-in-delay-2 group/cards">
-        <div className="transform transition-all duration-500 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary-100/30">
+        <div className="transform transition-transform duration-500 hover:-translate-y-1">
           <StatsCard
             icon={ListIcon}
             header="All Tasks"
@@ -43,7 +43,7 @@ export default function StatsRow({ data }: StatsRowProps) {
             className="h-full hover:bg-gradient-to-br transition-all duration-300"
           />
         </div>
-        <div className="transform transition-all duration-500 hover:-translate-y-1 hover:shadow-lg hover:shadow-amber-100/30">
+        <div className="transform transition-transform duration-500 hover:-translate-y-1">
           <StatsCard
             icon={TimerIcon}
             header="To Do"
@@ -52,7 +52,7 @@ export default function StatsRow({ data }: StatsRowProps) {
             className="h-full hover:bg-gradient-to-br transition-all duration-300"
           />
         </div>
-        <div className="transform transition-all duration-500 hover:-translate-y-1 hover:shadow-lg hover:shadow-blue-100/30">
+        <div className="transform transition-transform duration-500 hover:-translate-y-1">
           <StatsCard
             icon={FolderOpenIcon}
             header="All Projects"
@@ -61,7 +61,7 @@ export default function StatsRow({ data }: StatsRowProps) {
             className="h-full hover:bg-gradient-to-br transition-all duration-300"
           />
         </div>
-        <div className="transform transition-all duration-500 hover:-translate-y-1 hover:shadow-lg hover:shadow-green-100/30">
+        <div className="transform transition-transform duration-500 hover:-translate-y-1">
           <StatsCard
             icon={CheckboxIcon}
             header="Complete"
