@@ -82,7 +82,12 @@ export default function InputBox({
   const labelText = parts ? (
     <>
       {parts.text}
-      {parts.optional ? <span className={FIELD_OPTIONAL}> (optional)</span> : null}
+      {parts.optional ? (
+        <>
+          {" "}
+          <span className={FIELD_OPTIONAL}>(optional)</span>
+        </>
+      ) : null}
     </>
   ) : null;
 
