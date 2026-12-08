@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { CODE_DEVELOPER, CODE_HOME } from "../codeContent";
-import { blobEnabled, cmsEnabled, isCmsRoute, isFirstUserPath } from "../enabled";
-import { describeCmsError } from "../errors";
+import { blobEnabled, cmsEnabled, isCmsRoute, isFirstUserPath, uploadsAllowed } from "../enabled";
+import { describeCmsError, isConnectFailureLog } from "../errors";
+import { CMS_UNAVAILABLE, logCmsFailure } from "../unavailable";
 import { headingEmError, isSafeUrl, occurrences } from "../fields";
 import { localMediaType, serveLocalMedia } from "../localMedia";
 import { loadWithFallback } from "../load";
@@ -30,6 +31,10 @@ describe("cmsEnabled(): on only with a database URL and a 32+ character secret",
   it("blob storage only with its token", () => {
     expect(blobEnabled({})).toBe(false);
     expect(blobEnabled({ BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" })).toBe(true);
+    // Uploads: Blob anywhere, a local disk anywhere but Vercel.
+    expect(uploadsAllowed({})).toBe(true);
+    expect(uploadsAllowed({ VERCEL: "1" })).toBe(false);
+    expect(uploadsAllowed({ VERCEL: "1", BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" })).toBe(true);
   });
 });
 
@@ -351,6 +356,28 @@ describe("loadWithFallback: the site never depends on the CMS", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("a failed Payload start is described without its message; a wrapped driver code is kept", () => {
+    const init = Object.assign(new Error("Error: cannot connect to Postgres: connect ECONNREFUSED 10.0.0.5:5432"), { payloadInitError: true });
+    expect(describeCmsError(init)).toBe("Error (Payload could not start)");
+    expect(describeCmsError(new Error("x", { cause: { code: "ECONNREFUSED" } }))).toBe("Error (ECONNREFUSED)");
+  });
+
+  it("only Payload's connect-failure log line is dropped", () => {
+    expect(isConnectFailureLog([{ err: {}, msg: "Error: cannot connect to Postgres. Details: connect ECONNREFUSED 10.0.0.5:5432" }])).toBe(true);
+    expect(isConnectFailureLog(["Error: cannot connect to Postgres"])).toBe(true);
+    expect(isConnectFailureLog([{ msg: "Migrating: 20261208_173240_initial" }])).toBe(false);
+    expect(isConnectFailureLog([{ err: new Error("boom") }, "Something else failed"])).toBe(false);
+    expect(isConnectFailureLog([null, 3])).toBe(false);
+  });
+
+  it("logCmsFailure writes one safe line", () => {
+    const log = vi.fn();
+    logCmsFailure("api", Object.assign(new Error("postgres://u:p@db.example:5432/x"), { payloadInitError: true }), log);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toBe("[cms] api: Error (Payload could not start)");
+    expect(CMS_UNAVAILABLE).not.toMatch(/postgres|5432/);
   });
 
   it("describeCmsError never repeats a driver's message", () => {

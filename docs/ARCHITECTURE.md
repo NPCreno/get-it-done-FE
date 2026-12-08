@@ -108,6 +108,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - **Write path:** editors at `/admin` → Payload REST `/cms-api` → Postgres (`DATABASE_URI_CMS`, separate from the BE's) → `afterChange` hooks → `revalidateTag(tag, { expire: 0 })` + `revalidatePath` on publish or unpublish.
 - **Preview:** `/cms-preview` checks the editor session and a same-site path, enables draft mode, redirects; draft reads skip the cache; `PreviewRefresh` listens for Payload's postMessage.
 - **Security:** editors-only access on every collection and global, GraphQL off, `/admin` framed only by itself, editor cookies `gid-cms-*` (Lax, Secure in production, 2 h), login lockout, first-user routes 404 in production, the proxy 404s every CMS route while off. Migrations run via `prodMigrations`; the build never connects.
+- **CMS down:** pages fall back as above; `/admin` shows a fixed "unavailable" line and `/cms-api` answers 503, each after one `payloadReady()` check; Payload's own connection error output is suppressed so no log names the database host.
 - **Media:** Vercel Blob (`BLOB_READ_WRITE_TOKEN`), or `./media` locally via `/cms-media/[file]`.
 
 ## Deployment

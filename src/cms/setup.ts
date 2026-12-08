@@ -14,8 +14,9 @@ const out = (line: string) => process.stdout.write(`${line}\n`);
 class SetupError extends Error {}
 
 /**
- * Questions on one readline interface (piped input keeps its line order). `hidden`: on a terminal nothing typed is
- * echoed; piped input is never echoed at all.
+ * Questions on one readline interface. Lines are queued as they arrive, so piped input keeps its order even when
+ * it arrives before the question; input that ends early fails with a message. `hidden`: on a terminal nothing
+ * typed is echoed; piped input is never echoed at all.
  */
 function prompter() {
   const terminal = Boolean(process.stdin.isTTY);
@@ -26,17 +27,38 @@ function prompter() {
   writer._writeToOutput = (s: string) => {
     if (!muted) write(s);
   };
-  const ask = (question: string, hidden = false) =>
-    new Promise<string>((resolve) => {
-      process.stdout.write(question);
-      muted = true;
-      rl.question("", (answer) => {
-        muted = false;
-        if (hidden || !terminal) process.stdout.write("\n");
-        resolve(answer.trim());
-      });
-      if (!hidden) muted = false;
+  const lines: string[] = [];
+  let waiting: { resolve: (line: string) => void; reject: (err: Error) => void } | null = null;
+  let ended = false;
+  rl.on("line", (line) => {
+    if (waiting) {
+      const w = waiting;
+      waiting = null;
+      w.resolve(line);
+    } else lines.push(line);
+  });
+  rl.on("close", () => {
+    ended = true;
+    waiting?.reject(new SetupError("The input ended before every question was answered."));
+    waiting = null;
+  });
+  const nextLine = () =>
+    new Promise<string>((resolve, reject) => {
+      if (lines.length) resolve(lines.shift()!);
+      else if (ended) reject(new SetupError("The input ended before every question was answered."));
+      else waiting = { resolve, reject };
     });
+  const ask = async (question: string, hidden = false) => {
+    process.stdout.write(question);
+    muted = hidden;
+    try {
+      const answer = await nextLine();
+      if (hidden || !terminal) out("");
+      return answer.trim();
+    } finally {
+      muted = false;
+    }
+  };
   return { ask, close: () => rl.close() };
 }
 

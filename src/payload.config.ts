@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { postgresAdapter } from "@payloadcms/db-postgres";
+import { cmsLogger } from "./cms/logger";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
-import { buildConfig } from "payload";
+import { buildConfig, type EmailAdapter } from "payload";
 import sharp from "sharp";
 import { CmsUsers } from "./cms/collections/cmsUsers";
 import { DevExperiences, DevProjects } from "./cms/collections/developer";
@@ -25,6 +26,39 @@ const dirname = path.resolve(process.cwd(), "src");
 const enabled = cmsEnabled();
 const origin = siteUrl().origin;
 
+/** CMS-01: the CMS sends no email. Without an adapter Payload prints each message (reset links included) to the log. */
+const noEmail: EmailAdapter = () => ({
+  name: "none",
+  defaultFromAddress: "cms@invalid.invalid",
+  defaultFromName: "Get It Done CMS",
+  sendEmail: async () => undefined,
+});
+
+const postgres = postgresAdapter({
+  pool: { connectionString: process.env.DATABASE_URI_CMS || "postgres://cms-off.invalid:5432/off" },
+  // Never push the schema: the committed migrations are what runs, locally too.
+  push: false,
+  // The database is created by hand (plan 62 §8); never let a wrong URL create one.
+  disableCreateDatabase: true,
+  migrationDir: path.resolve(dirname, "payload-migrations"),
+  // Pending migrations run when Payload starts in production (no build-command change).
+  prodMigrations: migrations,
+});
+
+/**
+ * When the database can't be reached, the adapter rejects an internal "initializing" promise that nothing awaits,
+ * so every failed request also logged `unhandledRejection: undefined`. The failure itself still reaches the caller
+ * (getPayload throws); this only marks that promise as handled.
+ */
+const db: typeof postgres = {
+  ...postgres,
+  init: (args) => {
+    const adapter = postgres.init(args);
+    (adapter as { initializing?: Promise<unknown> }).initializing?.catch(() => undefined);
+    return adapter;
+  },
+};
+
 export default buildConfig({
   // Off: a random secret per process, so no predictable value ever exists (nothing uses it while off).
   secret: enabled ? process.env.PAYLOAD_SECRET! : randomBytes(32).toString("hex"),
@@ -33,6 +67,8 @@ export default buildConfig({
   csrf: [origin],
   cookiePrefix: "gid-cms",
   telemetry: false,
+  email: noEmail,
+  logger: cmsLogger,
   graphQL: { disable: true },
   routes: { admin: "/admin", api: "/cms-api" },
   admin: {
@@ -44,14 +80,7 @@ export default buildConfig({
   globals: [Home, Header, Footer, DeveloperProfileGlobal],
   editor: lexicalEditor(),
   sharp,
-  db: postgresAdapter({
-    pool: { connectionString: process.env.DATABASE_URI_CMS || "postgres://cms-off.invalid:5432/off" },
-    // Never push the schema: the committed migrations are what runs, locally too.
-    push: false,
-    migrationDir: path.resolve(dirname, "payload-migrations"),
-    // Pending migrations run when Payload starts in production (no build-command change).
-    prodMigrations: migrations,
-  }),
+  db,
   plugins: blobEnabled()
     ? [
         vercelBlobStorage({

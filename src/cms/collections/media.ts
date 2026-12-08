@@ -1,15 +1,14 @@
 import type { Access, CollectionConfig } from "payload";
 import { editorsOnly, isEditor } from "../access";
-import { blobEnabled } from "../enabled";
+import { uploadsAllowed } from "../enabled";
 import { CMS_TAGS, revalidateHooks } from "../revalidate";
 
 /**
  * CMS-01 (plan 62 §2): uploads. With `BLOB_READ_WRITE_TOKEN` the files go to Vercel Blob (public URLs, served by
- * next/image). Without it: local files in the untracked `media/` folder in development, and no uploads at all in
- * production (there is no disk to keep them on).
+ * next/image). Without it: local files in the untracked `media/` folder, and no uploads at all on Vercel (there is no
+ * disk to keep them on).
  */
-const uploadsAllowed = blobEnabled() || process.env.NODE_ENV !== "production";
-const createAccess: Access = uploadsAllowed ? isEditor : () => false;
+const createAccess: Access = uploadsAllowed() ? isEditor : () => false;
 
 export const MEDIA_SIZES = [640, 1280, 1920] as const;
 

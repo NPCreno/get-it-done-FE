@@ -16,6 +16,11 @@ export function blobEnabled(env: Env = process.env): boolean {
   return Boolean(env.BLOB_READ_WRITE_TOKEN?.trim());
 }
 
+/** Uploads need somewhere to keep the files: Vercel Blob, or a local disk. On Vercel (`VERCEL` set) there is no disk. */
+export function uploadsAllowed(env: Env = process.env): boolean {
+  return blobEnabled(env) || !env.VERCEL;
+}
+
 /** The CMS paths Payload owns. The proxy skips the app's JWT logic for them; Payload has its own auth. */
 export const CMS_ROUTES = ["/admin", "/cms-api", "/cms-preview", "/cms-media"] as const;
 

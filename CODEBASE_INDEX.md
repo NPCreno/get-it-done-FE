@@ -204,6 +204,7 @@ shadcn (`shadcn/`)
 - `src/cms/map/home.ts`, `map/developer.ts` — pure mappers from Payload docs to the page types; `seed/toDocs.ts` — the inverse, for the seed migration
 - `src/cms/codeContent.ts` — `CODE_HOME`, `CODE_DEVELOPER` (code content = fallback); `types.ts` — `HomeContent`, `DeveloperSource`
 - `src/cms/preview.ts`, `previewUrl.ts`, `PreviewRefresh.tsx` — draft mode and live preview; `localMedia.ts` — `/cms-media` serving
+- `src/cms/payloadReady.ts` — `payloadReady(label)`: can Payload start (per-request `cache`); `/admin` and `/cms-api` ask it first. `src/cms/unavailable.ts` — `CMS_UNAVAILABLE`, `logCmsFailure`. `src/cms/logger.ts` — Payload logger that drops its connect-failure line
 - `src/cms/setup.ts` + `scripts/cms-setup-guard.mjs` — `pnpm cms:setup` (first editor; the user runs it)
 - `src/app/(frontend)/(marketing)/MarketingShell.tsx`, `HomeView.tsx`, `pricing/PricingView.tsx` — the synchronous views the async pages and layout render with loaded content
 - Tests: `src/cms/__tests__/cms.test.ts`, `src/__tests__/proxyCms.test.ts`

@@ -1,4 +1,4 @@
-import type { CollectionConfig } from "payload";
+import { APIError, type CollectionConfig } from "payload";
 import { isEditor } from "../access";
 
 /**
@@ -15,6 +15,16 @@ export const CmsUsers: CollectionConfig = {
     lockTime: 15 * 60 * 1000,
     tokenExpiration: 2 * 60 * 60,
     cookies: { sameSite: "Lax", secure: process.env.NODE_ENV === "production" },
+  },
+  hooks: {
+    // No email is sent (the config's adapter drops every message), so a reset link could never arrive; refusing the
+    // request also keeps a reset token out of any log. A locked-out editor is reset by another editor.
+    beforeOperation: [
+      ({ operation, args }) => {
+        if (operation === "forgotPassword") throw new APIError("Password reset is not available.", 403);
+        return args;
+      },
+    ],
   },
   access: { read: isEditor, create: isEditor, update: isEditor, delete: isEditor, unlock: isEditor },
   fields: [],

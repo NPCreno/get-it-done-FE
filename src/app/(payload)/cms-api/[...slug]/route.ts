@@ -2,14 +2,22 @@
 import config from "@payload-config";
 import { REST_DELETE, REST_GET, REST_OPTIONS, REST_PATCH, REST_POST, REST_PUT } from "@payloadcms/next/routes";
 import { cmsEnabled } from "@/cms/enabled";
+import { payloadReady } from "@/cms/payloadReady";
+import { CMS_UNAVAILABLE } from "@/cms/unavailable";
 
 type Handler = (request: Request, args: { params: Promise<{ slug: string[] }> }) => Promise<Response>;
 
-/** CMS off: 404 without touching Payload (the proxy already answers 404; this covers a direct hit). */
+/**
+ * CMS off: 404 without touching Payload (the proxy already answers 404; this covers a direct hit). CMS down (Payload
+ * can't start): 503 and one log line without connection details.
+ */
 const guard =
   (handler: Handler): Handler =>
-  (request, args) =>
-    cmsEnabled() ? handler(request, args) : Promise.resolve(new Response("Not found", { status: 404 }));
+  async (request, args) => {
+    if (!cmsEnabled()) return new Response("Not found", { status: 404 });
+    if (!(await payloadReady("api"))) return Response.json({ errors: [{ message: CMS_UNAVAILABLE }] }, { status: 503 });
+    return handler(request, args);
+  };
 
 export const GET = guard(REST_GET(config));
 export const POST = guard(REST_POST(config));
