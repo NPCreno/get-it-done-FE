@@ -28,6 +28,8 @@ export const MONTH_REVIEW_COPY = {
     body: "See what you finished last month.",
     action: "See it",
     dismiss: "Dismiss",
+    /** Fixed copy for a failed save: the BE's 400 text (array or string) is never shown. */
+    saveFailed: "Couldn't save that. Try again.",
   },
 } as const;
 

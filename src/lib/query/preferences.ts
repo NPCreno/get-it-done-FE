@@ -101,7 +101,9 @@ export function setMonthReviewSeenOptions(
   return {
     mutationKey: PREFERENCES_DATA_KEY,
     scope: { id: "preferences" },
-    mutationFn: async (month) => must(await updatePreferences({ monthReviewSeen: month })).data,
+    // The device zone rides along: the BE judges "not after the current month" in the body's zone, so a user
+    // with no stored zone who is ahead of UTC is not refused just after local midnight on the 1st (RD-5a).
+    mutationFn: async (month) => must(await updatePreferences({ monthReviewSeen: month, timeZone: browserTimeZone() })).data,
     onMutate: async (month) => {
       await qc.cancelQueries({ queryKey: qk.preferences(userId) });
       const previous = qc.getQueryData<NotificationPreferences>(qk.preferences(userId))?.monthReviewSeen;

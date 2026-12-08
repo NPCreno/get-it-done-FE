@@ -11,6 +11,7 @@ import { updatePreferences } from "@/app/api/userRequests";
 import type { NotificationPreferences } from "@/app/contracts/responses";
 import { qk } from "../keys";
 import { setMonthReviewSeenOptions, writeMonthReviewSeen } from "../preferences";
+import { browserTimeZone } from "@/lib/whenLabel";
 import { deferred, failResult, flush, okResult, testClient } from "./helpers";
 
 /** RD-5 (plan 57b §4): the month card's "See it" and Dismiss save `monthReviewSeen`, optimistic with roll-back. */
@@ -34,7 +35,7 @@ describe("monthReviewSeen save", () => {
     expect(writeMonthReviewSeen(undefined, "2026-12")).toBeUndefined();
   });
 
-  it("hides the card at once, sends only monthReviewSeen, and rolls back on failure", async () => {
+  it("hides the card at once, sends monthReviewSeen with the device zone, and rolls back on failure", async () => {
     const qc = testClient();
     qc.setQueryData(qk.preferences(U), prefs);
     const gate = deferred<ReturnType<typeof failResult>>();
@@ -44,7 +45,7 @@ describe("monthReviewSeen save", () => {
     expect(qc.getQueryData<NotificationPreferences>(qk.preferences(U))!.monthReviewSeen).toBe("2026-12");
     gate.resolve(failResult("http") as never);
     await p;
-    expect(updatePreferences).toHaveBeenCalledWith({ monthReviewSeen: "2026-12" });
+    expect(updatePreferences).toHaveBeenCalledWith({ monthReviewSeen: "2026-12", timeZone: browserTimeZone() });
     expect(qc.getQueryData<NotificationPreferences>(qk.preferences(U))!.monthReviewSeen).toBe("2026-11");
   });
 
