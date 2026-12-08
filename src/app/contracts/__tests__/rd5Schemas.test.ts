@@ -5,8 +5,8 @@ import { NotificationPreferencesSchema, ReviewMonthSchema, TodaySchema } from ".
 import { UpdatePreferencesRequestSchema } from "../requests";
 
 /**
- * RD-5 (BE RD-5a §1–§3). `review-month` and `today-left` are FE fixtures written against plan 57a; the BE's
- * exported fixtures (`pnpm contract:sync`) are checked by `responses.test.ts`.
+ * RD-5 (BE RD-5a §1–§3). `review-month-fe` and `today-left` are FE fixtures written against plan 57a (a full
+ * past month with a "no project" row); `review-month`, `today` and `preferences` are the BE's (`pnpm contract:sync`).
  */
 const dir = join(__dirname, "..", "__fixtures__");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -35,15 +35,28 @@ describe("RD-5 response schemas", () => {
   });
 
   it("review month: the totals, the previous month, projects (null last) and awards", () => {
-    const r = ReviewMonthSchema.parse(data("review-month"));
+    const r = ReviewMonthSchema.parse(data("review-month-fe"));
     expect(r.daysInMonth).toBe(30);
     expect(r.previous).toEqual({ month: "2026-10", total: 4 });
     expect(r.projects.at(-1)?.project_id).toBeNull();
     expect(r.awards[0].label).toBe("7-day streak");
   });
 
+  it("review month (BE fixture): the current month counts the days so far", () => {
+    const r = ReviewMonthSchema.parse(data("review-month"));
+    expect(r.month).toBe("2026-12");
+    expect(r.daysInMonth).toBe(8);
+    expect(r.previous).toEqual({ month: "2026-11", total: 0 });
+    expect(r.awards.map((a) => a.label)).toEqual(["First task done", "1-day streak"]);
+  });
+
+  it("today and preferences (BE fixtures): leftToday rows and monthReviewSeen", () => {
+    expect(TodaySchema.parse(data("today")).leftToday.map((l) => l.recurring)).toEqual([false, true, true]);
+    expect(NotificationPreferencesSchema.parse(data("preferences")).monthReviewSeen).toBeNull();
+  });
+
   it("review month: rejects a bad month, a missing field and a bestDay that isn't null or a day", () => {
-    const d = data("review-month");
+    const d = data("review-month-fe");
     expect(ReviewMonthSchema.safeParse({ ...d, month: "2026-13" }).success).toBe(false);
     expect(ReviewMonthSchema.safeParse({ ...d, longestRun: undefined }).success).toBe(false);
     expect(ReviewMonthSchema.safeParse({ ...d, bestDay: undefined }).success).toBe(false);

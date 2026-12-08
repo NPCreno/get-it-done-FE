@@ -1,0 +1,23 @@
+{
+  "status": "success",
+  "data": {
+    "month": "2026-11",
+    "daysInMonth": 30,
+    "days": [
+      { "date": "2026-11-01", "count": 2 },
+      { "date": "2026-11-13", "count": 9 }
+    ],
+    "total": 11,
+    "activeDays": 2,
+    "bestDay": { "date": "2026-11-13", "count": 9 },
+    "longestRun": 1,
+    "previous": { "month": "2026-10", "total": 4 },
+    "projects": [
+      { "project_id": "proj-000000001", "name": "Website refresh", "count": 7 },
+      { "project_id": null, "name": null, "count": 4 }
+    ],
+    "awards": [
+      { "key": "streak:eq:7:2026-11-02", "label": "7-day streak", "earnedAt": "2026-11-08T09:00:00.000Z" }
+    ]
+  }
+}
