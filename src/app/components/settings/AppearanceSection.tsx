@@ -1,7 +1,7 @@
 "use client";
 import { useId } from "react";
 import { AlertCircle, Check, Monitor, Moon, Sun } from "lucide-react";
-import { APP_THEMES, type AppTheme } from "@/app/contracts/enums";
+import type { AppTheme } from "@/app/contracts/enums";
 import PomodoroStylePicker from "@/app/components/pomodoro/PomodoroStylePicker";
 import { useAppearance } from "@/hooks/useAppearance";
 import {
@@ -24,8 +24,8 @@ const RING =
   "has-[:focus-visible]:[outline-style:solid] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring";
 
 /**
- * Board 11's Appearance section holding board 20's three groups (plan 55-R4b §2): Theme (live-preview cards;
- * Calm and Field notes "Coming soon" while ENABLED_THEMES is Classic only), Mode (board 11's radio cards,
+ * Board 11's Appearance section holding board 20's three groups (plan 55-R4b §2): Theme (live-preview cards,
+ * one per enabled theme: all three since RD-3c), Mode (board 11's radio cards,
  * named "Mode" as board 20 does) and the Pomodoro timer (board 17D). Each applies at once and saves on its own.
  */
 export default function AppearanceSection() {
@@ -40,17 +40,14 @@ export default function AppearanceSection() {
       <fieldset className="m-0 flex min-w-0 flex-col border-0 p-0">
         <legend className={cn(GROUP_LABEL, "mb-2.5 p-0")}>{COPY.theme}</legend>
         <div className="grid grid-cols-3 gap-2">
-          {APP_THEMES.map((t) => {
-            const enabled = ENABLED_THEMES.includes(t);
+          {ENABLED_THEMES.map((t) => {
             const on = t === shownTheme;
             return (
               <label
                 key={t}
-                aria-disabled={enabled ? undefined : true}
                 className={cn(
-                  "relative flex min-w-0 flex-col gap-2 rounded-[calc(var(--r-card)/1.5)] font-body",
+                  "relative flex min-w-0 cursor-pointer flex-col gap-2 rounded-[calc(var(--r-card)/1.5)] font-body",
                   RING,
-                  enabled ? "cursor-pointer" : "cursor-not-allowed",
                   on ? "border-2 border-accent-text bg-accent-subtle p-[5px] pb-[9px]" : "border border-border p-1.5 pb-2.5"
                 )}
               >
@@ -60,28 +57,20 @@ export default function AppearanceSection() {
                   name={themeName}
                   value={t}
                   checked={on}
-                  disabled={!enabled}
                   onChange={() => pick({ theme: t, mode: appearance.mode })}
                 />
                 <ThemePreview theme={t} mode={resolvedMode} />
                 <span className="flex min-w-0 items-start justify-between gap-1.5 px-1">
-                  <span className="flex min-w-0 flex-col">
-                    <span className={cn("text-sm font-black leading-[18px]", enabled ? "text-primary" : "text-secondary")}>
-                      {APP_THEME_NAMES[t]}
-                    </span>
-                    {!enabled && <span className="text-xs leading-4 text-secondary">Coming soon</span>}
+                  <span className="min-w-0 text-sm font-black leading-[18px] text-primary">{APP_THEME_NAMES[t]}</span>
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "grid size-[18px] shrink-0 place-items-center rounded-full border-2",
+                      on ? "border-accent-text" : "border-[color:var(--text-secondary)]"
+                    )}
+                  >
+                    {on && <span className="size-2 rounded-full bg-accent-text" />}
                   </span>
-                  {enabled && (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "grid size-[18px] shrink-0 place-items-center rounded-full border-2",
-                        on ? "border-accent-text" : "border-[color:var(--text-secondary)]"
-                      )}
-                    >
-                      {on && <span className="size-2 rounded-full bg-accent-text" />}
-                    </span>
-                  )}
                 </span>
               </label>
             );

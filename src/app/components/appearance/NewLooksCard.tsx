@@ -15,8 +15,9 @@ function browserStorage() {
 
 /**
  * RD-3 (plan 53b §4): a dismissible card on the dashboard announcing the themes, shown once per device
- * (`src/lib/newLooks.ts`), never in /demo, and only once at least two themes are enabled (not before plan 54).
- * A card in the page, not a modal; colours are tokens.
+ * (`src/lib/newLooks.ts`), never in /demo, and only while at least two themes are enabled (all three since
+ * RD-3c). A card in the page, not a modal; colours are tokens. "Open Appearance" goes to the Settings
+ * Appearance heading (`settings-appearance`, R4's id).
  */
 export default function NewLooksCard() {
   const demo = isDemoPath(usePathname());
@@ -51,7 +52,7 @@ export default function NewLooksCard() {
       </div>
       <div className="flex flex-wrap gap-2">
         <Link
-          href="/profileSettings#appearance"
+          href="/profileSettings#settings-appearance"
           onClick={dismiss}
           className="inline-flex items-center justify-center min-h-[40px] px-4 rounded-btn bg-th-acc text-th-on-acc text-sm font-bold
             focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-th-focus focus-visible:ring-offset-2 ring-offset-[var(--card)]"

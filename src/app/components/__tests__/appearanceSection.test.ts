@@ -4,17 +4,23 @@ import { describe, expect, it } from "vitest";
 import { APP_THEMES } from "@/app/contracts/enums";
 import { ENABLED_THEMES } from "@/lib/appearance";
 
-/** Classic only until plan 54 (2026-11-29): Calm and Field notes are listed but "Coming soon" and disabled. */
-describe("Settings → Appearance (R4): themes outside ENABLED_THEMES", () => {
+/** RD-3c (plan 59, 2026-12-08): all three themes can be picked; "Coming soon" is gone. */
+describe("Settings → Appearance (R4): every theme can be picked", () => {
   const src = readFileSync(join(process.cwd(), "src/app/components/settings/AppearanceSection.tsx"), "utf8");
 
-  it("Calm and Field notes are not enabled; Classic is", () => {
-    expect(APP_THEMES.filter((t) => !ENABLED_THEMES.includes(t))).toEqual(["calm", "field"]);
+  it("Classic, Calm and Field notes are all enabled", () => {
+    expect([...ENABLED_THEMES]).toEqual([...APP_THEMES]);
   });
 
-  it("a disabled theme's radio is disabled and its card says Coming soon", () => {
-    expect(src).toContain("const enabled = ENABLED_THEMES.includes(t);");
-    expect(src).toContain("disabled={!enabled}");
-    expect(src).toContain('{!enabled && <span className="text-xs leading-4 text-secondary">Coming soon</span>}');
+  it("one card per enabled theme, none disabled, no Coming soon label", () => {
+    expect(src).toContain("{ENABLED_THEMES.map((t) => {");
+    expect(src).not.toContain("Coming soon");
+    expect(src).not.toMatch(/disabled=\{/);
+    expect(src).not.toContain("aria-disabled");
+  });
+
+  it("picking a card saves through the one appearance mutation (optimistic, rollback, status line)", () => {
+    expect(src).toContain("const { appearance, pick, status } = useSetAppearance();");
+    expect(src).toContain("onChange={() => pick({ theme: t, mode: appearance.mode })}");
   });
 });
