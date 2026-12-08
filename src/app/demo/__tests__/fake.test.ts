@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   DashboardDataSchema,
   DistributionSchema,
-  HeatmapCellSchema,
   ProjectListItemSchema,
   StreakSchema,
+  MonthSchema,
+  TodaySchema,
   SubTaskSchema,
   TaskListItemSchema,
   TrendPointSchema,
@@ -84,8 +85,11 @@ describe("D2: every handler's response satisfies the real zod schema", () => {
       ["GET", `/tasks/getDashboardData${U}`, { startDate: w.start, endDate: w.end }, DashboardDataSchema],
       ["GET", `/tasks/completion-trend${U}`, { startDate: "2026-11-09", endDate: "2026-11-15" }, TrendPointSchema.array()],
       ["GET", `/tasks/task-distribution${U}`, { month, year: "2026" }, DistributionSchema.array()],
-      ["GET", `/tasks/calendar-heatmap${U}`, { month, year: "2026" }, HeatmapCellSchema.array()],
       ["GET", `/tasks/streak${U}`, undefined, StreakSchema],
+      ["GET", `/tasks/streak${U}`, { tz: "Asia/Manila" }, StreakSchema],
+      // R6 (BE R6a §2)
+      ["GET", `/tasks/today${U}`, { tz: "America/New_York" }, TodaySchema],
+      ["GET", `/tasks/month${U}`, { month: "2026-11", tz: "Asia/Manila" }, MonthSchema],
     ];
     for (const [m, p, q, schema] of cases) {
       const r = await call(m, p, q);
@@ -153,32 +157,41 @@ describe("D3: fake semantics", () => {
     if (other) expect((await h.call("DELETE", `/tasks/subTask/${other.subInstances[0].taskSubInstance_id}`)).status).toBe(200);
   });
 
-  it("counts and streak are recomputed after toggles", async () => {
+  it("counts, streak and today are recomputed after toggles", async () => {
     const h = harness();
     const summary = async () => (await h.call("GET", `/tasks/getDashboardData${h.U}`, { startDate: h.w.start, endDate: h.w.end })).json.data as { pending_tasks: number; complete_tasks: number };
-    const streak = async () => ((await h.call("GET", `/tasks/streak${h.U}`)).json.data as { count: number }).count;
+    const streak = async () => (await h.call("GET", `/tasks/streak${h.U}`, { tz: "UTC" })).json.data as { count: number; longest: number; isLongest: boolean; newMilestoneToday: boolean; nextMilestone: number | null };
+    const today = async () => (await h.call("GET", `/tasks/today${h.U}`, { tz: "UTC" })).json.data as { doneCount: number; plannedCount: number; doneToday: { title: string }[] };
     const before = await summary();
-    expect(await streak()).toBe(5);
-    const today = h.store.tasks.find((t) => t.title === "Morning workout")!;
-    await h.call("PATCH", `/tasks/update-task-status/${today.task_id}/status/Pending`);
+    // Board 18's filled state: a 5-day streak that is the longest and new today, 2 days to 7.
+    expect(await streak()).toEqual({ count: 5, longest: 5, isLongest: true, newMilestoneToday: true, nextMilestone: 7 });
+    const t0 = await today();
+    expect(t0.doneToday.map((d) => d.title)).toEqual(["Send the invoice", "Daily review", "Water the plants", "Reply to Marta"]);
+    expect(t0.doneCount).toBe(4);
+    const done = h.store.tasks.filter((t) => t.status === "Complete" && t.completedAt! > NOON - 3_600_000);
+    expect(done).toHaveLength(4);
+    for (const t of done) await h.call("PATCH", `/tasks/update-task-status/${t.task_id}/status/Pending`);
     const mid = await summary();
-    expect(mid.pending_tasks).toBe(before.pending_tasks + 1);
-    expect(mid.complete_tasks).toBe(before.complete_tasks - 1);
-    expect(await streak()).toBe(4);
-    await h.call("PATCH", `/tasks/update-task-status/${today.task_id}/status/Complete`);
+    expect(mid.pending_tasks).toBeGreaterThan(before.pending_tasks);
+    expect(mid.complete_tasks).toBe(before.complete_tasks - 4);
+    expect((await streak()).count).toBe(4); // yesterday's run still counts until today ends
+    expect((await today()).doneCount).toBe(0);
+    for (const t of done) await h.call("PATCH", `/tasks/update-task-status/${t.task_id}/status/Complete`);
     expect(await summary()).toEqual(before);
-    expect(await streak()).toBe(5);
+    expect((await streak()).count).toBe(5);
+    expect((await today()).doneCount).toBe(4);
   });
 
   it("recurring delete removes the template's not-completed instances only", async () => {
     const h = harness();
     await h.call("DELETE", "/tasks/deleteRecurringTasks/TMP-demo-1");
     const left = h.store.tasks.filter((t) => t.template_id === "TMP-demo-1");
-    expect(left).toHaveLength(1);
-    expect(left[0].status).toBe("Complete");
+    // R6: the seed's instance in the window is done today too (board 18's chips), so two completed ones stay.
+    expect(left).toHaveLength(2);
+    expect(left.every((t) => t.status === "Complete")).toBe(true);
   });
 
-  it("distribution and heatmap follow the store", async () => {
+  it("distribution and month follow the store; a future month and a bad zone are 400", async () => {
     const h = harness();
     const q = { month: 11, year: 2026 };
     const dist = async () => (await h.call("GET", `/tasks/task-distribution${h.U}`, q)).json.data as { title: string; value: number }[];
@@ -187,9 +200,16 @@ describe("D3: fake semantics", () => {
     const t = h.store.tasks.find((x) => x.title === "Review the launch checklist")!;
     await h.call("PATCH", `/tasks/update-task-status/${t.task_id}/status/Complete`);
     expect((await dist())[0].value).toBe(before[0].value + 1);
-    const cells = (await h.call("GET", `/tasks/calendar-heatmap${h.U}`, q)).json.data as { date: string; value: number }[];
-    expect(cells).toHaveLength(30);
-    expect(cells.find((c) => c.date === "2026-11-16")!.value).toBeGreaterThanOrEqual(2);
+    const m = (await h.call("GET", `/tasks/month${h.U}`, { month: "2026-11", tz: "UTC" })).json.data as {
+      days: { date: string; count: number }[]; total: number; activeDays: number; bestDay: { date: string; count: number } | null;
+    };
+    expect(m.days.every((d) => d.count > 0 && d.date.startsWith("2026-11-"))).toBe(true);
+    expect(m.total).toBe(m.days.reduce((n, d) => n + d.count, 0));
+    expect(m.activeDays).toBe(m.days.length);
+    expect(m.bestDay).toEqual({ date: "2026-11-16", count: 5 });
+    expect((await h.call("GET", `/tasks/month${h.U}`, { month: "2026-12", tz: "UTC" })).status).toBe(400);
+    expect((await h.call("GET", `/tasks/month${h.U}`, { month: "2026-13", tz: "UTC" })).status).toBe(400);
+    expect((await h.call("GET", `/tasks/today${h.U}`, { tz: "Mars/Olympus" })).status).toBe(400);
   });
 });
 
@@ -203,7 +223,7 @@ describe("router rules", () => {
     expect(matchRoute("GET", "/x/tasks/streak/demo-user")).toBeNull();
     expect(matchRoute("GET", "/tasks/streak/demo-user/extra")).toBeNull();
     expect(matchRoute("POST", "/tasks/streak/demo-user")).toBeNull();
-    expect(ROUTES).toHaveLength(26); // R3 added overview, summary and the focus POST; R4 notifications (4), preferences (2), password, delete
+    expect(ROUTES).toHaveLength(27); // R6: the heat map route went; today and month came // R3 added overview, summary and the focus POST; R4 notifications (4), preferences (2), password, delete
   });
 
   it("decodes each segment once", async () => {

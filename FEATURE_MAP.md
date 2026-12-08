@@ -21,9 +21,11 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 
 ## Dashboard
 - Main view: `dashboard/page.tsx` → `getDashboardData()` → BE `/tasks/getDashboardData/:user_id`
-- Charts: `dashboard/page.tsx` calls `getTaskCompletionTrend()` → BE `/tasks/completion-trend/:user_id` and `getTaskDistributionData()` → BE `/tasks/task-distribution/:user_id`; rendered by `chartCard.tsx`, `shadcn/areaChart.tsx`, `shadcn/pieChart.tsx`
-- Heatmap: `dashboard/page.tsx` → `getCalendarHeatmap()` → BE `/tasks/calendar-heatmap/:user_id`, rendered by `MonthlyHeatmap.tsx`
-- Streak: `dashboard/page.tsx` → `getStreakCount()` → BE `/tasks/streak/:user_id`, rendered by `streakCounter.tsx`
+- Charts (R6b, board 18): `useCompletionTrend` → `getTaskCompletionTrend()` → BE `/tasks/completion-trend/:user_id` and `useTaskDistribution` → `getTaskDistributionData()` → BE `/tasks/task-distribution/:user_id`; drawn as plain SVG by `dashboard/TrendCard.tsx` and `DistributionCard.tsx`
+- Today's wins (R6b): `useToday` → `getToday()` → BE `/tasks/today/:user_id?tz=` (`doneToday`, `doneCount`, `plannedCount`); feeds the header subtitle, `WinsStrip`, the "Completed today (N)" toggle and the done toast's N
+- Month (R6b, replaces the heat map): `useMonth(month)` → `getMonth()` → BE `/tasks/month/:user_id?month=&tz=`, drawn by `dashboard/MonthCard.tsx` with Previous/Next month
+- Streak: `useStreak` → `getStreakCount()` → BE `/tasks/streak/:user_id?tz=` (`count`, `longest`, `isLongest`, `newMilestoneToday`, `nextMilestone`), drawn by `dashboard/StreakCard.tsx`
+- Every analytics request and query key carries the browser time zone (`tz`)
 
 ## App shell, kit and the done moment (R1, plan 55-R1)
 - Shell: `MainLayout` → `components/shell/AppShell` (board 07). Nav Today (`/dashboard`), Projects, Notifications (unread count), Settings (`/profileSettings`); top bar with the Pomodoro mini, the bell and the account menu (Settings, Log out); sheet menu below 768 px.

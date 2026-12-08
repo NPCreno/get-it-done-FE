@@ -1,13 +1,14 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
 import type { TaskStatus } from "../contracts/enums";
-import { subTaskStatusPath, taskAssigneePath, taskStatusPath } from "./paths";
+import { monthPath, streakPath, subTaskStatusPath, taskAssigneePath, taskStatusPath, todayPath } from "./paths";
 import {
   DashboardDataSchema,
   DistributionSchema,
-  HeatmapCellSchema,
+  MonthSchema,
   ProjectTaskSchema,
   StreakSchema,
   TaskListItemSchema,
+  TodaySchema,
   TrendPointSchema,
 } from "../contracts/responses";
 import {
@@ -84,35 +85,59 @@ export const getDashboardData = (userId: string, startDate: string, endDate: str
     fallbackError: "Failed to load dashboard",
   });
 
-export const getTaskCompletionTrend = (userId: string, startDate: string, endDate: string, opts?: { signal?: AbortSignal }) =>
+// R6: every analytics request names the zone its days are in (BE R6a §0); the key holds the same value.
+export const getTaskCompletionTrend = (
+  userId: string,
+  startDate: string,
+  endDate: string,
+  tz: string,
+  opts?: { signal?: AbortSignal }
+) =>
   apiClient(apiPath`/tasks/completion-trend/${userId}`, {
-    query: { startDate, endDate },
+    query: { startDate, endDate, tz },
     schema: TrendPointSchema.array(),
     signal: opts?.signal,
     fallbackError: "Failed to load completion trend",
   });
 
-export const getTaskDistributionData = (userId: string, month: string, year: string, opts?: { signal?: AbortSignal }) =>
+export const getTaskDistributionData = (
+  userId: string,
+  month: string,
+  year: string,
+  tz: string,
+  opts?: { signal?: AbortSignal }
+) =>
   apiClient(apiPath`/tasks/task-distribution/${userId}`, {
-    query: { month, year },
+    query: { month, year, tz },
     schema: DistributionSchema.array(),
     signal: opts?.signal,
     fallbackError: "Failed to load task distribution",
   });
 
-export const getCalendarHeatmap = (userId: string, month: string, year: string, opts?: { signal?: AbortSignal }) =>
-  apiClient(apiPath`/tasks/calendar-heatmap/${userId}`, {
-    query: { month, year },
-    schema: HeatmapCellSchema.array(),
-    signal: opts?.signal,
-    fallbackError: "Failed to load activity heatmap",
-  });
-
-export const getStreakCount = (userId: string, opts?: { signal?: AbortSignal }) =>
-  apiClient(apiPath`/tasks/streak/${userId}`, {
+export const getStreakCount = (userId: string, tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(streakPath(userId), {
+    query: { tz },
     schema: StreakSchema,
     signal: opts?.signal,
     fallbackError: "Failed to load streak",
+  });
+
+/** R6 (BE R6a §2a): today's wins: done today (newest first), done and planned counts. */
+export const getToday = (userId: string, tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(todayPath(userId), {
+    query: { tz },
+    schema: TodaySchema,
+    signal: opts?.signal,
+    fallbackError: "Failed to load today",
+  });
+
+/** R6 (BE R6a §2b): one month's done counts per local day, with totals. `month` is "YYYY-MM", never in the future. */
+export const getMonth = (userId: string, month: string, tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(monthPath(userId), {
+    query: { month, tz },
+    schema: MonthSchema,
+    signal: opts?.signal,
+    fallbackError: "Failed to load the month",
   });
 
 export const updateTaskStatus = (taskId: string, status: TaskStatus, opts?: CallOptions) =>

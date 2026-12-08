@@ -27,6 +27,9 @@ import {
   preferencesPath,
   changePasswordPath,
   deleteAccountPath,
+  streakPath,
+  todayPath,
+  monthPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -77,6 +80,10 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   accountPreferencesUpdate: { build: () => preferencesPath(), values: {} },
   accountPassword: { build: () => changePasswordPath(), values: {} },
   accountDelete: { build: () => deleteAccountPath(), values: {} },
+  // R6 (BE R6a)
+  tasksStreak: { build: () => streakPath(ID), values: { user_id: ID } },
+  tasksToday: { build: () => todayPath(ID), values: { user_id: ID } },
+  tasksMonth: { build: () => monthPath(ID), values: { user_id: ID } },
 };
 
 describe("request path builders match the vendored contract routes", () => {

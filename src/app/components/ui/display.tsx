@@ -135,11 +135,19 @@ export function ProgressBar({ value, label, className }: { value: number; label:
  * The daily segments: one segment per task, done ones in `completed`. Hidden from screen readers, because it
  * is always paired with a text value ("4 of 5 done").
  */
-export function DailySegments({ done, total, className }: { done: number; total: number; className?: string }) {
+export function DailySegments({ done, total, className, segmentClassName, offClassName }: {
+  done: number;
+  total: number;
+  className?: string;
+  /** R6 (board 18's `.segs`): the segment's height, say. */
+  segmentClassName?: string;
+  /** R6: the colour of a segment not done yet (default `border`). */
+  offClassName?: string;
+}) {
   return (
     <div aria-hidden="true" className={cn("flex gap-1", className)} data-segments={total}>
       {Array.from({ length: Math.max(0, total) }, (_, i) => (
-        <span key={i} className={cn("h-2 flex-1 rounded-full", i < done ? "bg-completed" : "bg-border")} />
+        <span key={i} className={cn("h-2 flex-1 rounded-full", segmentClassName, i < done ? "bg-completed" : (offClassName ?? "bg-border"))} />
       ))}
     </div>
   );

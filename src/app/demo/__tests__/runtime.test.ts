@@ -15,7 +15,7 @@ import { getActiveApiTransport } from "@/lib/apiTransport";
 import { clearQueryCache, registerQueryClient } from "@/lib/query/client";
 import { qk } from "@/lib/query/keys";
 import { dataMutationOptions, setSubTaskStatusOptions, setTaskStatusOptions, TASK_DATA_KEY } from "@/lib/query/mutations";
-import { distributionSpec, heatmapSpec, projectsSpec, streakSpec, summarySpec, trendSpec, upcomingSpec } from "@/lib/query/specs";
+import { distributionSpec, monthSpec, projectsSpec, streakSpec, summarySpec, todaySpec, trendSpec, upcomingSpec } from "@/lib/query/specs";
 import { testClient, deferred, flush } from "@/lib/query/__tests__/helpers";
 import { windowFor } from "@/lib/query/window";
 import * as analytics from "../fake/analytics";
@@ -58,10 +58,12 @@ function observeDashboard(qc: QueryClient) {
     projectsSpec(U),
     upcomingSpec(U, W),
     summarySpec(U, W),
-    trendSpec(U, trend),
-    distributionSpec(U, "11", "2026"),
-    heatmapSpec(U, "11", "2026"),
-    streakSpec(U),
+    trendSpec(U, trend, "UTC"),
+    distributionSpec(U, "11", "2026", "UTC"),
+    streakSpec(U, "UTC"),
+    // R6: the two new routes answer from the fake too (0 BE requests).
+    todaySpec(U, "UTC", "2026-11-16"),
+    monthSpec(U, "2026-11", "UTC"),
   ];
   const subs = specs.map((s) => new QueryObserver(qc, s as never).subscribe(() => undefined));
   return () => subs.forEach((u) => u());
@@ -125,7 +127,11 @@ describe("D4: real query layer + specs + mutations against the transport", () =>
     expect(target.status).toBe("Complete");
     expect(cacheList(qc)).toEqual(listOf(rt));
     expect(qc.getQueryData(summaryKey)).toEqual(summaryOf(rt));
-    expect(qc.getQueryData(qk.streak(U))).toEqual(analytics.streak(rt.store, fixedClock(NOW)));
+    expect(qc.getQueryData(qk.streak(U, "UTC"))).toEqual(analytics.streak(rt.store, fixedClock(NOW), "UTC"));
+    // R6: the status change refreshed today and the month (they sit under the analytics prefix).
+    expect(qc.getQueryData(qk.today(U, "UTC", "2026-11-16"))).toEqual(analytics.today(rt.store, fixedClock(NOW), "UTC"));
+    expect((qc.getQueryData(qk.today(U, "UTC", "2026-11-16")) as { doneCount: number }).doneCount).toBe(5);
+    expect(qc.getQueryData(qk.month(U, "2026-11", "UTC"))).toEqual(analytics.month(rt.store, "2026-11", "UTC"));
     stop();
     expect(fetchMock).not.toHaveBeenCalled();
   });
@@ -208,7 +214,7 @@ describe("T3: concurrent mutations", () => {
     const stop = observeDashboard(qc);
     await flush();
     const a = rt.store.tasks.find((t) => t.title === "Read two chapters")!;
-    const b = rt.store.tasks.find((t) => t.title === "Send the invoice")!;
+    const b = rt.store.tasks.find((t) => t.title === "Book a dentist appointment")!;
     const pathOf = (id: string, to: string) => `PATCH /tasks/update-task-status/${id}/status/${to}`;
 
     const all = [
@@ -267,7 +273,7 @@ describe("T4: reset while a query and a mutation are pending", () => {
     expect(rt.store.tasks.find((t) => t.title === "Read two chapters")!.status).toBe("Pending");
     expect(cacheList(qc)).toEqual(listOf(rt));
     expect(qc.getQueryData(summaryKey)).toEqual(summaryOf(rt));
-    expect(qc.getQueryData(qk.streak(U))).toEqual(analytics.streak(rt.store, fixedClock(NOW)));
+    expect(qc.getQueryData(qk.streak(U, "UTC"))).toEqual(analytics.streak(rt.store, fixedClock(NOW), "UTC"));
     stop();
   });
 });

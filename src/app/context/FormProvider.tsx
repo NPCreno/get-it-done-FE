@@ -26,8 +26,6 @@ type UniversalStateType = {
   setSelectedMonth: React.Dispatch<React.SetStateAction<string>>;
   selectedYear: string;
   setSelectedYear: React.Dispatch<React.SetStateAction<string>>;
-  calendarMonthYear: {month: string, year: string};
-  setCalendarMonthYear: React.Dispatch<React.SetStateAction<{month: string, year: string}>>;
   userData: IUser | null;
   setUserData: React.Dispatch<React.SetStateAction<IUser | null>>;
 };
@@ -51,7 +49,6 @@ export const FormProvider = ({ children }: { children: ReactNode }) => {
   // Initialize with current month (1-12) and year (e.g., 2025)
   const [selectedMonth, setSelectedMonth] = useState<string>((new Date().getMonth() + 1).toString());
   const [selectedYear, setSelectedYear] = useState<string>(new Date().getFullYear().toString());
-  const [calendarMonthYear, setCalendarMonthYear] = useState<{month: string, year: string}>({month: selectedMonth, year: selectedYear});
   // Mobile sidebar actions
   const toggleMobileSidebar = () => {
     setIsMobileSidebarOpen((v) => !v);
@@ -78,8 +75,6 @@ export const FormProvider = ({ children }: { children: ReactNode }) => {
         setSelectedMonth,
         selectedYear,
         setSelectedYear,
-        calendarMonthYear,
-        setCalendarMonthYear,
         userData,
         setUserData,
       }}

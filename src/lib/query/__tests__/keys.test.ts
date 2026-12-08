@@ -7,8 +7,9 @@ vi.mock("@/app/api/taskRequests", () => ({
   getDashboardData: vi.fn(() => ok({})),
   getTaskCompletionTrend: vi.fn(() => ok([])),
   getTaskDistributionData: vi.fn(() => ok([])),
-  getCalendarHeatmap: vi.fn(() => ok([])),
   getStreakCount: vi.fn(() => ok({ count: 0 })),
+  getToday: vi.fn(() => ok({})),
+  getMonth: vi.fn(() => ok({})),
 }));
 vi.mock("@/app/api/projectsRequests", () => ({
   getProjectsForUser: vi.fn(() => ok([])),
@@ -22,13 +23,14 @@ import * as users from "@/app/api/userRequests";
 import { qk } from "../keys";
 import {
   distributionSpec,
-  heatmapSpec,
+  monthSpec,
   profileSpec,
   projectSpec,
   projectsSpec,
   projectTasksSpec,
   streakSpec,
   summarySpec,
+  todaySpec,
   trendSpec,
   upcomingSpec,
 } from "../specs";
@@ -36,6 +38,7 @@ import { windowFor } from "../window";
 
 const w = windowFor(Date.parse("2026-11-10T10:03:00.000Z"));
 const range = { start: "2026-11-09", end: "2026-11-15" };
+const TZ = "Asia/Manila";
 const signal = new AbortController().signal;
 
 beforeEach(() => vi.clearAllMocks());
@@ -55,10 +58,11 @@ describe("key <=> request: the request is built from the key parameters", () => 
       ["tasks", "project", "P1", w.start, w.end],
     ],
     ["summary", () => summarySpec("u1", w), tasks.getDashboardData, ["u1", w.start, w.end], ["analytics", "summary", w.start, w.end]],
-    ["trend", () => trendSpec("u1", range), tasks.getTaskCompletionTrend, ["u1", range.start, range.end], ["analytics", "trend", range.start, range.end]],
-    ["distribution", () => distributionSpec("u1", "11", "2026"), tasks.getTaskDistributionData, ["u1", "11", "2026"], ["analytics", "distribution", "2026", "11"]],
-    ["heatmap", () => heatmapSpec("u1", "11", "2026"), tasks.getCalendarHeatmap, ["u1", "11", "2026"], ["analytics", "heatmap", "2026", "11"]],
-    ["streak", () => streakSpec("u1"), tasks.getStreakCount, ["u1"], ["analytics", "streak"]],
+    // R6: every analytics request sends the zone, and its key ends in it.
+    ["trend", () => trendSpec("u1", range, TZ), tasks.getTaskCompletionTrend, ["u1", range.start, range.end, TZ], ["analytics", "trend", range.start, range.end, TZ]],
+    ["distribution", () => distributionSpec("u1", "11", "2026", TZ), tasks.getTaskDistributionData, ["u1", "11", "2026", TZ], ["analytics", "distribution", "2026", "11", TZ]],
+    ["streak", () => streakSpec("u1", TZ), tasks.getStreakCount, ["u1", TZ], ["analytics", "streak", TZ]],
+    ["month", () => monthSpec("u1", "2026-11", TZ), tasks.getMonth, ["u1", "2026-11", TZ], ["analytics", "month", "2026-11", TZ]],
   ] as const;
 
   for (const [name, make, helper, args, tail] of cases) {
@@ -75,8 +79,13 @@ describe("key <=> request: the request is built from the key parameters", () => 
     });
   }
 
-  it("streak has no parameters, so its key has none", () => {
-    expect(qk.streak("u1")).toEqual(["u", "u1", "analytics", "streak"]);
+  it("today: the request sends the zone; the key also holds the local date, so midnight starts a new key", async () => {
+    const spec = todaySpec("u1", TZ, "2026-11-10");
+    expect(spec.queryKey).toEqual(["u", "u1", "analytics", "today", TZ, "2026-11-10"]);
+    await spec.queryFn({ signal });
+    expect(vi.mocked(tasks.getToday).mock.calls[0]).toEqual(["u1", TZ, { signal }]);
+    expect(todaySpec("u1", TZ, "2026-11-11").queryKey).not.toEqual(spec.queryKey);
+    expect(todaySpec("u1", "UTC", "2026-11-10").queryKey).not.toEqual(spec.queryKey);
   });
 });
 
@@ -86,7 +95,8 @@ describe("hierarchy and isolation", () => {
     expect(starts(qk.upcoming("u1", w), qk.tasks("u1"))).toBe(true);
     expect(starts(qk.projectTasks("u1", "P1", w), qk.tasks("u1"))).toBe(true);
     expect(starts(qk.summary("u1", w), qk.analytics("u1"))).toBe(true);
-    expect(starts(qk.heatmap("u1", "1", "2026"), qk.analytics("u1"))).toBe(true);
+    expect(starts(qk.today("u1", TZ, "2026-11-10"), qk.analytics("u1"))).toBe(true);
+    expect(starts(qk.month("u1", "2026-11", TZ), qk.analytics("u1"))).toBe(true);
     expect(starts(qk.project("u1", "P1"), qk.projects("u1"))).toBe(true);
   });
 
@@ -94,5 +104,16 @@ describe("hierarchy and isolation", () => {
     const starts = (child: readonly unknown[], prefix: readonly unknown[]) => prefix.every((p, i) => child[i] === p);
     expect(starts(qk.upcoming("u2", w), qk.tasks("u1"))).toBe(false);
     expect(starts(qk.profile("u2"), qk.profile("u1"))).toBe(false);
+  });
+});
+
+describe("R6: a task change refreshes today and the month", () => {
+  it("both sit under the analytics prefix that task, status and SSE events invalidate", async () => {
+    const { invalidationsFor, tasksInvalidationsFor } = await import("../invalidation");
+    const starts = (child: readonly unknown[], prefix: readonly unknown[]) => prefix.every((p, i) => child[i] === p);
+    for (const keys of [invalidationsFor("task", "u1"), invalidationsFor("subtask-status", "u1"), tasksInvalidationsFor("u1", "P1")]) {
+      expect(keys.some((k) => starts(qk.today("u1", TZ, "2026-11-10"), k))).toBe(true);
+      expect(keys.some((k) => starts(qk.month("u1", "2026-11", TZ), k))).toBe(true);
+    }
   });
 });

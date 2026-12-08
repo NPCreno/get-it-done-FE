@@ -95,9 +95,8 @@ describe("RD-2 Phase 2 done: the whole src/app tree is on theme tokens", () => {
  * an icon a theme colours: the chart card's "Coming soon" illustration (R4 replaced the notification badges
  * with board 10's lucide icons).
  */
-const SVG_IMAGE_EXEMPT: Record<string, string> = {
-  "components/chartCard.tsx": "chart placeholder illustration",
-};
+// R6 removed the chart card, and with it the last exempt picture.
+const SVG_IMAGE_EXEMPT: Record<string, string> = {};
 
 describe("RD-3: no image icons", () => {
   const files = appFiles();
@@ -121,8 +120,8 @@ describe("RD-3: no image icons", () => {
 
   it("the stat cards and task rows use the icon components; the R1 shell uses lucide (board 07)", () => {
     expect(readFileSync(join(APP, "components/shell/AppShell.tsx"), "utf8")).toMatch(/from "lucide-react"/);
-    for (const f of ["components/dashboard/StatsRow.tsx", "components/taskItem.tsx"]) {
-      expect(readFileSync(join(APP, f), "utf8"), f).toMatch(/icons\/AppIcons/);
-    }
+    expect(readFileSync(join(APP, "components/taskItem.tsx"), "utf8")).toMatch(/icons\/AppIcons/);
+    // R6: board 18's stat tiles are lucide icons (plan 54 §0), still inline SVG in currentColor.
+    expect(readFileSync(join(APP, "components/dashboard/StatsRow.tsx"), "utf8")).toMatch(/from "lucide-react"/);
   });
 });

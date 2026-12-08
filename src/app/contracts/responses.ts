@@ -230,8 +230,45 @@ export const HeatmapCellSchema = z.object({
 });
 export type HeatmapCell = z.infer<typeof HeatmapCellSchema>;
 
-export const StreakSchema = z.object({ count: Count });
+/**
+ * R6 (BE R6a): the streak gains `longest`, `isLongest`, `newMilestoneToday` and `nextMilestone`. Each new field has a
+ * default, so an older BE's `{ count }` still parses during the release gap (`longest` then equals `count`).
+ */
+export const StreakSchema = z
+  .object({
+    count: Count,
+    longest: Count.optional(),
+    isLongest: z.boolean().default(false),
+    newMilestoneToday: z.boolean().default(false),
+    nextMilestone: z.number().int().positive().nullable().default(null),
+  })
+  .transform((s) => ({ ...s, longest: s.longest ?? s.count }));
 export type Streak = z.infer<typeof StreakSchema>;
+
+/** R6 (BE R6a §2a): today's wins in the asked zone. `doneToday` is newest first. */
+export const TodayDoneSchema = z.object({
+  task_id: z.string(),
+  title: z.string(),
+  completedAt: ApiDate,
+});
+export const TodaySchema = z.object({
+  date: DateOnly,
+  doneToday: TodayDoneSchema.array(),
+  doneCount: Count,
+  plannedCount: Count,
+});
+export type Today = z.infer<typeof TodaySchema>;
+
+/** R6 (BE R6a §2b): one month in the asked zone. `days` lists only days with a count above 0. */
+export const MonthDaySchema = z.object({ date: DateOnly, count: Count });
+export const MonthSchema = z.object({
+  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Expected YYYY-MM"),
+  days: MonthDaySchema.array(),
+  total: Count,
+  activeDays: Count,
+  bestDay: MonthDaySchema.nullable(),
+});
+export type Month = z.infer<typeof MonthSchema>;
 
 /**
  * One notification. R4 (RB-2): `actionTarget` is the row's link. It is only a hint: the FE links a row only when

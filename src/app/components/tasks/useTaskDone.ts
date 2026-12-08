@@ -4,11 +4,12 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { isUserFacing } from "@/lib/apiClient";
 import { useSetTaskStatus } from "@/lib/query/mutations";
 import { useSessionUserId } from "@/lib/query/queries";
-import { trendSpec } from "@/lib/query/specs";
+import { todaySpec } from "@/lib/query/specs";
 import { failureOf } from "@/lib/query/unwrap";
-import { getWeekRange } from "@/app/utils/utils";
+import { browserTimeZone } from "@/lib/whenLabel";
+import { localDateIn } from "@/lib/localDay";
 import type { ToastController } from "@/hooks/toastController";
-import type { TrendPoint } from "@/app/contracts/responses";
+import type { Today } from "@/app/contracts/responses";
 import { doneToastCopy } from "@/app/components/ui/doneMoment";
 import { timerService } from "@/lib/timerService";
 
@@ -17,32 +18,24 @@ import { timerService } from "@/lib/timerService";
  *
  * A row's check marks the task Complete through the status endpoint (optimistic, as before). Once the server
  * has it, the page's toast says "Done. That's N today." with Undo for 5 s; Undo sets the task back to Pending.
- * N is today's count from the completion trend, read again after the change (it is invalidated anyway).
+ * R6: N is the today query's `doneCount`, read again after the change (it is invalidated anyway). The Today page's
+ * subtitle and wins strip read the same query, so the toast and the page can't disagree.
  * Unchecking a done task shows no toast: the row itself changes back.
  */
 
 /** The page's toast, for the task rows under it (Today and the project view provide it). */
 export const TaskToastContext = createContext<ToastController | null>(null);
 
-/** "YYYY-MM-DD" in the browser's time zone. */
-export function localDateKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-/** Today's completions from the trend: the point for today's date, else the latest day (the server buckets by its own clock). */
-export function doneTodayFrom(points: TrendPoint[] | undefined, today: Date = new Date()): number | null {
-  if (!points || points.length === 0) return null;
-  const key = localDateKey(today);
-  const hit = points.find((p) => p.date === key);
-  return (hit ?? points[points.length - 1]).completed;
+/** Today's count from the today query; null when it can't be read. */
+export function doneCountOf(today: Today | undefined): number | null {
+  return today ? today.doneCount : null;
 }
 
 async function readDoneToday(qc: QueryClient, userId: string): Promise<number | null> {
   if (!userId) return null;
   try {
-    const range = getWeekRange(new Date().toISOString());
-    const points = await qc.fetchQuery({ ...trendSpec(userId, { start: range.start, end: range.end }), staleTime: 0 });
-    return doneTodayFrom(points as TrendPoint[]);
+    const tz = browserTimeZone();
+    return doneCountOf(await qc.fetchQuery({ ...todaySpec(userId, tz, localDateIn(tz)), staleTime: 0 }));
   } catch {
     return null;
   }

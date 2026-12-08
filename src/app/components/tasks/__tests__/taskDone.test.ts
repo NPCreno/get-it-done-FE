@@ -1,18 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { createToastController } from "@/hooks/toastController";
-import { doneToastText, doneTodayFrom, localDateKey, showDoneToast, undoVarsFor } from "../useTaskDone";
+import { doneCountOf, doneToastText, showDoneToast, undoVarsFor } from "../useTaskDone";
 
 describe("the done moment in task rows (R1 §3)", () => {
-  const points = [
-    { date: "2026-11-28", day: "Sat", completed: 2 },
-    { date: "2026-11-29", day: "Sun", completed: 4 },
-  ];
-
-  it("reads today's count from the trend, else the latest day", () => {
-    expect(doneTodayFrom(points, new Date(2026, 10, 29, 10))).toBe(4);
-    expect(doneTodayFrom(points, new Date(2026, 10, 30, 1))).toBe(4); // server day not rolled yet
-    expect(doneTodayFrom([], new Date())).toBeNull();
-    expect(localDateKey(new Date(2026, 0, 5))).toBe("2026-01-05");
+  it("R6: reads N from the today query's doneCount (the subtitle's number)", () => {
+    const today = { date: "2026-11-29", doneToday: [], doneCount: 4, plannedCount: 6 };
+    expect(doneCountOf(today)).toBe(4);
+    expect(doneCountOf(undefined)).toBeNull();
   });
 
   it("says \"Done. That's N today.\", or just \"Done.\" without a count", () => {

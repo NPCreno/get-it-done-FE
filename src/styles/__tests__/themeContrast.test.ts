@@ -455,3 +455,35 @@ describe("theme token contrast", () => {
     }
   });
 });
+
+// ------------------------------------------------------------------ R6b (plan 55-R6b): the Today page, board 18
+
+describe("R6b dashboard tokens", () => {
+  /**
+   * Board 18's own values, except the text on the two darkest heat levels, the empty level (Classic light) and the
+   * streak badge: the board drew white (or grey) there below 4.5:1, so those take the ink that passes (plan 55-R6b §9).
+   * The stat-card icons (`--dash-icon`) are decorative next to their label, like `--stat-ico-todo` above.
+   */
+  const DASH_PAIRS: [string, string, number][] = [
+    ["dash-on-hi", "dash-hi", 4.5],
+    ["dash-on-h0", "dash-h0", 4.5],
+    ["dash-on-h", "dash-h1", 4.5],
+    ["dash-on-h", "dash-h2", 4.5],
+    ["dash-on-h3", "dash-h3", 4.5],
+    ["dash-on-h4", "dash-h4", 4.5],
+    ["dash-on-badge", "chart-5", 4.5],
+    ["txt-hd", "surface-raised", 4.5],
+    ["txt-sub", "surface-raised", 4.5],
+    ["accent-text", "surface-raised", 4.5],
+  ];
+  for (const theme of THEMES) for (const mode of MODES) {
+    const t = tokens(theme, mode);
+    for (const [fg, bg, min] of DASH_PAIRS) {
+      it(`${theme} · ${mode}: --${fg} on --${bg} ≥ ${min}`, () => {
+        expect(t[fg], `--${fg}`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+        expect(t[bg], `--${bg}`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+        expect(contrast(t[fg], t[bg])).toBeGreaterThanOrEqual(min);
+      });
+    }
+  }
+});

@@ -1,0 +1,5 @@
+{
+  "status": "success",
+  "message": "Month retrieved successfully",
+  "data": { "month": "2026-10", "days": [], "total": 0, "activeDays": 0, "bestDay": null }
+}

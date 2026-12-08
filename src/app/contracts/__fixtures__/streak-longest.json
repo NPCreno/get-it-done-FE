@@ -1,0 +1,5 @@
+{
+  "status": "success",
+  "message": "Streak count retrieved successfully",
+  "data": { "count": 5, "longest": 5, "isLongest": true, "newMilestoneToday": false, "nextMilestone": 7 }
+}
