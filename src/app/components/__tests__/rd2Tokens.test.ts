@@ -11,10 +11,12 @@ import { describe, expect, it } from "vitest";
 const APP = join(process.cwd(), "src/app");
 
 const EXEMPT: Record<string, string> = {
-  // The landing page: Phase 6 rewrites it (roadmap 50). Its amber hero is the one contrast exception left.
-  "page.tsx": "landing page, Phase 6",
   // The demo's sample projects: project colours are data, like PROJECT_COLORS (src/lib/projectColors.ts).
   "demo/fake/seed.ts": "demo project colours (data)",
+  // RD-6: board 21's sample task titles ("Send invoice #0418", "Review PR #212") read as hex to the gate. Data only.
+  "(marketing)/blocks/visuals/winsSample.ts": "homepage sample task titles (data, not colours)",
+  // RD-6: next/og renders the OG image without CSS variables, so plan 58 §6's Field notes palette is written out.
+  "opengraph-image.tsx": "OG image: next/og has no CSS variables",
 };
 
 /** Every .ts/.tsx file under src/app, as a path relative to it, without tests and fixtures. */

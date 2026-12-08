@@ -4,10 +4,13 @@ import { FormProvider } from "./context/FormProvider";
 import { QueryProvider } from "./providers/QueryProvider";
 import AppearanceSync from "./components/AppearanceSync";
 import { fontVariables } from "./fonts";
+import { siteUrl } from "@/lib/siteUrl";
 import { APPEARANCE_COOKIE, DEFAULT_APPEARANCE, htmlAttributes, htmlClassName, NO_FLASH_SCRIPT, parseCookie } from "@/lib/appearance";
 import "./globals.css";
 
 export const metadata = {
+  // RD-6: absolute URLs for the OG image, canonical links, robots and the sitemap.
+  metadataBase: siteUrl(),
   title: "Get it done",
   icons: "/get-it-done-icon.ico",
 };
