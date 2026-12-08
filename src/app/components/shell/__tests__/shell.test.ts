@@ -83,7 +83,7 @@ describe("R1 shell (board 07)", () => {
   });
 
   it("/demo is drawn in the shell, with only Today and no protected links", () => {
-    const src = readFileSync(join(process.cwd(), "src/app/demo/DemoLayout.tsx"), "utf8");
+    const src = readFileSync(join(process.cwd(), "src/app/(frontend)/demo/DemoLayout.tsx"), "utf8");
     expect(src).toContain("<AppShell");
     expect(src).toContain('navKeys={["today"]}');
     expect(src).toContain('navHrefs={{ today: "/demo" }}');

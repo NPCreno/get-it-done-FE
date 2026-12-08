@@ -1,0 +1,502 @@
+import { describe, expect, it, vi } from "vitest";
+import { CODE_DEVELOPER, CODE_HOME } from "../codeContent";
+import { blobEnabled, cmsEnabled, isCmsRoute, isFirstUserPath, uploadsAllowed } from "../enabled";
+import { describeCmsError, isConnectFailureLog } from "../errors";
+import { CMS_UNAVAILABLE, logCmsFailure } from "../unavailable";
+import { headingEmError, isSafeUrl, occurrences } from "../fields";
+import { localMediaType, serveLocalMedia } from "../localMedia";
+import { loadWithFallback } from "../load";
+import { mediaSrc, toDeveloperContent, toMediaImage, toProject, toTile } from "../map/developer";
+import { toHomeBlocks, toHomeContent } from "../map/home";
+import { handlePreview, handlePreviewExit } from "../preview";
+import { previewUrl, safePreviewPath } from "../previewUrl";
+import { cacheApi, revalidateCms, revalidateHooks, shouldRevalidate } from "../revalidate";
+import { toDeveloperDocs, toHomeDocs } from "../seed/toDocs";
+import { getDeveloperData, publishedProjectSlugs } from "@/features/developer/getDeveloperData";
+import { homeBlocks } from "@/app/(frontend)/(marketing)/home.content";
+import type { DevExperience, DevProject, DeveloperProfile as ProfileDoc, Footer, Header, Home, Media } from "@/payload-types";
+
+/** CMS-01 (plan 62 §5). Everything here is pure: no Next, no Payload, no database. */
+
+const SECRET = "x".repeat(32);
+
+describe("cmsEnabled(): on only with a database URL and a 32+ character secret", () => {
+  it("both set = on", () => expect(cmsEnabled({ DATABASE_URI_CMS: "postgres://h/db", PAYLOAD_SECRET: SECRET })).toBe(true));
+  it("a short secret means off", () => expect(cmsEnabled({ DATABASE_URI_CMS: "postgres://h/db", PAYLOAD_SECRET: "x".repeat(31) })).toBe(false));
+  it("a missing or blank database URL means off", () => {
+    expect(cmsEnabled({ PAYLOAD_SECRET: SECRET })).toBe(false);
+    expect(cmsEnabled({ DATABASE_URI_CMS: "  ", PAYLOAD_SECRET: SECRET })).toBe(false);
+  });
+  it("nothing set (a Vercel preview build) means off", () => expect(cmsEnabled({})).toBe(false));
+  it("blob storage only with its token", () => {
+    expect(blobEnabled({})).toBe(false);
+    expect(blobEnabled({ BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" })).toBe(true);
+    // Uploads: Blob anywhere, a local disk anywhere but Vercel.
+    expect(uploadsAllowed({})).toBe(true);
+    expect(uploadsAllowed({ VERCEL: "1" })).toBe(false);
+    expect(uploadsAllowed({ VERCEL: "1", BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_x" })).toBe(true);
+  });
+});
+
+describe("CMS routes", () => {
+  it.each(["/admin", "/admin/", "/admin/globals/home", "/cms-api", "/cms-api/users", "/cms-preview", "/cms-preview/exit", "/cms-media/a.webp"])("%s is a CMS route", (p) =>
+    expect(isCmsRoute(p)).toBe(true)
+  );
+  it.each(["/administrator", "/cms", "/api/auth/login", "/developer", "/"])("%s is not", (p) => expect(isCmsRoute(p)).toBe(false));
+  it("the first-user paths", () => {
+    expect(isFirstUserPath("/admin/create-first-user")).toBe(true);
+    expect(isFirstUserPath("/admin/create-first-user/")).toBe(true);
+    expect(isFirstUserPath("/cms-api/cms-users/first-register")).toBe(true);
+    expect(isFirstUserPath("/admin/login")).toBe(false);
+  });
+});
+
+describe("field rules", () => {
+  it("headingEm must occur in the heading exactly once", () => {
+    expect(occurrences("a b a", "a")).toBe(2);
+    expect(headingEmError("Finish the day feeling good about it.", "good")).toBeNull();
+    expect(headingEmError("Finish the day feeling good about it.", "great")).toMatch(/exactly once/);
+    expect(headingEmError("good, good", "good")).toMatch(/exactly once/);
+    expect(headingEmError("heading", "")).toMatch(/required/);
+    for (const b of homeBlocks) expect(headingEmError(b.heading, b.headingEm), b.blockType).toBeNull();
+  });
+  it("links are site paths or http(s) URLs only", () => {
+    for (const ok of ["/signup", "/#f", "https://github.com/x", "http://localhost:3000/"]) expect(isSafeUrl(ok), ok).toBe(true);
+    for (const bad of ["//evil.test", "/\\evil.test", "javascript:alert(1)", "data:text/html,x", "mailto:a@b.c", "", null]) expect(isSafeUrl(bad), String(bad)).toBe(false);
+  });
+});
+
+// ---- Mappers ----
+
+const home = (layout: unknown[], seo: Home["seo"] = {}): Home => ({ id: 1, layout: layout as Home["layout"], seo, _status: "published" });
+const header: Header = {
+  id: 1,
+  nav: [{ label: "Features", url: "/#f" }],
+  primaryCta: { label: "Go", url: "/signup" },
+  secondaryCta: { label: "Demo", url: "/demo" },
+  menuNote: "Note",
+};
+const footer: Footer = { id: 1, tagline: "Tag", columns: [{ heading: "Product", links: [{ label: "Log in", url: "/login" }] }], company: "Co" };
+
+describe("toHomeContent: made-up Payload docs → the exact HomeBlock[] / header / footer shapes", () => {
+  it("maps every block type and drops Payload's own keys (id, blockName)", () => {
+    const { blocks } = toHomeContent({
+      home: home([
+        { id: "a", blockName: null, blockType: "hero", eyebrow: "E", heading: "H good", headingEm: "good", body: "B", primaryCta: { label: "P", url: "/signup" }, secondaryCta: { label: "S", url: "/demo" }, note: "N", preview: "todaysWins" },
+        { id: "b", blockType: "featureSplit", anchor: "f", eyebrow: "E", heading: "H", headingEm: "H", body: "B", visual: "dayWrap", reverse: false },
+        { id: "c", blockType: "habitShowcase", eyebrow: "E", heading: "H", headingEm: "H", body: "B", visual: "monthCalendar", reverse: true, stats: [{ id: "s", value: "87", label: "done" }] },
+        { id: "d", blockType: "featureIndex", heading: "H", headingEm: "H", items: [{ id: "i", title: "T", body: "B" }] },
+        { id: "e", blockType: "steps", anchor: null, heading: "H", headingEm: "H", items: [{ title: "T", body: "B" }] },
+        { id: "f", blockType: "ctaBand", heading: "H", headingEm: "H", body: "B", primaryCta: { label: "P", url: "/signup" }, secondaryCta: { label: "S", url: "/demo" } },
+      ]),
+      header,
+      footer,
+    });
+    expect(blocks).toEqual([
+      { blockType: "hero", eyebrow: "E", heading: "H good", headingEm: "good", body: "B", primaryCta: { label: "P", url: "/signup" }, secondaryCta: { label: "S", url: "/demo" }, note: "N", preview: "todaysWins" },
+      { blockType: "featureSplit", anchor: "f", eyebrow: "E", heading: "H", headingEm: "H", body: "B", visual: "dayWrap", reverse: false },
+      { blockType: "habitShowcase", eyebrow: "E", heading: "H", headingEm: "H", body: "B", visual: "monthCalendar", reverse: true, stats: [{ value: "87", label: "done" }] },
+      { blockType: "featureIndex", heading: "H", headingEm: "H", items: [{ title: "T", body: "B" }] },
+      { blockType: "steps", heading: "H", headingEm: "H", items: [{ title: "T", body: "B" }] },
+      { blockType: "ctaBand", heading: "H", headingEm: "H", body: "B", primaryCta: { label: "P", url: "/signup" }, secondaryCta: { label: "S", url: "/demo" } },
+    ]);
+    expect("anchor" in blocks[4]).toBe(false);
+  });
+
+  it("drops unknown blocks with one warning", () => {
+    const warn = vi.fn();
+    const blocks = toHomeBlocks(
+      [{ blockType: "pricingTable" }, { blockType: "ctaBand", heading: "H", headingEm: "H", body: "B", primaryCta: {}, secondaryCta: {} }, { blockType: "video" }] as never,
+      warn
+    );
+    expect(blocks.map((b) => b.blockType)).toEqual(["ctaBand"]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain("pricingTable, video");
+  });
+
+  it("maps the header, footer and SEO text; an empty SEO group is absent", () => {
+    const c = toHomeContent({ home: home([], { title: "T", description: null }), header, footer });
+    expect(c.header).toEqual({ nav: [{ label: "Features", url: "/#f" }], primaryCta: { label: "Go", url: "/signup" }, secondaryCta: { label: "Demo", url: "/demo" }, menuNote: "Note" });
+    expect(c.footer).toEqual({ tagline: "Tag", columns: [{ heading: "Product", links: [{ label: "Log in", url: "/login" }] }], company: "Co" });
+    expect(c.seo).toEqual({ title: "T" });
+    expect(toHomeContent({ home: home([], { title: null, description: "" }), header, footer }).seo).toBeUndefined();
+  });
+});
+
+const media = (over: Partial<Media> = {}): Media => ({
+  id: 7,
+  alt: "Today screen",
+  caption: "Today",
+  url: "/cms-api/media/file/today.png",
+  filename: "today.png",
+  width: 2000,
+  height: 1250,
+  updatedAt: "",
+  createdAt: "",
+  sizes: { w1280: { url: "/cms-api/media/file/today-1280x800.webp", filename: "today-1280x800.webp", width: 1280, height: 800 } },
+  ...over,
+});
+
+const projectDoc = (over: Partial<DevProject> = {}): DevProject =>
+  ({
+    id: 1,
+    slug: "p",
+    title: "P",
+    fileName: "p.md",
+    featured: false,
+    order: 1,
+    context: "c",
+    role: "r",
+    label: "L",
+    labelShort: "Ls",
+    summary: "S",
+    summaryShort: "Ss",
+    caseLabel: null,
+    lede: null,
+    facts: [],
+    frontmatter: null,
+    media: { kind: null, images: [] },
+    tags: [{ label: "React", primary: true }],
+    links: { live: null, repoFrontend: null, repoBackend: null },
+    roles: [],
+    built: [],
+    highlights: [],
+    stack: [],
+    team: { body: null, evidence: null },
+    nextTime: [],
+    _status: "published",
+    updatedAt: "",
+    createdAt: "",
+    ...over,
+  }) as DevProject;
+
+describe("toDeveloperContent: made-up Payload docs → DeveloperContent", () => {
+  it("a project: *Short fields carry through; empty groups and lists stay absent", () => {
+    expect(toProject(projectDoc())).toEqual({
+      slug: "p",
+      fileName: "p.md",
+      title: "P",
+      status: "published",
+      featured: false,
+      order: 1,
+      context: "c",
+      role: "r",
+      label: "L",
+      labelShort: "Ls",
+      summary: "S",
+      summaryShort: "Ss",
+      tags: [{ label: "React", primary: true }],
+    });
+  });
+
+  it("drafts map to status 'draft' and getDeveloperData drops them; draft mode shows them", () => {
+    const docs = [projectDoc({ slug: "a", order: 2 }), projectDoc({ slug: "b", order: 1, _status: "draft" })];
+    const { content } = toDeveloperContent(CMS_PROFILE, docs, []);
+    expect(content.projects.map((p) => p.status)).toEqual(["published", "draft"]);
+    expect(publishedProjectSlugs(getDeveloperData(content))).toEqual(["a"]);
+    const preview = toDeveloperContent(CMS_PROFILE, docs, [], { preview: true }).content;
+    expect(publishedProjectSlugs(getDeveloperData(preview))).toEqual(["b", "a"]);
+  });
+
+  it("lists of { value } rows become string lists; team, links and stack map", () => {
+    const p = toProject(
+      projectDoc({
+        facts: [{ value: "Capstone" }],
+        nextTime: [{ value: "Tests" }],
+        links: { live: "https://x.test", repoFrontend: null, repoBackend: null },
+        stack: [{ group: "App", items: [{ value: "React" }, { value: "Expo" }], note: null, owner: "teammate" }],
+        team: { body: "Two of us", evidence: null },
+        roles: [{ who: "Me", did: "UI" }],
+      })
+    );
+    expect(p.facts).toEqual(["Capstone"]);
+    expect(p.nextTime).toEqual(["Tests"]);
+    expect(p.links).toEqual({ live: "https://x.test" });
+    expect(p.stack).toEqual([{ group: "App", items: ["React", "Expo"], owner: "teammate" }]);
+    expect(p.team).toEqual({ body: "Two of us" });
+    expect(p.roles).toEqual([{ who: "Me", did: "UI" }]);
+  });
+
+  it("media: the 1280 webp, alt and caption from the media doc; local files go through /cms-media", () => {
+    expect(toMediaImage(media())).toEqual({ src: "/cms-media/today-1280x800.webp", alt: "Today screen", caption: "Today", width: 1280, height: 800 });
+    expect(toMediaImage(media({ sizes: {} }))).toEqual({ src: "/cms-media/today.png", alt: "Today screen", caption: "Today", width: 2000, height: 1250 });
+    const blob = "https://abc.public.blob.vercel-storage.com/today.png";
+    expect(toMediaImage(media({ url: blob, sizes: {}, caption: null }))).toEqual({ src: blob, alt: "Today screen", width: 2000, height: 1250 });
+    expect(toMediaImage(7)).toBeUndefined();
+    expect(toMediaImage(media({ alt: "" }))).toBeUndefined();
+    expect(mediaSrc("http://insecure.test/a.png", "a.png")).toBe("/cms-media/a.png");
+    const p = toProject(projectDoc({ media: { kind: "phones", images: [{ image: media() }, { image: 9 }] } }));
+    expect(p.media).toEqual({ kind: "phones", images: [toMediaImage(media())] });
+    expect(toProject(projectDoc({ media: { kind: "screen", images: [] } })).media).toBeUndefined();
+  });
+
+  it("layout rows → LaidOutTile; a project tile without a slug is dropped", () => {
+    expect(toTile({ kind: "stack", group: "frontend", lg: 5, md: 3, tone: "peach" })).toEqual({ kind: "stack", group: "frontend", layout: { lg: 5, md: 3, tone: "peach" } });
+    expect(toTile({ kind: "project", slug: "p", lg: 8, md: 6, rows: 2 })).toEqual({ kind: "project", slug: "p", layout: { lg: 8, md: 6, rows: 2 } });
+    expect(toTile({ kind: "project", slug: null, lg: 8, md: 6 })).toBeNull();
+    expect(toTile({ kind: "contact", lg: 4, md: 6, tone: "navy", rows: null })).toEqual({ kind: "contact", layout: { lg: 4, md: 6, tone: "navy" } });
+  });
+
+  it("profile *Short fields and experiences map", () => {
+    const { content } = toDeveloperContent(CMS_PROFILE, [], [EXPERIENCE]);
+    expect(content.profile.summaryShort).toBe("Short summary");
+    expect(content.profile.locationShort).toBe("PH");
+    expect(content.profile.availability).toEqual({ open: true, label: "Open", labelShort: "Open short" });
+    expect(content.profile.resume).toBeUndefined();
+    expect(content.skills).toEqual([{ name: "Tailwind CSS", nameShort: "Tailwind", group: "frontend", order: 1 }]);
+    expect(content.experiences).toEqual([{ id: "webee", title: "Frontend Developer", company: "Webee", location: "Remote", start: "2025-08", highlights: ["Features"], order: 1 }]);
+  });
+});
+
+const CMS_PROFILE = {
+  id: 1,
+  name: "N",
+  handle: "h",
+  role: "R",
+  headline: "H",
+  summary: "S",
+  summaryShort: "Short summary",
+  location: "L",
+  locationShort: "PH",
+  timezone: "GMT+8",
+  availability: { open: true, label: "Open", labelShort: "Open short", note: null },
+  workingSince: 2024,
+  email: "a@b.test",
+  socials: [],
+  resume: { url: null },
+  photo: null,
+  skills: [{ name: "Tailwind CSS", nameShort: "Tailwind", omitShort: false, group: "frontend", order: 1 }],
+  education: [],
+  learning: [],
+  layout: [{ kind: "hero", lg: 7, md: 6, rows: 2 }],
+} as ProfileDoc;
+
+const EXPERIENCE = {
+  id: 3,
+  key: "webee",
+  title: "Frontend Developer",
+  company: "Webee",
+  type: null,
+  location: "Remote",
+  start: "2025-08",
+  end: null,
+  highlights: [{ value: "Features" }],
+  stack: [],
+  order: 1,
+  updatedAt: "",
+  createdAt: "",
+} as DevExperience;
+
+// ---- Seed round trip ----
+
+/** What Payload hands back: the stored data plus its ids (strip-free on our side). */
+const withIds = <T extends object>(data: T) => ({ id: 1, updatedAt: "", createdAt: "", ...data });
+
+describe("seed: code content → Payload docs → mappers gives the original content", () => {
+  it("homepage", () => {
+    const docs = toHomeDocs(CODE_HOME);
+    expect(toHomeContent({ home: withIds(docs.home) as Home, header: withIds(docs.header) as Header, footer: withIds(docs.footer) as Footer })).toEqual(CODE_HOME);
+  });
+
+  it("portfolio: profile, projects (drafts stay drafts), experiences and the Bento layout", () => {
+    const docs = toDeveloperDocs(CODE_DEVELOPER);
+    const back = toDeveloperContent(
+      withIds(docs.profile) as ProfileDoc,
+      docs.projects.map((p) => withIds(p) as DevProject),
+      docs.experiences.map((e) => withIds(e) as DevExperience)
+    );
+    expect(back).toEqual(CODE_DEVELOPER);
+  });
+
+  it("the seed carries no media and keeps each project's status", () => {
+    const docs = toDeveloperDocs(CODE_DEVELOPER);
+    expect(docs.projects.every((p) => !p.media)).toBe(true);
+    expect(docs.projects.map((p) => p._status)).toEqual(CODE_DEVELOPER.content.projects.map((p) => p.status));
+  });
+});
+
+// ---- Loaders ----
+
+describe("loadWithFallback: the site never depends on the CMS", () => {
+  const fallback = { from: "code" };
+  const cms = { from: "cms" };
+
+  it("CMS off: the code content, the CMS is never called, nothing logged", async () => {
+    const fetch = vi.fn(async () => cms);
+    const log = vi.fn();
+    expect(await loadWithFallback({ label: "home", enabled: false, fetch, fallback, log })).toBe(fallback);
+    expect(fetch).not.toHaveBeenCalled();
+    expect(log).not.toHaveBeenCalled();
+  });
+
+  it("success: the CMS content", async () => {
+    expect(await loadWithFallback({ label: "home", enabled: true, fetch: async () => cms, fallback, log: vi.fn() })).toBe(cms);
+  });
+
+  it("an error: the code content and one log line with no connection details", async () => {
+    const log = vi.fn();
+    const err = Object.assign(new Error('connect ECONNREFUSED postgres://cms_owner:hunter2@db.example:5432/getitdone_cms'), { code: "ECONNREFUSED" });
+    expect(await loadWithFallback({ label: "home", enabled: true, fetch: async () => Promise.reject(err), fallback, log })).toBe(fallback);
+    expect(log).toHaveBeenCalledTimes(1);
+    const line = log.mock.calls[0][0] as string;
+    expect(line).toBe("[cms] home: Error (ECONNREFUSED); serving the code content");
+    expect(line).not.toMatch(/postgres|hunter2|db\.example|5432/);
+  });
+
+  it("a timeout: the code content after the limit", async () => {
+    vi.useFakeTimers();
+    try {
+      const log = vi.fn();
+      const pending = loadWithFallback({ label: "developer", enabled: true, fetch: () => new Promise(() => {}), fallback, log, timeoutMs: 3000 });
+      await vi.advanceTimersByTimeAsync(2999);
+      expect(log).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await pending).toBe(fallback);
+      expect(log).toHaveBeenCalledWith("[cms] developer: timed out after 3000 ms; serving the code content");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a failed Payload start is described without its message; a wrapped driver code is kept", () => {
+    const init = Object.assign(new Error("Error: cannot connect to Postgres: connect ECONNREFUSED 10.0.0.5:5432"), { payloadInitError: true });
+    expect(describeCmsError(init)).toBe("Error (Payload could not start)");
+    expect(describeCmsError(new Error("x", { cause: { code: "ECONNREFUSED" } }))).toBe("Error (ECONNREFUSED)");
+  });
+
+  it("only Payload's connect-failure log line is dropped", () => {
+    expect(isConnectFailureLog([{ err: {}, msg: "Error: cannot connect to Postgres. Details: connect ECONNREFUSED 10.0.0.5:5432" }])).toBe(true);
+    expect(isConnectFailureLog(["Error: cannot connect to Postgres"])).toBe(true);
+    expect(isConnectFailureLog([{ msg: "Migrating: 20261208_173240_initial" }])).toBe(false);
+    expect(isConnectFailureLog([{ err: new Error("boom") }, "Something else failed"])).toBe(false);
+    expect(isConnectFailureLog([null, 3])).toBe(false);
+  });
+
+  it("logCmsFailure writes one safe line", () => {
+    const log = vi.fn();
+    logCmsFailure("api", Object.assign(new Error("postgres://u:p@db.example:5432/x"), { payloadInitError: true }), log);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0][0]).toBe("[cms] api: Error (Payload could not start)");
+    expect(CMS_UNAVAILABLE).not.toMatch(/postgres|5432/);
+  });
+
+  it("describeCmsError never repeats a driver's message", () => {
+    expect(describeCmsError(new TypeError("password authentication failed for user cms_owner"))).toBe("TypeError");
+    expect(describeCmsError({ code: "not a code: postgres://x" })).toBe("object");
+  });
+});
+
+// ---- Revalidation ----
+
+describe("revalidate hooks: only when published content changed", () => {
+  it("publishing revalidates; a draft save or autosave does not", () => {
+    expect(shouldRevalidate({ doc: { _status: "published" }, req: { query: {} } })).toBe(true);
+    expect(shouldRevalidate({ doc: { _status: "draft" }, previousDoc: { _status: "draft" }, req: { query: { draft: "true" } } })).toBe(false);
+    expect(shouldRevalidate({ doc: { _status: "draft" }, previousDoc: { _status: "published" }, req: { query: { draft: "true" } } })).toBe(false);
+    expect(shouldRevalidate({ doc: { _status: "draft" }, previousDoc: { _status: "published" }, req: { query: { autosave: "true", draft: "true" } } })).toBe(false);
+  });
+  it("unpublishing revalidates; a never-published draft does not", () => {
+    expect(shouldRevalidate({ doc: { _status: "draft" }, previousDoc: { _status: "published" }, req: { query: {} } })).toBe(true);
+    expect(shouldRevalidate({ doc: { _status: "draft" }, previousDoc: { _status: "draft" }, req: { query: {} } })).toBe(false);
+  });
+  it("a document without drafts always revalidates; the seed (disableRevalidate) never does", () => {
+    expect(shouldRevalidate({ doc: {}, req: { query: {} } })).toBe(true);
+    expect(shouldRevalidate({ doc: { _status: "published" }, context: { disableRevalidate: true } })).toBe(false);
+  });
+
+  it("calls revalidateTag on publish (and the sitemap for projects), not on a draft save", () => {
+    const tag = vi.spyOn(cacheApi, "revalidateTag").mockImplementation(() => undefined);
+    const path = vi.spyOn(cacheApi, "revalidatePath").mockImplementation(() => undefined);
+    try {
+      const hooks = revalidateHooks("cms:developer", { sitemap: true });
+      hooks.afterChange[0]({ doc: { _status: "draft" }, req: { query: { draft: "true" } } });
+      expect(tag).not.toHaveBeenCalled();
+      hooks.afterChange[0]({ doc: { _status: "published" }, req: { query: {} } });
+      expect(tag).toHaveBeenCalledWith("cms:developer");
+      expect(path).toHaveBeenCalledWith("/sitemap.xml");
+      tag.mockClear();
+      revalidateHooks("cms:home").afterDelete[0]({ doc: { _status: "published" } });
+      expect(tag).toHaveBeenCalledWith("cms:home");
+    } finally {
+      tag.mockRestore();
+      path.mockRestore();
+    }
+  });
+
+  it("outside a Next request (a CLI script) a failing revalidate is ignored", () => {
+    const tag = vi.spyOn(cacheApi, "revalidateTag").mockImplementation(() => {
+      throw new Error("static generation store missing");
+    });
+    try {
+      expect(revalidateCms("cms:home", { doc: { _status: "published" } })).toBe(true);
+    } finally {
+      tag.mockRestore();
+    }
+  });
+});
+
+// ---- Preview ----
+
+describe("/cms-preview", () => {
+  const req = (q: string) => new Request(`https://site.test/cms-preview${q}`);
+  const deps = (editor: boolean) => ({ enabled: true, authenticate: vi.fn(async () => editor), enableDraftMode: vi.fn(async () => {}) });
+
+  it("401 without an editor session; draft mode stays off", async () => {
+    const d = deps(false);
+    const res = await handlePreview(req("?path=/"), d);
+    expect(res.status).toBe(401);
+    expect(d.enableDraftMode).not.toHaveBeenCalled();
+  });
+
+  it("an editor: draft mode on and a redirect to the path", async () => {
+    const d = deps(true);
+    const res = await handlePreview(req(`?path=${encodeURIComponent("/developer/projects/stash-it")}`), d);
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("/developer/projects/stash-it");
+    expect(d.enableDraftMode).toHaveBeenCalledOnce();
+  });
+
+  it.each(["//evil.test", "https://evil.test/", "/\\evil.test", "javascript:alert(1)", "evil", "", "/%0d%0aSet-Cookie:x", "/a b"])("rejects path %j before checking anything", async (path) => {
+    const d = deps(true);
+    const res = await handlePreview(req(`?path=${encodeURIComponent(path)}`), d);
+    if (path === "/%0d%0aSet-Cookie:x") {
+      // Encoded CR/LF stays percent-encoded in a path; it can't split the Location header.
+      expect(res.headers.get("location") ?? "").not.toMatch(/[\r\n]/);
+      return;
+    }
+    expect(res.status).toBe(400);
+    expect(d.enableDraftMode).not.toHaveBeenCalled();
+  });
+
+  it("CMS off: 404; a failing session check is a 401", async () => {
+    expect((await handlePreview(req("?path=/"), { ...deps(true), enabled: false })).status).toBe(404);
+    const throwing = { enabled: true, authenticate: async () => Promise.reject(new Error("db down")), enableDraftMode: vi.fn(async () => {}) };
+    expect((await handlePreview(req("?path=/"), throwing)).status).toBe(401);
+  });
+
+  it("exit turns draft mode off and returns to a safe path only", async () => {
+    const disableDraftMode = vi.fn(async () => {});
+    const res = await handlePreviewExit(req(`/exit?path=${encodeURIComponent("//evil.test")}`), { enabled: true, disableDraftMode });
+    expect(disableDraftMode).toHaveBeenCalledOnce();
+    expect(res.headers.get("location")).toBe("/");
+  });
+
+  it("safePreviewPath and previewUrl", () => {
+    expect(safePreviewPath("/developer?x=1#y")).toBe("/developer?x=1#y");
+    expect(safePreviewPath("/../admin")).toBe("/admin");
+    expect(previewUrl("/developer/projects/a b", "https://site.test")).toBe("https://site.test/cms-preview?path=%2Fdeveloper%2Fprojects%2Fa%20b");
+  });
+});
+
+// ---- Local media ----
+
+describe("/cms-media (local uploads only)", () => {
+  it("serves only a plain image file name", () => {
+    expect(localMediaType("today-1280x800.webp")).toBe("image/webp");
+    for (const bad of ["../.env.local", "..%2F.env", ".env", "a/b.png", "a\\b.png", "x.svg", "x.html", "x..png"]) expect(localMediaType(bad), bad).toBeNull();
+  });
+  it("404 when off (Blob in use, or the CMS off) or when the file is missing", async () => {
+    expect((await serveLocalMedia("a.png", { enabled: false })).status).toBe(404);
+    expect((await serveLocalMedia("missing-file.png", { enabled: true, dir: "/nonexistent-dir" })).status).toBe(404);
+  });
+});

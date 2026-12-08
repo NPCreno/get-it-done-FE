@@ -1,0 +1,249 @@
+/* RD-1: theme tokens. Fonts are self-hosted by next/font (src/app/fonts.ts), no Google request. */
+@import "../../styles/theme-tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  @keyframes fire-glow {
+    0%, 100% {
+      box-shadow: 0 0 5px 2px rgba(255, 92, 92, 0.7);
+      border-color: rgba(255, 92, 92, 0.7);
+    }
+    50% {
+      box-shadow: 0 0 15px 5px rgba(255, 165, 0, 0.9);
+      border-color: rgba(255, 165, 0, 0.9);
+    }
+  }
+  
+  .animate-fire-glow {
+    animation: fire-glow 2s infinite alternate;
+    position: relative;
+  }
+  
+  @keyframes flicker {
+    0%, 100% {
+      filter: drop-shadow(0 0 4px rgba(255, 92, 92, 0.5));
+      transform: scale(1);
+    }
+    50% {
+      filter: drop-shadow(0 0 8px rgba(255, 165, 0, 0.7));
+      transform: scale(1.05);
+    }
+  }
+  
+  .fire-animation {
+    animation: flicker 1.5s infinite alternate;
+    transform-origin: center;
+  }
+}
+
+.loader {
+  width: 10px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  animation: l5 1s infinite linear alternate;
+}
+@keyframes l5 {
+  0% {
+    box-shadow: 20px 0 #fead03, -20px 0 #ffecc4;
+    background: #fead03;
+  }
+  33% {
+    box-shadow: 20px 0 #fead03, -20px 0 #ffecc4;
+    background: #ffecc4;
+  }
+  66% {
+    box-shadow: 20px 0 #ffecc4, -20px 0 #fead03;
+    background: #ffecc4;
+  }
+  100% {
+    box-shadow: 20px 0 #ffecc4, -20px 0 #fead03;
+    background: #fead03;
+  }
+}
+
+/* shake animation for error labels */
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(5px);
+  }
+  75% {
+    transform: translateX(-5px);
+  }
+}
+.shake {
+  animation: shake 0.2s ease-in-out 2;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+.fade-in-delay-0 {
+  animation: fadeIn 0.2s ease-out 0s both;
+}
+
+.fade-in-delay-1 {
+  animation: fadeIn 0.2s ease-out 0.1s both;
+}
+
+.fade-in-delay-2 {
+  animation: fadeIn 0.25s ease-out 0.2s both;
+}
+
+.fade-in-delay-3 {
+  animation: fadeIn 0.3s ease-out 0.25s both;
+}
+
+.fade-in-delay-4 {
+  animation: fadeIn 0.35s ease-out 0.3s both;
+}
+@keyframes fadeInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.fade-in-left {
+  animation: fadeInLeft 0.25s ease-out both;
+}
+
+/* Delayed animations for each card */
+.fade-in-left-delay-1 {
+  animation-delay: 0.05s;
+}
+
+.fade-in-left-delay-2 {
+  animation-delay: 0.15s;
+}
+
+.fade-in-left-delay-3 {
+  animation-delay: 0.2s;
+}
+
+.fade-in-left-delay-4 {
+  animation-delay: 0.25s;
+}
+
+
+/* width */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+/* Track */
+::-webkit-scrollbar-track {
+  background: #f1f1f1; 
+}
+ 
+/* Handle */
+::-webkit-scrollbar-thumb {
+  background: #E0E0E0; 
+  border-radius: 5px;
+}
+
+/* Handle on hover */
+::-webkit-scrollbar-thumb:hover {
+  background: #555; 
+  cursor: pointer;
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes toastOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+}
+
+.toast-enter {
+  animation: toastIn 0.1s ease-out;
+}
+
+.toast-exit {
+  animation: toastOut 0.1s ease-in forwards;
+}
+
+
+@keyframes fadePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.modal-popup {
+  animation: fadePop 0.075s ease-out;
+}
+
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;     /* Firefox */
+}
+
+
+/* shadcn/ui colour variables live in src/styles/theme-tokens.css, per theme and mode (plan 52-3). */
+@layer base {
+  :root {
+    --radius: 0.5rem;
+  }
+}
+
+.animate-text-fill {
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}

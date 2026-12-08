@@ -303,7 +303,7 @@ describe("R4 time-zone sync (plan §3)", () => {
     const s = src("lib/query/preferences.ts");
     expect(s).toContain("if (!loaded || !userId || getActiveApiTransport() !== null) return;");
     expect(src("app/components/MainLayout.tsx")).toContain("useTimeZoneSync();");
-    expect(src("app/demo/DemoLayout.tsx")).not.toContain("useTimeZoneSync");
+    expect(src("app/(frontend)/demo/DemoLayout.tsx")).not.toContain("useTimeZoneSync");
   });
 });
 

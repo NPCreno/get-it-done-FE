@@ -3,24 +3,24 @@
 One line per significant source file. Paths are relative to the repo root.
 
 ## Pages (`src/app/`)
-- `src/app/layout.tsx` — root layout (async server component): reads the `gid_appearance` cookie and renders `<html data-theme data-mode data-pref>` plus the `next/font` variables and the inline no-flash script; wraps children in `FormProvider` → `AppearanceSync` → `QueryProvider` (RD-1)
-- `src/app/fonts.ts` — `next/font/google`: Lato (300–900) and Rancho preloaded; Poppins, Instrument Serif and Manrope as variables, not preloaded (RD-1)
-- `src/app/(marketing)/` — RD-6 marketing pages (plan 58): `layout.tsx` (Field notes wrapper + `MK_MODE_SCRIPT`, `ModeSync`, `WarmUp`, footer, sticky bar), `page.tsx` (`/`, metadata), `pricing/page.tsx` + `pricing/pricing.content.ts` (`/pricing`), `home.content.ts` (Payload-shaped `homeBlocks`, `header`, `footer`), `mkClasses.ts` (`MK` class strings), `parts.tsx` (`withEm`, `Icon`, `CtaLink`, `LogoMark`), `modeScript.ts` (`applyDeviceMode`, `MK_MODE_SCRIPT`), `seo.ts` (`OG_IMAGE`, `OG_ALT`), `marketing.css` (`--mk-*` tokens), `og-fonts/` (the OG image's TTFs + `OFL.txt`); `blocks/` (`Hero`, `FeatureSplit`, `HabitShowcase`, `FeatureIndex`, `Steps`, `CtaBand`, `RenderBlocks`; `visuals/TodaysWinsPreview`, `winsSample.ts`, `DayWrapCard`, `MonthCalendarCard`); `globals/` (`MarketingHeader`, `MarketingMenu`, `MarketingFooter`, `StickyCtaBar`, `stickyVisible.ts`, `ModeSync`, `WarmUp`); tests in `__tests__/marketing.test.ts`
-- `src/app/(developer)/developer/` — DEV-01c portfolio routes (plan 60, Bento): `layout.tsx` (Space Grotesk + Inter via `next/font/google`, `.bento-root`, skip link), `page.tsx` (`/developer`, metadata), `projects/[slug]/page.tsx` (case study, `generateStaticParams` from published projects, `dynamicParams = false`), `not-found.tsx` ("That project isn't here.")
+- `src/app/(frontend)/layout.tsx` — root layout (async server component): reads the `gid_appearance` cookie and renders `<html data-theme data-mode data-pref>` plus the `next/font` variables and the inline no-flash script; wraps children in `FormProvider` → `AppearanceSync` → `QueryProvider` (RD-1)
+- `src/app/(frontend)/fonts.ts` — `next/font/google`: Lato (300–900) and Rancho preloaded; Poppins, Instrument Serif and Manrope as variables, not preloaded (RD-1)
+- `src/app/(frontend)/(marketing)/` — RD-6 marketing pages (plan 58): `layout.tsx` (Field notes wrapper + `MK_MODE_SCRIPT`, `ModeSync`, `WarmUp`, footer, sticky bar), `page.tsx` (`/`, metadata), `pricing/page.tsx` + `pricing/pricing.content.ts` (`/pricing`), `home.content.ts` (Payload-shaped `homeBlocks`, `header`, `footer`), `mkClasses.ts` (`MK` class strings), `parts.tsx` (`withEm`, `Icon`, `CtaLink`, `LogoMark`), `modeScript.ts` (`applyDeviceMode`, `MK_MODE_SCRIPT`), `seo.ts` (`OG_IMAGE`, `OG_ALT`), `marketing.css` (`--mk-*` tokens), `og-fonts/` (the OG image's TTFs + `OFL.txt`); `blocks/` (`Hero`, `FeatureSplit`, `HabitShowcase`, `FeatureIndex`, `Steps`, `CtaBand`, `RenderBlocks`; `visuals/TodaysWinsPreview`, `winsSample.ts`, `DayWrapCard`, `MonthCalendarCard`); `globals/` (`MarketingHeader`, `MarketingMenu`, `MarketingFooter`, `StickyCtaBar`, `stickyVisible.ts`, `ModeSync`, `WarmUp`); tests in `__tests__/marketing.test.ts`
+- `src/app/(frontend)/(developer)/developer/` — DEV-01c portfolio routes (plan 60, Bento): `layout.tsx` (Space Grotesk + Inter via `next/font/google`, `.bento-root`, skip link), `page.tsx` (`/developer`, metadata), `projects/[slug]/page.tsx` (case study, `generateStaticParams` from published projects, `dynamicParams = false`), `not-found.tsx` ("That project isn't here.")
 - `src/features/developer/` — DEV-01c feature code: `types.ts` (Payload-shaped content types + Bento layout types, `*Short` mobile fields), `getDeveloperData.ts` (`getDeveloperData(source?)` filters drafts and sorts; `resolveProfileTiles`, `caseStudyTiles`/`fillRow` (no holes), `siblingOf`, `formatRange`, `publishedProjectSlugs`), `spy.ts` (`pickActive` scroll spy, `copyEmail`), `bento.css` (`--b-*` tokens scoped to `.bento-root`), `content/` (`profile`, `experiences`, `projects` (two drafts), `skills`, `education`, `learning`, `layout` (`profileLayout`), `copy`), `components/bento/` (`BentoGrid`/`Tile`/`Short`/`cx`, `PillNav`, `HeroTile`, `StatusTile`, `StackTile`, `ToolboxTile`, `SkillList`, `ProjectTile`/`ProjectLinks`, `ExperienceTile`, `EducationTile`, `LearningTile`, `ContactTile`, `CopyEmailButton`, `Chip`, `PhoneShot`/`ScreenShot`, `ProfileView`, `CaseStudy`/`CaseTopBar`/`RichText`); tests in `__tests__/` (`developerData.test.ts`, `bento.test.ts`, made-up `fakeContent.ts`) and `src/__tests__/middlewareDeveloper.test.ts`
 - `src/app/opengraph-image.tsx` — RD-6 OG image (board 03 in Field notes, `next/og`, `/opengraph-image`)
 - `src/app/robots.ts`, `src/app/sitemap.ts` — RD-6 metadata routes from `src/lib/seoRoutes.ts`; `src/lib/siteUrl.ts` — `siteUrl()` for `metadataBase`; tests in `src/lib/__tests__/seoRoutes.test.ts`, `src/__tests__/middlewareMarketing.test.ts`
-- `src/app/(auth)/login/page.tsx` — login page (R2, board 06): `AuthLayout` + `LoginForm`, `warmUp()`, `resumeConsentIfSignedIn()`
-- `src/app/(auth)/signup/page.tsx` — signup page (R2): `AuthLayout` + `SignupForm`, then today's "Congratulations!" state and the redirect
-- `src/app/(auth)/forgot-password/page.tsx` — R2: board 06's page (`ForgotPasswordView`), but it redirects to `/login` while `PASSWORD_RESET_ENABLED` is off (until FEAT-02)
-- `src/app/(routes)/dashboard/page.tsx` — dashboard: `<MainLayout><DashboardView/></MainLayout>` only
-- `src/app/(routes)/projects/page.tsx` — projects: `<MainLayout><ProjectsView/></MainLayout>` only
-- `src/app/(routes)/notifications/page.tsx` — wraps `components/notifications/NotificationsView` (R4, board 10) in `MainLayout`
-- `src/app/(routes)/profileSettings/page.tsx` — wraps `components/settings/SettingsView` (R4, board 11) in `MainLayout`
-- `src/app/(routes)/month/page.tsx` — RD-5 "My month": wraps `components/month/MonthReviewView` (board 19) in `MainLayout` and `Suspense` (`?month=`)
-- `src/app/dev/r5/` — dev only (`page.dev.tsx`, `R5Preview.tsx`): board 14's task creator frames with the board's data (`?page=kit|empty|recurring|errors`; `CalendarTodayContext` pins today to 16 Nov 2026)
-- `src/app/dev/r4/` — dev only (`page.dev.tsx`): boards 10 and 11 with the boards' data on an in-browser transport (`?page=notifications|settings`)
-- `src/app/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
+- `src/app/(frontend)/(auth)/login/page.tsx` — login page (R2, board 06): `AuthLayout` + `LoginForm`, `warmUp()`, `resumeConsentIfSignedIn()`
+- `src/app/(frontend)/(auth)/signup/page.tsx` — signup page (R2): `AuthLayout` + `SignupForm`, then today's "Congratulations!" state and the redirect
+- `src/app/(frontend)/(auth)/forgot-password/page.tsx` — R2: board 06's page (`ForgotPasswordView`), but it redirects to `/login` while `PASSWORD_RESET_ENABLED` is off (until FEAT-02)
+- `src/app/(frontend)/(routes)/dashboard/page.tsx` — dashboard: `<MainLayout><DashboardView/></MainLayout>` only
+- `src/app/(frontend)/(routes)/projects/page.tsx` — projects: `<MainLayout><ProjectsView/></MainLayout>` only
+- `src/app/(frontend)/(routes)/notifications/page.tsx` — wraps `components/notifications/NotificationsView` (R4, board 10) in `MainLayout`
+- `src/app/(frontend)/(routes)/profileSettings/page.tsx` — wraps `components/settings/SettingsView` (R4, board 11) in `MainLayout`
+- `src/app/(frontend)/(routes)/month/page.tsx` — RD-5 "My month": wraps `components/month/MonthReviewView` (board 19) in `MainLayout` and `Suspense` (`?month=`)
+- `src/app/(frontend)/dev/r5/` — dev only (`page.dev.tsx`, `R5Preview.tsx`): board 14's task creator frames with the board's data (`?page=kit|empty|recurring|errors`; `CalendarTodayContext` pins today to 16 Nov 2026)
+- `src/app/(frontend)/dev/r4/` — dev only (`page.dev.tsx`): boards 10 and 11 with the boards' data on an in-browser transport (`?page=notifications|settings`)
+- `src/app/(frontend)/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
 
 ## Proxy and BFF
 - `src/proxy.ts` — NEXT-16: Next 16's Proxy (formerly `middleware.ts`, export `proxy`, Node runtime). open routes first (`isOpenRoute`), then the public-route allowlist, `jwtVerify`, proactive and expired-token refresh. Its `config.matcher` skips `public/` files by extension; `src/__tests__/middlewareMatcher.test.ts` pins which paths run it
@@ -47,7 +47,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `serverWake.ts` — UX-03 cold start: pure `createServerWake(deps)` core (`reportSlow`, `reportUnreachable`, `retry`, `warmUp`, `onAwake`, snapshot `state`/`since`/`wokeAt`/`gaveUp`), `healthUrlFrom`, and the browser instance `serverWake`; `serverWakeView.ts` — `bannerPhase`, `formatElapsed`, `showWaitingForServer`; `useServerWake.ts` (`useSyncExternalStore`); `useTicker.ts` (`useTicker`, `useNextFrame`)
 - `__tests__/serverWake.test.ts`, `serverWakeView.test.ts`, `apiClientWake.test.ts`, `clientSessionWake.test.ts` — UX-03
 
-## Demo infrastructure (`src/app/demo/`, DEMO-01a; no page or UI yet)
+## Demo infrastructure (`src/app/(frontend)/demo/`, DEMO-01a; no page or UI yet)
 - `fake/settings.ts` (R4) — the demo's notifications (board 10's seven rows) and preferences; the password and delete routes answer "Not in the demo."
 - `runtime.ts` — `createDemoRuntime({clock}) → { store, transport, queryClient, reset(), start(), stop() }`, framework-free; its `QueryClient` is never registered with `registerQueryClient`
 - `fake/clock.ts`, `seed.ts` (relative to `clock.now()`, id `demo-user`, `demo@example.invalid`), `store.ts` (instance state, `generation`, `retire()`), `crud.ts` (validates with the real request schemas), `analytics.ts` (demo-only simplified rules), `router.ts` (15 routes by method + anchored path, 501 otherwise, optional hit log)
@@ -97,8 +97,8 @@ Layout and navigation
 - `MainLayout.tsx` — every signed-in page's layout: feeds the R1 shell (profile, notification stream, unread counts, wake banner, Pomodoro mini)
 - `shell/AppShell.tsx` — R1 board 07 shell, presentational (also `/demo`): 248 px sidebar ≥ 1200, 76 px rail 768–1199, top bar with bell and account menu, sheet below 768, content max 1040; `shell/shellNav.ts` — nav entries (Today, Projects, Notifications, Settings), `bellLabel`, `countLabelFor`, `shellLayoutAt`, `SHELL_CLASSES` (scroll box `relative`, BUG-06); `shell/LogoTile.tsx`; `shell/ShellPomodoro.tsx` — the Pomodoro mini and dialog in the top bar; tests in `shell/__tests__/shell.test.ts`, `__tests__/bug05.test.ts`, `__tests__/bug06.test.ts`
 - `ui/` — R1 board 02 kit: `button.tsx`, `field.tsx` (`TextField`, `Input`, `FieldHint`, `controlClasses`), `select.tsx`, `display.tsx` (`InlineAlert`, `Card`, `Badge`, `Avatar`, `ProgressBar`, `DailySegments`, `EmptyState`), `controls.tsx` (`Tabs`, `NavItem`, `isActivePath`, `Switch`, `RadioCards`), `overlay.tsx` (`Dialog`, `ConfirmDialog`, `Sheet`), `toast.tsx` (`ToastView`, `TOAST_REGION_CLASSES`), `DoneCheck.tsx` + `doneMoment.ts` (the done moment); tests in `ui/__tests__/`
-- `src/app/dev/kit/` — `/dev/kit` gallery (`page.dev.tsx`, development only; `KitGallery.tsx`)
-- `src/app/dev/auth/` — `/dev/auth?page=login|signup|forgot` (`page.dev.tsx`, development only; `AuthPreview.tsx`): the auth pages in board 06's drawn states, `&reset=1` shows the reset links, `&state=empty`
+- `src/app/(frontend)/dev/kit/` — `/dev/kit` gallery (`page.dev.tsx`, development only; `KitGallery.tsx`)
+- `src/app/(frontend)/dev/auth/` — `/dev/auth?page=login|signup|forgot` (`page.dev.tsx`, development only; `AuthPreview.tsx`): the auth pages in board 06's drawn states, `&reset=1` shows the reset links, `&state=empty`
 - `src/lib/logOut.ts` — `logOutAndLeave()` (account menu and Settings)
 - `tasks/TaskDeleteConfirm.tsx`, `tasks/deleteConfirmState.ts` — BUG-05 "Delete this task?" (pure request/confirm/cancel and copy); tests in `components/__tests__/bug05.test.ts`
 - `DashboardSearch.tsx` — expandable search box with its own state, so typing does not re-render the dashboard page (it filters nothing yet)
@@ -191,3 +191,20 @@ shadcn (`shadcn/`)
 ## Root config
 - `package.json`, `pnpm-lock.yaml`, `next.config.*`, `tailwind.config.*`, `tsconfig.json`, `Dockerfile`, `.env.example`, `codegraph.json`
 - `eslint.config.mjs` — NEXT-16 flat ESLint 9 config (`pnpm lint` = `eslint .`): `eslint-config-next` core-web-vitals + typescript, jsx-a11y recommended rules, `no-console`, the DEMO-01 `no-restricted-imports` block; react-hooks 7's React Compiler rules off; ignores `.next/`, `.claude/`, `.codegraph/`
+
+## CMS (CMS-01, plan 62, Payload 3)
+- `src/payload.config.ts` — Payload config: `cms-users`, `media`, `dev-projects`, `dev-experiences`; globals `home`, `header`, `footer`, `developer-profile`; Postgres adapter (`push: false`, `prodMigrations`), `/cms-api`, GraphQL off, Blob plugin only with a token, `cms-setup` bin
+- `src/payload-types.ts` — generated (`pnpm cms:types`); `src/payload-migrations/` — schema and `seed_initial_content` migrations, `index.ts` lists them
+- `src/app/(payload)/` — second root layout: `layout.tsx` (minimal html while off), `admin/[[...segments]]/` (admin UI, `importMap.js` generated), `cms-api/[...slug]/route.ts` (REST), `cms-preview/route.ts` and `exit/route.ts` (draft mode), `cms-media/[file]/route.ts` (local uploads)
+- `src/cms/enabled.ts` — `cmsEnabled`, `blobEnabled`, `CMS_ROUTES`/`isCmsRoute`, `isFirstUserPath`
+- `src/cms/load.ts` — `getHomeContent`, `getDeveloperContent`, `loadWithFallback` (3 s, code content on any failure), `unstable_cache` under tags
+- `src/cms/revalidate.ts` — `CMS_TAGS`, `shouldRevalidate`, `revalidateHooks`; `src/cms/errors.ts` — `describeCmsError` (no connection details)
+- `src/cms/access.ts` — editors-only access; `src/cms/fields.ts` — field builders and validators (`headingEm`, URLs, YYYY-MM)
+- `src/cms/blocks/homeBlocks.ts`, `globals/home.ts`, `globals/developerProfile.ts`, `collections/cmsUsers.ts`, `collections/media.ts`, `collections/developer.ts` — the schema
+- `src/cms/map/home.ts`, `map/developer.ts` — pure mappers from Payload docs to the page types; `seed/toDocs.ts` — the inverse, for the seed migration
+- `src/cms/codeContent.ts` — `CODE_HOME`, `CODE_DEVELOPER` (code content = fallback); `types.ts` — `HomeContent`, `DeveloperSource`
+- `src/cms/preview.ts`, `previewUrl.ts`, `PreviewRefresh.tsx` — draft mode and live preview; `localMedia.ts` — `/cms-media` serving
+- `src/cms/payloadReady.ts` — `payloadReady(label)`: can Payload start (per-request `cache`); `/admin` and `/cms-api` ask it first. `src/cms/unavailable.ts` — `CMS_UNAVAILABLE`, `logCmsFailure`. `src/cms/logger.ts` — Payload logger that drops its connect-failure line
+- `src/cms/setup.ts` + `scripts/cms-setup-guard.mjs` — `pnpm cms:setup` (first editor; the user runs it)
+- `src/app/(frontend)/(marketing)/MarketingShell.tsx`, `HomeView.tsx`, `pricing/PricingView.tsx` — the synchronous views the async pages and layout render with loaded content
+- Tests: `src/cms/__tests__/cms.test.ts`, `src/__tests__/proxyCms.test.ts`

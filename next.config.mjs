@@ -1,3 +1,4 @@
+import { withPayload } from '@payloadcms/next/withPayload';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants.js';
 
 // NEXT-16 (plan 61): `pnpm build` runs `next build --webpack` because /developer mobile LCP regresses under Turbopack
@@ -10,6 +11,9 @@ const nextConfig = (phase) => {
     if (!url || !/^https?:\/\/[^\s]+$/.test(url)) {
       throw new Error('NEXT_PUBLIC_API_URL must be set to an absolute http(s) URL at build time.');
     }
+    // CMS-01: Payload 3.94 needs Node ^22.23.5 || ^24.22.3 || >=26.13.1. Vercel's "22.x" prints no patch version,
+    // so the build log names it (a log only: the build must not change behaviour on its own).
+    console.warn(`[build] Node ${process.version}`);
   }
   return {
     output: 'standalone',
@@ -20,9 +24,13 @@ const nextConfig = (phase) => {
     // into <body> for clients it doesn't list as bots; our metadata is static, so waiting for it costs nothing,
     // and tools outside that list (Lighthouse, some link previews) then read it from <head>.
     htmlLimitedBots: /.*/,
-    // FEAT-07d: the OAuth consent page must never be framed (clickjacking an Allow click).
+    // CMS-01: no X-Powered-By on any page (withPayload would otherwise add "Next.js, Payload" everywhere).
+    poweredByHeader: false,
+    // CMS-01: portfolio images uploaded to Vercel Blob.
+    images: { remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }] },
     async headers() {
       return [
+        // FEAT-07d: the OAuth consent page must never be framed (clickjacking an Allow click).
         {
           source: '/oauth/:path*',
           headers: [
@@ -30,9 +38,34 @@ const nextConfig = (phase) => {
             { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
           ],
         },
+        // CMS-01: the Payload admin may frame only itself (its live preview); nobody else may frame it.
+        {
+          source: '/admin/:path*',
+          headers: [
+            { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+            { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+          ],
+        },
       ];
     },
   };
 };
 
-export default nextConfig;
+/**
+ * CMS-01 (plan 62 §1): Payload's Next integration (bundling rules for its server packages). withPayload also adds a
+ * `Critical-CH: Sec-CH-Prefers-Color-Scheme` rule on every path, which makes Chrome retry a first visit to read the
+ * hint; only the admin uses it, so that rule is scoped to /admin.
+ */
+const scopePayloadHeaders = (config) => ({
+  ...config,
+  async headers() {
+    const rules = (await config.headers?.()) ?? [];
+    return rules.map((rule) =>
+      rule.source === '/:path*' && rule.headers.some((h) => h.key === 'Critical-CH') ? { ...rule, source: '/admin/:path*' } : rule
+    );
+  },
+});
+
+const config = (phase) => scopePayloadHeaders(withPayload(nextConfig(phase)));
+
+export default config;

@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { OG_ALT } from "./(marketing)/seo";
+import { OG_ALT } from "./(frontend)/(marketing)/seo";
 
 /**
  * RD-6 (plan 58 §6): board 03's Open Graph image, redrawn in Field notes (light). `next/og` renders without CSS
@@ -34,7 +34,7 @@ export const OG_ROWS = [
   { title: "30-minute run", done: false },
 ] as const;
 
-const FONT_DIR = join(process.cwd(), "src/app/(marketing)/og-fonts");
+const FONT_DIR = join(process.cwd(), "src/app/(frontend)/(marketing)/og-fonts");
 const font = (file: string) => readFile(join(FONT_DIR, file));
 
 function Check({ px, stroke }: { px: number; stroke: number }) {

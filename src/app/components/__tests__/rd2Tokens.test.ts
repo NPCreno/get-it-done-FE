@@ -12,9 +12,9 @@ const APP = join(process.cwd(), "src/app");
 
 const EXEMPT: Record<string, string> = {
   // The demo's sample projects: project colours are data, like PROJECT_COLORS (src/lib/projectColors.ts).
-  "demo/fake/seed.ts": "demo project colours (data)",
+  "(frontend)/demo/fake/seed.ts": "demo project colours (data)",
   // RD-6: board 21's sample task titles ("Send invoice #0418", "Review PR #212") read as hex to the gate. Data only.
-  "(marketing)/blocks/visuals/winsSample.ts": "homepage sample task titles (data, not colours)",
+  "(frontend)/(marketing)/blocks/visuals/winsSample.ts": "homepage sample task titles (data, not colours)",
   // RD-6: next/og renders the OG image without CSS variables, so plan 58 §6's Field notes palette is written out.
   "opengraph-image.tsx": "OG image: next/og has no CSS variables",
 };
@@ -51,7 +51,7 @@ describe("RD-2 Phase 2 done: the whole src/app tree is on theme tokens", () => {
 
   it("scans the whole tree, including the files every batch converted", () => {
     expect(files.length).toBeGreaterThan(150);
-    for (const f of ["components/auth/LoginForm.tsx", "components/oauth/ConsentView.tsx", "demo/DemoLayout.tsx", "components/ServerWakeBanner.tsx", "components/loaderClasses.ts", "components/shell/AppShell.tsx", "components/ui/controls.tsx", "(auth)/login/page.tsx"]) {
+    for (const f of ["components/auth/LoginForm.tsx", "components/oauth/ConsentView.tsx", "(frontend)/demo/DemoLayout.tsx", "components/ServerWakeBanner.tsx", "components/loaderClasses.ts", "components/shell/AppShell.tsx", "components/ui/controls.tsx", "(frontend)/(auth)/login/page.tsx"]) {
       expect(files).toContain(f);
     }
   });

@@ -9,7 +9,7 @@ import { createPresence, PAGE_IN_MAX_MS } from "@/hooks/presence";
  * slow staggers (the old `fade-in-delay-4` settled 1.3 s after navigation).
  */
 const read = (rel: string) => readFileSync(path.resolve(__dirname, "../../../..", rel), "utf8");
-const css = read("src/app/globals.css");
+const css = read("src/app/(frontend)/globals.css");
 
 /** The declarations of one top-level rule, whitespace-collapsed. */
 function rule(selector: string): string {
