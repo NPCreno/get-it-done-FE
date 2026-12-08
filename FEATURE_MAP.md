@@ -41,6 +41,12 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - `/pricing` (open, signed in or out): `pricing/page.tsx` → `pricing.content.ts`: the Free plan ($0, "Free for now. No card needed."), board 05's five rows, Get Started Free / Try the Demo, three questions.
 - SEO: `robots.ts`, `sitemap.ts`, `opengraph-image.tsx` (board 03 in Field notes), canonical and OG/Twitter metadata on both pages through `metadataBase`.
 
+
+## Developer portfolio (DEV-01c, plan 60)
+- `/developer` (open to everyone, signed in or not; no redirect, no cookie change): the Bento profile grid. Tiles come from `profileLayout` in order (= placement = tab order at every width): hero (Get in touch mailto, GitHub, LinkedIn), status, frontend stack, Get It Done, experience, toolbox, education, learning, Stash It, contact (Email me, copy email with "Email copied", GitHub, LinkedIn). 12 columns from 1024, 6 from 760, one column below with the mobile board's shorter text. Pill nav with scroll spy (Profile, Work, Experience, Contact); under 760 the nav is the logo plus a Contact mailto.
+- `/developer/projects/stash-it` and `/developer/projects/get-it-done`: the case study template (header, role, screens, what I built, highlights, stack, team, next time, previous/next project, Get in touch); absent tiles render nothing and the row widens. Drafts (`hardware-to-cloud`, `ml-mobile`) and unknown slugs 404 with "That project isn't here."
+- Content is code-first in `src/features/developer/content/` (Payload-shaped, Phase 7 swaps `getDeveloperData()`). No screenshots yet: `media` is absent, tiles are text only. No backend call.
+
 ## Demo (signed out)
 - `/demo`: `demo/page.tsx` → `DemoRuntimeBoundary` (in-browser fake API installed through `installApiTransport`, no backend requests) → `DemoLayout` (the R1 `AppShell`: Today only, Log in / Sign up free, the demo notice) → `DemoBody` → the shared `components/dashboard/DashboardView`. Reset demo swaps in a fresh store. Linked from `/login` and `/signup` ("Try the demo"). The Pomodoro timer uses `localStorage` and is shared with the real dashboard in the same browser (accepted, DEMO-01).
 
