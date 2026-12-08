@@ -1,6 +1,7 @@
 import {
   getDashboardData,
   getMonth,
+  getReviewMonth,
   getStreakCount,
   getTaskCompletionTrend,
   getTaskDistributionData,
@@ -92,6 +93,12 @@ export const todaySpec = (id: string, tz: string, localDate: string) => ({
 export const monthSpec = (id: string, month: string, tz: string) => ({
   queryKey: qk.month(id, month, tz),
   queryFn: async ({ signal }: Ctx) => unwrap(await getMonth(id, month, tz, { signal })),
+});
+
+/** RD-5 "My month" (board 19 "Month in review"). */
+export const reviewMonthSpec = (id: string, month: string, tz: string) => ({
+  queryKey: qk.reviewMonth(id, month, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getReviewMonth(id, month, tz, { signal })),
 });
 
 // ------------------------------------------------------------------- chat (FEAT-05)

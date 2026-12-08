@@ -10,6 +10,7 @@ vi.mock("@/app/api/taskRequests", () => ({
   getStreakCount: vi.fn(() => ok({ count: 0 })),
   getToday: vi.fn(() => ok({})),
   getMonth: vi.fn(() => ok({})),
+  getReviewMonth: vi.fn(() => ok({})),
 }));
 vi.mock("@/app/api/projectsRequests", () => ({
   getProjectsForUser: vi.fn(() => ok([])),
@@ -24,6 +25,7 @@ import { qk } from "../keys";
 import {
   distributionSpec,
   monthSpec,
+  reviewMonthSpec,
   profileSpec,
   projectSpec,
   projectsSpec,
@@ -63,6 +65,8 @@ describe("key <=> request: the request is built from the key parameters", () => 
     ["distribution", () => distributionSpec("u1", "11", "2026", TZ), tasks.getTaskDistributionData, ["u1", "11", "2026", TZ], ["analytics", "distribution", "2026", "11", TZ]],
     ["streak", () => streakSpec("u1", TZ), tasks.getStreakCount, ["u1", TZ], ["analytics", "streak", TZ]],
     ["month", () => monthSpec("u1", "2026-11", TZ), tasks.getMonth, ["u1", "2026-11", TZ], ["analytics", "month", "2026-11", TZ]],
+    // RD-5: "My month" sends the zone too, and sits under the analytics prefix (task events refresh it).
+    ["review month", () => reviewMonthSpec("u1", "2026-11", TZ), tasks.getReviewMonth, ["u1", "2026-11", TZ], ["analytics", "review-month", "2026-11", TZ]],
   ] as const;
 
   for (const [name, make, helper, args, tail] of cases) {
@@ -96,6 +100,7 @@ describe("hierarchy and isolation", () => {
     expect(starts(qk.projectTasks("u1", "P1", w), qk.tasks("u1"))).toBe(true);
     expect(starts(qk.summary("u1", w), qk.analytics("u1"))).toBe(true);
     expect(starts(qk.today("u1", TZ, "2026-11-10"), qk.analytics("u1"))).toBe(true);
+    expect(starts(qk.reviewMonth("u1", "2026-11", TZ), qk.analytics("u1"))).toBe(true);
     expect(starts(qk.month("u1", "2026-11", TZ), qk.analytics("u1"))).toBe(true);
     expect(starts(qk.project("u1", "P1"), qk.projects("u1"))).toBe(true);
   });

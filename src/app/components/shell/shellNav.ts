@@ -1,8 +1,8 @@
 /**
  * R1 the shell's navigation (board 07). Routes are unchanged; the labels are the board's:
- * `/dashboard` is "Today", `/profileSettings` is "Settings".
+ * `/dashboard` is "Today", `/profileSettings` is "Settings". RD-5 adds "My month" (`/month`).
  */
-export type ShellNavKey = "today" | "projects" | "notifications" | "settings";
+export type ShellNavKey = "today" | "projects" | "month" | "notifications" | "settings";
 
 export interface ShellNavEntry {
   key: ShellNavKey;
@@ -13,6 +13,8 @@ export interface ShellNavEntry {
 export const SHELL_NAV: ShellNavEntry[] = [
   { key: "today", href: "/dashboard", label: "Today" },
   { key: "projects", href: "/projects", label: "Projects" },
+  // RD-5 (plan 57b §3): "My month", after Projects. Board 07 doesn't draw it (a listed deviation).
+  { key: "month", href: "/month", label: "My month" },
   { key: "notifications", href: "/notifications", label: "Notifications" },
   { key: "settings", href: "/profileSettings", label: "Settings" },
 ];

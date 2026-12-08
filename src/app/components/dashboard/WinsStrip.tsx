@@ -1,7 +1,6 @@
 "use client";
 import { Award, Check, Plus } from "lucide-react";
 import { DailySegments } from "@/app/components/ui/display";
-import { PHASE5_ENABLED } from "@/lib/dashboardFlags";
 import type { Streak, Today } from "@/app/contracts/responses";
 import { CardStatus, type CardLoad } from "./CardStatus";
 import { DASH_COPY, milestoneNote, ofPlannedText } from "./dashboardCopy";
@@ -9,7 +8,7 @@ import { DASH_BTN, DASH_CARD, DASH_CH } from "./dashClasses";
 
 /**
  * Board 18 "Today's wins": done of planned (one segment per planned task), a chip per task finished today (newest
- * first), the one-time milestone note, and (Phase 5) "Wrap up the day". A brand-new account (no tasks at all) gets
+ * first), the one-time milestone note, and (RD-5) "Wrap up the day". A brand-new account (no tasks at all) gets
  * the board's invitation instead. From 900 px it is one row: `auto 1fr auto`.
  */
 interface WinsStripProps {
@@ -19,7 +18,7 @@ interface WinsStripProps {
   /** The summary says the account has no tasks at all (board 18 "brand-new account"). */
   brandNew: boolean;
   onAddFirst: () => void;
-  /** Phase 5 (board 19) "Wrap up the day"; nothing renders until `PHASE5_ENABLED`. */
+  /** RD-5 (board 19) "Wrap up the day": opens the dialog. Omitted, the button renders nothing. */
   onWrapUp?: () => void;
 }
 
@@ -99,7 +98,7 @@ export default function WinsStrip({ today, streak, todayLoad, brandNew, onAddFir
               </ul>
             )}
           </div>
-          {PHASE5_ENABLED && onWrapUp ? (
+          {onWrapUp ? (
             <button type="button" onClick={onWrapUp} className={`${DASH_BTN} !bg-none !bg-surface-raised !text-th-ink-hd border border-solid !border-dash-strong !shadow-none`}>
               {DASH_COPY.wins.wrapUp}
             </button>

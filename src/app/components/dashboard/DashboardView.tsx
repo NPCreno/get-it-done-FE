@@ -1,5 +1,5 @@
 "use client";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import ToastHost from "@/app/components/ToastHost";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import LoadingPage from "@/app/components/loader";
@@ -10,6 +10,8 @@ import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import { useToastController } from "@/hooks/useToastController";
+import type { ToastController } from "@/hooks/toastController";
+import type { Today } from "@/app/contracts/responses";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import DashboardHeader from "./DashboardHeader";
 import DistributionCard from "./DistributionCard";
@@ -19,6 +21,7 @@ import StreakCard from "./StreakCard";
 import TaskBoard from "./TaskBoard";
 import TrendCard from "./TrendCard";
 import WinsStrip from "./WinsStrip";
+import WrapDialog from "./WrapDialog";
 import { useDashboardData } from "./useDashboardData";
 
 /**
@@ -27,8 +30,27 @@ import { useDashboardData } from "./useDashboardData";
  * reads): the lint override in `.eslintrc.json` enforces that for this folder.
  * `notice` (RD-3): a card the signed-in dashboard puts under the header (the one-time "New: pick a look");
  * /demo passes none.
+ * RD-5 (board 19): "Wrap up the day" opens `WrapDialog` here (also in /demo). The signed-in page adds `prompt` (the
+ * evening prompt or the month card, in the `notice` slot) and `monthReviewHref` (the month card's link to
+ * `/month`); /demo passes neither, so it asks for no preferences and links nowhere it can't go.
  */
-export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
+export interface DashboardPromptContext {
+  today: Today | undefined;
+  /** Local "YYYY-MM-DD". */
+  todayDate: string;
+  openWrap: () => void;
+  /** How many times the wrap dialog has opened on this page (the evening prompt counts as seen once it has). */
+  wrapOpens: number;
+  toast: ToastController;
+}
+
+export interface DashboardViewProps {
+  notice?: ReactNode;
+  prompt?: (ctx: DashboardPromptContext) => ReactNode;
+  monthReviewHref?: (month: string) => string;
+}
+
+export default function DashboardView({ notice, prompt, monthReviewHref }: DashboardViewProps = {}) {
 
   // One toast controller for the page: the host and every handler below share it.
   const toast = useToastController();
@@ -43,6 +65,13 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
   const firstLoad = useFirstLoad(data.pageLoading);
   const loader = usePresence(firstLoad);
   const pageIn = usePageIn(loader.leaving);
+  // RD-5: the wrap dialog, and how often it has opened (the evening prompt reads it as "seen").
+  const [wrapOpen, setWrapOpen] = useState(false);
+  const [wrapOpens, setWrapOpens] = useState(0);
+  const openWrap = () => {
+    setWrapOpen(true);
+    setWrapOpens((n) => n + 1);
+  };
 
   // Toast only. Counts and task lists come from the refetch, never from the message text.
   const notify = (message: string, type: "info" | "success" | "error" | "warning") => {
@@ -72,6 +101,7 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
           <>
             <DashboardHeader doneCount={data.today?.doneCount} />
             {notice}
+            {prompt?.({ today: data.today, todayDate: data.todayDate, openWrap, wrapOpens, toast })}
             <StatsRow data={data} />
             <WinsStrip
               today={data.today}
@@ -79,6 +109,7 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
               todayLoad={data.todayLoad}
               brandNew={data.summaryState.status === "ready" && data.dashboardData.all_tasks === 0}
               onAddFirst={() => editor.open({ mode: "create" })}
+              onWrapUp={openWrap}
             />
             <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] min-[900px]:items-stretch min-[900px]:gap-5">
               <TaskBoard
@@ -101,6 +132,7 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
                 data={data.monthData}
                 load={data.monthLoad}
                 onShow={data.showMonth}
+                reviewHref={monthReviewHref?.(data.month)}
               />
             </div>
           </>
@@ -112,6 +144,17 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
       {loader.mounted && <LoadingPage leaving={loader.leaving} />}
 
       <TaskEditorDialog editor={editor} projects={data.projectOptions} />
+
+      {data.today && (
+        <WrapDialog
+          open={wrapOpen}
+          onOpenChange={setWrapOpen}
+          today={data.today}
+          streak={data.streak}
+          todayDate={data.todayDate}
+          toast={toast}
+        />
+      )}
 
       <TaskDeleteConfirm flow={taskDelete} />
 

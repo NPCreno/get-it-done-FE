@@ -6,6 +6,7 @@ import { getAccessToken, getWeekRange, parseJwt } from "@/app/utils/utils";
 import {
   distributionSpec,
   monthSpec,
+  reviewMonthSpec,
   profileSpec,
   projectSpec,
   projectSummarySpec,
@@ -146,6 +147,20 @@ export function useMonth(month: string) {
   const id = useSessionUserId();
   const tz = browserTimeZone();
   return useQuery({ ...monthSpec(id ?? "", month, tz), enabled: !!id, placeholderData: keepPreviousData });
+}
+
+/**
+ * RD-5: the month in review ("YYYY-MM"). `enabled: false` asks nothing (the month card asks only when the
+ * preferences say the card may show). The previous month stays on screen while the next loads.
+ */
+export function useReviewMonth(month: string, opts: { enabled?: boolean } = {}) {
+  const id = useSessionUserId();
+  const tz = browserTimeZone();
+  return useQuery({
+    ...reviewMonthSpec(id ?? "", month, tz),
+    enabled: !!id && !!month && opts.enabled !== false,
+    placeholderData: keepPreviousData,
+  });
 }
 
 /** R3: the projects list (board 08): every own project, the shared ones, the counts and this week. */

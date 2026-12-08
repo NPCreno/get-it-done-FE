@@ -13,6 +13,11 @@
 /* ---------------------------------------------------------------- type and shape */
 
 [data-theme="classic"] {
+  /* RD-5 board 19: the wrap dialog's radius (Classic and Calm: --r-card + 6), a calendar day's radius, and the
+     title's emphasis (Field notes sets "wrap" / "in review" in italic). */
+  --mr-dw-r: 16px;
+  --mr-day-r: 4px;
+  --mr-em-style: normal;
   --f-head: var(--font-lato), Lato, system-ui, sans-serif;
   --w-head: 900;
   --f-body: var(--font-lato), Lato, system-ui, sans-serif;
@@ -99,6 +104,11 @@
 }
 
 [data-theme="calm"] {
+  /* RD-5 board 19: the wrap dialog's radius (Classic and Calm: --r-card + 6), a calendar day's radius, and the
+     title's emphasis (Field notes sets "wrap" / "in review" in italic). */
+  --mr-dw-r: 20px;
+  --mr-day-r: 5px;
+  --mr-em-style: normal;
   --f-head: var(--font-poppins), Poppins, system-ui, sans-serif;
   --w-head: 600;
   --f-body: var(--font-lato), Lato, system-ui, sans-serif;
@@ -184,6 +194,11 @@
 }
 
 [data-theme="field"] {
+  /* RD-5 board 19: the wrap dialog's radius (Classic and Calm: --r-card + 6), a calendar day's radius, and the
+     title's emphasis (Field notes sets "wrap" / "in review" in italic). */
+  --mr-dw-r: 24px;
+  --mr-day-r: 14px;
+  --mr-em-style: italic;
   --f-head: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
   --w-head: 400;
   --f-body: var(--font-manrope), Manrope, system-ui, sans-serif;
@@ -316,6 +331,19 @@
   --on-hi: #333333;
   --focus: var(--focus-ring);
   --bar-now: #FEAD03;
+  /* RD-5 board 19 (wrap up the day, month in review): the calendar's levels lv1–lv3 are the board's
+     color-mix of --bar-now into --card, flattened (lv0 = --page, lv4 = --bar-now). Day numbers take the board's
+     ink (--txt2 on lv0–lv2, --on-ok on lv3–lv4) where it reaches 4.5:1, otherwise the ink that passes
+     (themeContrast "RD-5"). --mr-on-hot-sub is the hot box's second line (the board's 80 % --on-hi, flattened). */
+  --mr-l1: #FFEDC8;
+  --mr-l2: #FFDA8E;
+  --mr-l3: #FEC44A;
+  --mr-on-l0: #676767;
+  --mr-on-l1: #676767;
+  --mr-on-l2: #333333;
+  --mr-on-l3: #333333;
+  --mr-on-l4: #333333;
+  --mr-on-hot-sub: #333333;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #1F2937;
   --txt-sub: #6B7280;
@@ -646,6 +674,19 @@
   --on-hi: #333333;
   --focus: var(--focus-ring);
   --bar-now: #FEAD03;
+  /* RD-5 board 19 (wrap up the day, month in review): the calendar's levels lv1–lv3 are the board's
+     color-mix of --bar-now into --card, flattened (lv0 = --page, lv4 = --bar-now). Day numbers take the board's
+     ink (--txt2 on lv0–lv2, --on-ok on lv3–lv4) where it reaches 4.5:1, otherwise the ink that passes
+     (themeContrast "RD-5"). --mr-on-hot-sub is the hot box's second line (the board's 80 % --on-hi, flattened). */
+  --mr-l1: #453513;
+  --mr-l2: #7C580E;
+  --mr-l3: #BC8209;
+  --mr-on-l0: #9CA3AF;
+  --mr-on-l1: #9CA3AF;
+  --mr-on-l2: #FFFFFF;
+  --mr-on-l3: #111317;
+  --mr-on-l4: #111317;
+  --mr-on-hot-sub: #333333;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #FFFFFF;
   --txt-sub: #9CA3AF;
@@ -977,6 +1018,19 @@
   --on-hi: #1C1A17;
   --focus: var(--focus-ring);
   --bar-now: #2B8A46;
+  /* RD-5 board 19 (wrap up the day, month in review): the calendar's levels lv1–lv3 are the board's
+     color-mix of --bar-now into --card, flattened (lv0 = --page, lv4 = --bar-now). Day numbers take the board's
+     ink (--txt2 on lv0–lv2, --on-ok on lv3–lv4) where it reaches 4.5:1, otherwise the ink that passes
+     (themeContrast "RD-5"). --mr-on-hot-sub is the hot box's second line (the board's 80 % --on-hi, flattened). */
+  --mr-l1: #D0E5D6;
+  --mr-l2: #A0CAAC;
+  --mr-l3: #66AB7A;
+  --mr-on-l0: #5C574F;
+  --mr-on-l1: #5C574F;
+  --mr-on-l2: #1C1A17;
+  --mr-on-l3: #1C1A17;
+  --mr-on-l4: #000000;
+  --mr-on-hot-sub: #493713;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #1C1A17;
   --txt-sub: #5C574F;
@@ -1307,6 +1361,19 @@
   --on-hi: #1C1A17;
   --focus: var(--focus-ring);
   --bar-now: #53D86A;
+  /* RD-5 board 19 (wrap up the day, month in review): the calendar's levels lv1–lv3 are the board's
+     color-mix of --bar-now into --card, flattened (lv0 = --page, lv4 = --bar-now). Day numbers take the board's
+     ink (--txt2 on lv0–lv2, --on-ok on lv3–lv4) where it reaches 4.5:1, otherwise the ink that passes
+     (themeContrast "RD-5"). --mr-on-hot-sub is the hot box's second line (the board's 80 % --on-hi, flattened). */
+  --mr-l1: #2A452B;
+  --mr-l2: #36713D;
+  --mr-l3: #44A353;
+  --mr-on-l0: #ADA79B;
+  --mr-on-l1: #F3F1EC;
+  --mr-on-l2: #F3F1EC;
+  --mr-on-l3: #141311;
+  --mr-on-l4: #141311;
+  --mr-on-hot-sub: #493713;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #F3F1EC;
   --txt-sub: #ADA79B;
@@ -1637,6 +1704,19 @@
   --on-hi: #14201A;
   --focus: var(--focus-ring);
   --bar-now: #1F5C46;
+  /* RD-5 board 19 (wrap up the day, month in review): the calendar's levels lv1–lv3 are the board's
+     color-mix of --bar-now into --card, flattened (lv0 = --page, lv4 = --bar-now). Day numbers take the board's
+     ink (--txt2 on lv0–lv2, --on-ok on lv3–lv4) where it reaches 4.5:1, otherwise the ink that passes
+     (themeContrast "RD-5"). --mr-on-hot-sub is the hot box's second line (the board's 80 % --on-hi, flattened). */
+  --mr-l1: #CEDBD6;
+  --mr-l2: #9AB6AC;
+  --mr-l3: #5E8A7A;
+  --mr-on-l0: #4F5E55;
+  --mr-on-l1: #4F5E55;
+  --mr-on-l2: #14201A;
+  --mr-on-l3: #000000;
+  --mr-on-l4: #FFFFFF;
+  --mr-on-hot-sub: #403E24;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #14201A;
   --txt-sub: #4F5E55;
@@ -1967,6 +2047,19 @@
   --on-hi: #14201A;
   --focus: var(--focus-ring);
   --bar-now: #7FD1A8;
+  /* RD-5 board 19 (wrap up the day, month in review): the calendar's levels lv1–lv3 are the board's
+     color-mix of --bar-now into --card, flattened (lv0 = --page, lv4 = --bar-now). Day numbers take the board's
+     ink (--txt2 on lv0–lv2, --on-ok on lv3–lv4) where it reaches 4.5:1, otherwise the ink that passes
+     (themeContrast "RD-5"). --mr-on-hot-sub is the hot box's second line (the board's 80 % --on-hi, flattened). */
+  --mr-l1: #2F483B;
+  --mr-l2: #46705B;
+  --mr-l3: #62A081;
+  --mr-on-l0: #A3B2A8;
+  --mr-on-l1: #EEF3EE;
+  --mr-on-l2: #EEF3EE;
+  --mr-on-l3: #0F1512;
+  --mr-on-l4: #0F1512;
+  --mr-on-hot-sub: #403E24;
   /* RD-2 text (Classic = today's dashboard greys; Calm/Field = their --txt/--txt2/--strong) */
   --txt-hd: #EEF3EE;
   --txt-sub: #A3B2A8;

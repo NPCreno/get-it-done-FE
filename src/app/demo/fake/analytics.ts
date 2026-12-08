@@ -14,6 +14,7 @@ import type { DemoStore, TaskRow } from "./store";
  * - Boundaries are inclusive on both ends; months are UTC.
  * - Distribution: tasks completed in the month, per existing project, ordered by project
  *   creation, zero-count projects included.
+ * - RD-5: today's `leftToday` (due today, not done). The month in review is not in /demo (Today only).
  * - R6 (today, month, streak): days are local to the request's `tz`, like the BE (R6a §0). "Planned today" is the
  *   BE's rule: due today or completed today, counted once. Streak milestones are the demo's own
  *   (`DEMO_STREAK_MILESTONES`, with 5 so the demo shows board 18's "New: 5-day streak." note); the BE's come from
@@ -111,11 +112,16 @@ export function today(store: DemoStore, clock: Clock, tz = "UTC") {
     .filter((t) => isToday(t.completedAt))
     .sort((a, b) => b.completedAt! - a.completedAt! || b.id - a.id);
   const planned = store.tasks.filter((t) => (t.status === "Complete" && isToday(t.completedAt)) || isToday(t.due));
+  // RD-5 (BE RD-5a §1): due today and not done, by due date then title; `recurring` when it has a template.
+  const left = store.tasks
+    .filter((t) => t.status !== "Complete" && isToday(t.due))
+    .sort((a, b) => a.due! - b.due! || a.title.localeCompare(b.title));
   return {
     date: localDate(clock.now(), tz),
     doneToday: done.map((t) => ({ task_id: t.task_id, title: t.title, completedAt: iso(t.completedAt!) })),
     doneCount: done.length,
     plannedCount: planned.length,
+    leftToday: left.map((t) => ({ task_id: t.task_id, title: t.title, due_date: iso(t.due!), recurring: t.template_id !== null })),
   };
 }
 

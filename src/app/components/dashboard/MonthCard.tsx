@@ -1,7 +1,7 @@
 "use client";
+import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { Month } from "@/app/contracts/responses";
-import { PHASE5_ENABLED } from "@/lib/dashboardFlags";
 import { CardRefreshFailure, CardStatus, type CardLoad } from "./CardStatus";
 import { DASH_COPY, dayCellLabel, monthTitle } from "./dashboardCopy";
 import { DASH_CARD, DASH_CH, DASH_SM, HEAT_CLASS } from "./dashClasses";
@@ -22,16 +22,16 @@ interface MonthCardProps {
   data: Month | undefined;
   load: CardLoad;
   onShow: (by: -1 | 1) => void;
-  /** Phase 5 (board 19) "Month in review"; nothing renders until `PHASE5_ENABLED`. */
-  onReview?: () => void;
+  /** RD-5 (board 19) "See your month in review" (`/month?month=`); omitted (`/demo`), the link renders nothing. */
+  reviewHref?: string;
 }
 
 /**
  * Board 18 "November so far" (replaces the heat map): previous/next month, a Sunday-first table of whole weeks with
  * the heat levels, today outlined, future days dashed, the legend, the month's three totals, and (Phase 5) the
- * month in review link. The table is the accessible form: each day says "4 Dec: 4 done"; the squares are hidden.
+ * month in review link (RD-5). The table is the accessible form: each day says "4 Dec: 4 done"; the squares are hidden.
  */
-export default function MonthCard({ month, currentMonth, today, data, load, onShow, onReview }: MonthCardProps) {
+export default function MonthCard({ month, currentMonth, today, data, load, onShow, reviewHref }: MonthCardProps) {
   const weeks = monthWeeks(month, data?.month === month ? data.days : [], today);
   const shown = data?.month === month ? data : undefined;
   return (
@@ -105,11 +105,14 @@ export default function MonthCard({ month, currentMonth, today, data, load, onSh
             <div><b className={MT_B}>{shown.activeDays}</b><span className={MT_SPAN}>{DASH_COPY.month.activeDays}</span></div>
             <div><b className={MT_B}>{shown.bestDay ? shown.bestDay.count : "—"}</b><span className={MT_SPAN}>{DASH_COPY.month.bestDay}</span></div>
           </div>
-          {PHASE5_ENABLED && onReview ? (
-            <button type="button" onClick={onReview} className="inline-flex min-h-9 items-center gap-1.5 self-start text-[13px] font-extrabold text-accent-text">
+          {reviewHref ? (
+            <Link
+              href={reviewHref}
+              className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-sm text-[13px] font-extrabold text-accent-text no-underline focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            >
               {DASH_COPY.month.review}
               <ArrowRight aria-hidden="true" strokeWidth={2} className="size-4" />
-            </button>
+            </Link>
           ) : null}
         </>
       )}

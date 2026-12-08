@@ -13,6 +13,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(routes)/projects/page.tsx` — projects: `<MainLayout><ProjectsView/></MainLayout>` only
 - `src/app/(routes)/notifications/page.tsx` — wraps `components/notifications/NotificationsView` (R4, board 10) in `MainLayout`
 - `src/app/(routes)/profileSettings/page.tsx` — wraps `components/settings/SettingsView` (R4, board 11) in `MainLayout`
+- `src/app/(routes)/month/page.tsx` — RD-5 "My month": wraps `components/month/MonthReviewView` (board 19) in `MainLayout` and `Suspense` (`?month=`)
 - `src/app/dev/r5/` — dev only (`page.dev.tsx`, `R5Preview.tsx`): board 14's task creator frames with the board's data (`?page=kit|empty|recurring|errors`; `CalendarTodayContext` pins today to 16 Nov 2026)
 - `src/app/dev/r4/` — dev only (`page.dev.tsx`): boards 10 and 11 with the boards' data on an in-browser transport (`?page=notifications|settings`)
 - `src/app/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
@@ -66,7 +67,7 @@ One line per significant source file. Paths are relative to the repo root.
 All return `ApiResult<T>`; callers check `result.ok`.
 - `userRequests.ts` — `createUser`, `getUser`, `updateUser`
 - `projectsRequests.ts` — project create, list, get, update, delete
-- `taskRequests.ts` — task and subtask CRUD, status updates, dashboard, trend, distribution, streak, today, month (R6b: every analytics call sends the browser `tz`)
+- `taskRequests.ts` — task and subtask CRUD, status updates, dashboard, trend, distribution, streak, today, month, RD-5 review month (R6b: every analytics call sends the browser `tz`)
 - `paths.ts` — pure path builders for the status routes; `contracts/__tests__/routes.test.ts` checks them against the vendored contract `routes`
 
 ## Components (`src/app/components/`)
@@ -134,7 +135,7 @@ shadcn (`shadcn/`)
 - `src/hooks/useTimer.ts` — timer hook
 - `src/app/components/tasks/` — the one task editor (ARCH-01 PR B): `useTaskEditor.ts` (`open`/`close`/`submit`, own Formik form, the only writer of `selectedTaskData`), `TaskEditorDialog.tsx` (renders the unchanged `TaskModal`), `taskSaveOutcome.ts` (pure `outcomeOf`: failure keeps the modal open and the values), tests in `__tests__/`, `useTaskDelete.ts` (single and recurring delete, takes the page's toast and editor)
 - `src/app/components/tasks/` FEAT-09 additions: `assignee.ts` (pure rules: options, visibility, the edit-save decision, chip and "in <project>" labels, `canDeleteTask`), `AssigneeSelect.tsx`, `AssigneeChip.tsx`; `src/lib/sharing.ts` (`SharingContext`, off in `/demo`); tests in `src/lib/__tests__/sharedTasks.test.ts`; FE-only fixtures `tasks-shared.json`, `notification-assignment.json`
-- `src/app/components/dashboard/` — the layout-free dashboard body shared by `/dashboard` and `/demo` (ARCH-01 PR C): `DashboardView.tsx` (no props; toast, editor, loader, Pomodoro, recurring-delete dialog), `DashboardHeader.tsx`, `StatsRow.tsx`, `TaskBoard.tsx` (board 18 Recent Tasks), R6b (plan 55-R6b, board 18): `WinsStrip.tsx` ("Today's wins", brand-new state), `TrendCard.tsx`, `DistributionCard.tsx`, `StreakCard.tsx` ("Longest yet" ribbon, next milestone), `MonthCard.tsx` ("November so far", month nav), `CardStatus.tsx` (card loading/error), pure `dashboardCopy.ts` (every board string), `monthGrid.ts`, `trendPath.ts`, `donut.ts`, `dashClasses.ts` (class strings on the `--dash-*` tokens), tests in `dashboard/__tests__/`; `useDashboardData.ts` (the queries and load states). A lint override blocks layout hooks, `MainLayout` and token reads here and in `tasks/`
+- `src/app/components/dashboard/` — the layout-free dashboard body shared by `/dashboard` and `/demo` (ARCH-01 PR C): `DashboardView.tsx` (no props; toast, editor, loader, Pomodoro, recurring-delete dialog), `DashboardHeader.tsx`, `StatsRow.tsx`, `TaskBoard.tsx` (board 18 Recent Tasks), R6b (plan 55-R6b, board 18): `WinsStrip.tsx` ("Today's wins", brand-new state), `TrendCard.tsx`, `DistributionCard.tsx`, `StreakCard.tsx` ("Longest yet" ribbon, next milestone), `MonthCard.tsx` ("November so far", month nav, RD-5 link to `/month`), RD-5 (plan 57b, board 19): `WrapDialog.tsx` ("Wrap up the day", Move to tomorrow with Undo), pure `wrapCopy.ts`, `CardStatus.tsx` (card loading/error), pure `dashboardCopy.ts` (every board string), `monthGrid.ts`, `trendPath.ts`, `donut.ts`, `dashClasses.ts` (class strings on the `--dash-*` tokens), tests in `dashboard/__tests__/`; `useDashboardData.ts` (the queries and load states). A lint override blocks layout hooks, `MainLayout` and token reads here and in `tasks/`
 - `src/app/components/projects/` — R3 (boards 08/09): `ProjectsView.tsx` (the list: header, tabs, week line, rows, empty state, "Shared with me"), `ProjectRow.tsx` (`ProjectRow`, `ProjectList`, type classes), `ProjectPageView.tsx` (`/projects/[id]`: breadcrumb, head and menus, summary row, Up next with `QuickAdd`, Done with Show more, dialogs), `ProjectTaskRows.tsx` (`OpenTaskRow`, `DoneTaskRow`), `ProjectAbout.tsx` (About aside, members, Open chat), `projectCopy.ts` / `projectPage.ts` (pure copy and rules), `ProjectEditorDialog.tsx` (renders `ProjectModal`, restyled with the kit in R3), `useProjectEditor.ts` (own Formik form for the project fields, `open(projectId?)`/`close`/`submit`/`remove`, one prefill per editing session), `projectPrefill.ts` (pure `shouldPrefill`, `projectFormValuesOf`), tests in `__tests__/`
 - `src/hooks/presence.ts` (pure `createPresence`, `nextFirstLoad`, `nextPageIn`), `usePresence.ts` (`usePresence`, `useFirstLoad`, `usePageIn`) — the full-page loader's show/hide (UX-04); tests in `src/hooks/__tests__/presence.test.ts`
 - `src/hooks/toastController.ts` (framework-independent, owns timers), `useToastController.ts` (one per page, disposed on unmount) — toast state; tests in `src/hooks/__tests__/`
@@ -151,7 +152,11 @@ shadcn (`shadcn/`)
 - `src/app/components/__tests__/rd2Tokens.test.ts` — RD-2 grep gate (Phase 2 done, 52-4): the whole `src/app` tree except `page.tsx` and `demo/fake/seed.ts` contains no hex colour and no `isDark ?` colour ternary, and no `dark:` utility is left in `src/app`
 - `src/lib/timerPhase.ts` — `timerPhase()` (`idle | running | paused`) and `timerCopy()`: every Pomodoro label comes from the phase
 - `src/lib/utils.ts` — shadcn class-name helper
-- `src/lib/localDay.ts` — R6b, pure: `localDateIn(tz)`, `localMonthIn(tz)`, `msUntilNextLocalDay`, `shiftMonth`; `src/lib/dashboardFlags.ts` — `PHASE5_ENABLED` (off: hides "Wrap up the day" and "See your month in review")
+- `src/lib/localDay.ts` — R6b, pure: `localDateIn(tz)`, `localMonthIn(tz)`, `msUntilNextLocalDay`, `shiftMonth`
+- `src/lib/moveToTomorrow.ts` — RD-5, pure: the same local time one day later in a zone (DST-safe)
+- `src/lib/todayPrompts.ts` — RD-5, pure: the evening prompt (`gid_wrap_prompt`) and month card rules, `pickPrompt`, the dev `?hour=` override
+- `src/app/components/prompts/TodayPrompts.tsx` — RD-5: the evening prompt and the "first visit of the month" card on the signed-in Today (kit `Card`)
+- `src/app/components/month/` — RD-5 "My month" (board 19): `MonthReviewView.tsx`, pure `monthReviewCopy.ts` (every string, title/subtitle/box labels, effort rows), `monthReviewGrid.ts` (Monday-first weeks, levels), `monthReviewRoute.ts` (`?month=` rules, hrefs); tests in `month/__tests__/`
 - `src/lib/focusFallback.ts` — `focusFallback(ref)`: after a delete removes the focused opener, moves focus to a page heading
 - `src/app/utils/utils.tsx` — `getAccessToken`, `parseJwt`, `base64UrlDecode`, week-range helper
 - `src/app/utils/clientIp.ts` — `getClientIp(headers)`
