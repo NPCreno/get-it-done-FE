@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import { Check, Flame } from "lucide-react";
 import { Dialog as Root, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
 import type { Streak, Today, TodayLeft } from "@/app/contracts/responses";
@@ -76,10 +76,13 @@ export interface WrapDialogProps {
   todayDate: string;
   /** The page's toast: "Moved to tomorrow." with Undo. */
   toast: ToastController;
+  /** Where focus goes on close when the opener is gone (the evening prompt hides once the dialog opens). */
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
 }
 
-export default function WrapDialog({ open, onOpenChange, today, streak, todayDate, toast }: WrapDialogProps) {
+export default function WrapDialog({ open, onOpenChange, today, streak, todayDate, toast, fallbackFocusRef }: WrapDialogProps) {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const openerRef = useRef<Element | null>(null);
   const update = useUpdateTask();
   // Rows moved in this sitting leave at once; the today refetch then drops them for good. Undo brings one back.
   const [moved, setMoved] = useState<ReadonlySet<string>>(new Set());
@@ -133,8 +136,18 @@ export default function WrapDialog({ open, onOpenChange, today, streak, todayDat
         overlayClassName={WRAP_CLASSES.overlay}
         className={WRAP_CLASSES.content}
         onOpenAutoFocus={(e) => {
+          openerRef.current = document.activeElement;
           e.preventDefault();
           closeRef.current?.focus();
+        }}
+        onCloseAutoFocus={(e) => {
+          const opener = openerRef.current;
+          // The prompt's button unmounts as the dialog opens, so the opener can already be the body here.
+          const gone = !opener || opener === document.body || !opener.isConnected;
+          if (gone && fallbackFocusRef?.current) {
+            e.preventDefault();
+            fallbackFocusRef.current.focus();
+          }
         }}
       >
         <p className={WRAP_CLASSES.date}>{longDateLabel(todayDate)}</p>

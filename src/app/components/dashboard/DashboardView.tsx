@@ -68,6 +68,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref }: Dashb
   // RD-5: the wrap dialog, and how often it has opened (the evening prompt reads it as "seen").
   const [wrapOpen, setWrapOpen] = useState(false);
   const [wrapOpens, setWrapOpens] = useState(0);
+  const wrapButtonRef = useRef<HTMLButtonElement>(null);
   const openWrap = () => {
     setWrapOpen(true);
     setWrapOpens((n) => n + 1);
@@ -110,6 +111,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref }: Dashb
               brandNew={data.summaryState.status === "ready" && data.dashboardData.all_tasks === 0}
               onAddFirst={() => editor.open({ mode: "create" })}
               onWrapUp={openWrap}
+              wrapButtonRef={wrapButtonRef}
             />
             <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] min-[900px]:items-stretch min-[900px]:gap-5">
               <TaskBoard
@@ -153,6 +155,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref }: Dashb
           streak={data.streak}
           todayDate={data.todayDate}
           toast={toast}
+          fallbackFocusRef={wrapButtonRef}
         />
       )}
 

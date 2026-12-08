@@ -22,14 +22,16 @@ describe("RD-5 response schemas", () => {
   });
 
   it("today: an R6a payload without leftToday still parses, with none left", () => {
-    const { leftToday: _drop, ...old } = data("today-left");
+    const old = data("today-left");
+    delete old.leftToday;
     expect(TodaySchema.parse(old).leftToday).toEqual([]);
     expect(TodaySchema.parse(data("today")).leftToday).toBeInstanceOf(Array);
   });
 
   it("today: a leftToday row without recurring reads as not recurring; a bad due date fails", () => {
     const d = data("today-left");
-    const { recurring: _r, ...row } = d.leftToday[0];
+    const row = { ...d.leftToday[0] };
+    delete row.recurring;
     expect(TodaySchema.parse({ ...d, leftToday: [row] }).leftToday[0].recurring).toBe(false);
     expect(TodaySchema.safeParse({ ...d, leftToday: [{ ...row, due_date: "soon" }] }).success).toBe(false);
   });

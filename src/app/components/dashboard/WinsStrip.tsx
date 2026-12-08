@@ -1,4 +1,5 @@
 "use client";
+import type { RefObject } from "react";
 import { Award, Check, Plus } from "lucide-react";
 import { DailySegments } from "@/app/components/ui/display";
 import type { Streak, Today } from "@/app/contracts/responses";
@@ -20,6 +21,8 @@ interface WinsStripProps {
   onAddFirst: () => void;
   /** RD-5 (board 19) "Wrap up the day": opens the dialog. Omitted, the button renders nothing. */
   onWrapUp?: () => void;
+  /** The "Wrap up the day" button, for the dialog's focus fallback. */
+  wrapButtonRef?: RefObject<HTMLButtonElement | null>;
 }
 
 const SEGMENTS = "gap-[5px]";
@@ -34,7 +37,7 @@ function Count({ n, tail }: { n: number; tail: string }) {
   );
 }
 
-export default function WinsStrip({ today, streak, todayLoad, brandNew, onAddFirst, onWrapUp }: WinsStripProps) {
+export default function WinsStrip({ today, streak, todayLoad, brandNew, onAddFirst, onWrapUp, wrapButtonRef }: WinsStripProps) {
   const settled = todayLoad.state.status === "ready" || todayLoad.state.status === "empty";
   return (
     <section
@@ -99,7 +102,7 @@ export default function WinsStrip({ today, streak, todayLoad, brandNew, onAddFir
             )}
           </div>
           {onWrapUp ? (
-            <button type="button" onClick={onWrapUp} className={`${DASH_BTN} !bg-none !bg-surface-raised !text-th-ink-hd border border-solid !border-dash-strong !shadow-none`}>
+            <button ref={wrapButtonRef} type="button" onClick={onWrapUp} className={`${DASH_BTN} !bg-none !bg-surface-raised !text-th-ink-hd border border-solid !border-dash-strong !shadow-none`}>
               {DASH_COPY.wins.wrapUp}
             </button>
           ) : null}
