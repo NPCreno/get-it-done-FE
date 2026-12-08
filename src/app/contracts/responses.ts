@@ -251,11 +251,24 @@ export const TodayDoneSchema = z.object({
   title: z.string(),
   completedAt: ApiDate,
 });
+/**
+ * RD-5 (BE RD-5a §1): my tasks due today (local) and not done, by due date then title. `recurring` (the task has a
+ * template) gets no "Move to tomorrow": tomorrow has its own instance.
+ */
+export const TodayLeftSchema = z.object({
+  task_id: z.string(),
+  title: z.string(),
+  due_date: ApiDate,
+  recurring: z.boolean().default(false),
+});
+export type TodayLeft = z.infer<typeof TodayLeftSchema>;
 export const TodaySchema = z.object({
   date: DateOnly,
   doneToday: TodayDoneSchema.array(),
   doneCount: Count,
   plannedCount: Count,
+  /** RD-5: defaults to none, so an R6a response without it still parses. */
+  leftToday: TodayLeftSchema.array().default([]),
 });
 export type Today = z.infer<typeof TodaySchema>;
 
@@ -269,6 +282,35 @@ export const MonthSchema = z.object({
   bestDay: MonthDaySchema.nullable(),
 });
 export type Month = z.infer<typeof MonthSchema>;
+
+/** "YYYY-MM". */
+export const MonthKey = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Expected YYYY-MM");
+
+/**
+ * RD-5 (BE RD-5a §2) `GET /review/month/:user_id?month=&tz=`: R6a's month plus the month in review's numbers.
+ * `daysInMonth` is the days so far for the current month. `projects` is by count with the `null` row (no project)
+ * last, uncapped; `awards` are oldest first, each with its label.
+ */
+export const ReviewProjectSchema = z.object({
+  project_id: z.string().nullable(),
+  name: z.string().nullable(),
+  count: Count,
+});
+export const ReviewAwardSchema = z.object({ key: z.string(), label: z.string(), earnedAt: ApiDate });
+export const ReviewMonthSchema = z.object({
+  month: MonthKey,
+  daysInMonth: z.number().int().min(1).max(31),
+  days: MonthDaySchema.array(),
+  total: Count,
+  activeDays: Count,
+  bestDay: MonthDaySchema.nullable(),
+  longestRun: Count,
+  previous: z.object({ month: MonthKey, total: Count }),
+  projects: ReviewProjectSchema.array(),
+  awards: ReviewAwardSchema.array(),
+});
+export type ReviewProject = z.infer<typeof ReviewProjectSchema>;
+export type ReviewMonth = z.infer<typeof ReviewMonthSchema>;
 
 /**
  * One notification. R4 (RB-2): `actionTarget` is the row's link. It is only a hint: the FE links a row only when
@@ -324,6 +366,8 @@ export const NotificationPreferencesSchema = z.object({
   timeZone: z.string().nullable(),
   passwordChangedAt: ApiDate.nullable(),
   createdAt: ApiDate,
+  /** RD-5 (BE RD-5a §3): the month ("YYYY-MM", user's zone) the month card was last opened or dismissed in. */
+  monthReviewSeen: MonthKey.nullable().default(null),
 });
 export type NotificationPreferences = z.infer<typeof NotificationPreferencesSchema>;
 

@@ -15,10 +15,11 @@ const render = (props: Partial<Parameters<typeof AppShell>[0]> = {}) =>
   renderToStaticMarkup(h(AppShell, { user: { name: "Rence Divina", email: "rence@example.test" }, counts: { notifications: 3 }, children: h("p", null, "page"), ...props }));
 
 describe("R1 shell (board 07)", () => {
-  it("nav labels are Today, Projects, Notifications, Settings; routes are unchanged", () => {
+  it("nav labels are Today, Projects, My month (RD-5), Notifications, Settings; routes are unchanged", () => {
     expect(SHELL_NAV.map((n) => [n.label, n.href])).toEqual([
       ["Today", "/dashboard"],
       ["Projects", "/projects"],
+      ["My month", "/month"],
       ["Notifications", "/notifications"],
       ["Settings", "/profileSettings"],
     ]);

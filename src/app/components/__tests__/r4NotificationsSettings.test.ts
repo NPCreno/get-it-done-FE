@@ -242,6 +242,7 @@ describe("R4 notification switch: optimistic save and roll-back", () => {
     timeZone: "UTC",
     passwordChangedAt: null,
     createdAt: "2026-01-01T00:00:00.000Z",
+    monthReviewSeen: null,
   };
   beforeEach(() => vi.clearAllMocks());
 

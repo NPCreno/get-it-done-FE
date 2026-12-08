@@ -487,3 +487,48 @@ describe("R6b dashboard tokens", () => {
     }
   }
 });
+
+// ------------------------------------------------------------------ RD-5 (plan 57b §6): board 19
+
+describe("RD-5 wrap up the day and month in review tokens", () => {
+  /**
+   * Board 19's own fills (the calendar levels are its color-mix of --bar-now into --card, flattened). Day numbers take
+   * the board's ink (--txt2 on lv0–lv2, --on-ok on lv3–lv4) where it reaches 4.5:1; elsewhere the board fell short
+   * (white on Classic light's amber is 1.9:1) and the ink that passes is used. The hot box's second line is the
+   * board's 80 % --on-hi, flattened (Classic: --on-hi itself, as 80 % is 4.49:1).
+   */
+  const MR_PAIRS: [string, string, number][] = [
+    ["mr-on-l0", "page", 4.5],
+    ["mr-on-l1", "mr-l1", 4.5],
+    ["mr-on-l2", "mr-l2", 4.5],
+    ["mr-on-l3", "mr-l3", 4.5],
+    ["mr-on-l4", "bar-now", 4.5],
+    ["on-hi", "hi", 4.5],
+    ["mr-on-hot-sub", "hi", 4.5],
+    ["txt", "acc-sub", 4.5],
+    ["on-acc", "acc", 4.5],
+    ["txt2", "card", 4.5],
+    ["acc-t", "card", 4.5],
+  ];
+  for (const theme of THEMES) for (const mode of MODES) {
+    const t = tokens(theme, mode);
+    for (const [fg, bg, min] of MR_PAIRS) {
+      it(`${theme} · ${mode}: --${fg} on --${bg} ≥ ${min}`, () => {
+        expect(t[fg], `--${fg}`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+        expect(t[bg], `--${bg}`).toMatch(/^#[0-9A-Fa-f]{6}$/);
+        expect(contrast(t[fg], t[bg])).toBeGreaterThanOrEqual(min);
+      });
+    }
+  }
+
+  it("the level fills are board 19's color-mix of --bar-now into --card (22 / 45 / 72 %)", () => {
+    const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    for (const theme of THEMES) for (const mode of MODES) {
+      const t = tokens(theme, mode);
+      for (const [name, p] of [["mr-l1", 0.22], ["mr-l2", 0.45], ["mr-l3", 0.72]] as const) {
+        const want = rgb(t["bar-now"]).map((v, i) => Math.round(v * p + rgb(t.card)[i] * (1 - p)));
+        expect(rgb(t[name]), `${theme} ${mode} --${name}`).toEqual(want);
+      }
+    }
+  });
+});

@@ -66,6 +66,9 @@ export const todayPath = (userId: string) => apiPath`/tasks/today/${userId}`;
 
 export const monthPath = (userId: string) => apiPath`/tasks/month/${userId}`;
 
+// RD-5 (BE RD-5a §2): the month in review ("My month"), on local days (`?month=&tz=`).
+export const reviewMonthPath = (userId: string) => apiPath`/review/month/${userId}`;
+
 // R4 (RB-2): the signed-in user's own settings. `me` is the token's user; no id in the path.
 export const preferencesPath = () => "/users/me/preferences";
 

@@ -4,7 +4,7 @@ import { doneCountOf, doneToastText, showDoneToast, undoVarsFor } from "../useTa
 
 describe("the done moment in task rows (R1 §3)", () => {
   it("R6: reads N from the today query's doneCount (the subtitle's number)", () => {
-    const today = { date: "2026-11-29", doneToday: [], doneCount: 4, plannedCount: 6 };
+    const today = { date: "2026-11-29", doneToday: [], doneCount: 4, plannedCount: 6, leftToday: [] };
     expect(doneCountOf(today)).toBe(4);
     expect(doneCountOf(undefined)).toBeNull();
   });

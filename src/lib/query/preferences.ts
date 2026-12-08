@@ -80,6 +80,50 @@ export function useSetPreference() {
   return useMutation(setPreferenceOptions(qc, userId));
 }
 
+/** Writes `monthReviewSeen` into the cached preferences (a no-op while they are not cached). */
+export function writeMonthReviewSeen(
+  data: NotificationPreferences | undefined,
+  value: string | null
+): NotificationPreferences | undefined {
+  if (!data || data.monthReviewSeen === value) return data;
+  return { ...data, monthReviewSeen: value };
+}
+
+/**
+ * RD-5 (plan 57b §4): the month card's "See it" and Dismiss both save `monthReviewSeen` = the current month.
+ * Optimistic (the card goes at once); a failure puts the old value back only while the cache still shows this
+ * save's value (compare-and-swap), and the caller toasts. Shares the preferences scope, so saves stay in order.
+ */
+export function setMonthReviewSeenOptions(
+  qc: QueryClient,
+  userId: string
+): UseMutationOptions<NotificationPreferences, ApiError, string, { previous: string | null | undefined }> {
+  return {
+    mutationKey: PREFERENCES_DATA_KEY,
+    scope: { id: "preferences" },
+    mutationFn: async (month) => must(await updatePreferences({ monthReviewSeen: month })).data,
+    onMutate: async (month) => {
+      await qc.cancelQueries({ queryKey: qk.preferences(userId) });
+      const previous = qc.getQueryData<NotificationPreferences>(qk.preferences(userId))?.monthReviewSeen;
+      qc.setQueryData<NotificationPreferences>(qk.preferences(userId), (d) => writeMonthReviewSeen(d, month));
+      return { previous };
+    },
+    onError: (_e, month, ctx) => {
+      if (ctx?.previous === undefined) return;
+      qc.setQueryData<NotificationPreferences>(qk.preferences(userId), (d) =>
+        d && d.monthReviewSeen === month ? writeMonthReviewSeen(d, ctx.previous as string | null) : d
+      );
+    },
+    onSettled: () => gatedInvalidate(qc, PREFERENCES_DATA_KEY, invalidationsFor("preferences", userId)),
+  };
+}
+
+export function useSetMonthReviewSeen() {
+  const qc = useQueryClient();
+  const userId = useSessionUserId() ?? "";
+  return useMutation(setMonthReviewSeenOptions(qc, userId));
+}
+
 /** Not optimistic; success refetches the preferences (the "Last changed in …" date). */
 export function useChangePassword() {
   const qc = useQueryClient();

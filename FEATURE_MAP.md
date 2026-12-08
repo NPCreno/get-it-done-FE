@@ -26,9 +26,12 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Month (R6b, replaces the heat map): `useMonth(month)` → `getMonth()` → BE `/tasks/month/:user_id?month=&tz=`, drawn by `dashboard/MonthCard.tsx` with Previous/Next month
 - Streak: `useStreak` → `getStreakCount()` → BE `/tasks/streak/:user_id?tz=` (`count`, `longest`, `isLongest`, `newMilestoneToday`, `nextMilestone`), drawn by `dashboard/StreakCard.tsx`
 - Every analytics request and query key carries the browser time zone (`tz`)
+- Wrap up the day (RD-5, board 19): `WinsStrip` "Wrap up the day" (or the evening prompt) → `dashboard/WrapDialog` reading `today` (`leftToday`, BE RD-5a) and `streak`; "Move to tomorrow" → `useUpdateTask` → BE `PATCH /tasks/:id` `{due_date}`; Undo patches the old date back. Works in `/demo`
+- Evening prompt and month card (RD-5): `prompts/TodayPrompts` on the signed-in Today; the month card reads `usePreferences().monthReviewSeen` and `useReviewMonth(previous)`, "See it"/Dismiss → `useSetMonthReviewSeen` → BE `PATCH /users/me/preferences` `{monthReviewSeen}`. Not in `/demo`
+- My month (RD-5): `/month` → `month/MonthReviewView` → `useReviewMonth(month)` → `getReviewMonth()` → BE `GET /review/month/:user_id?month=&tz=`; nav "My month" in the shell; the dashboard month card links to it. Not in `/demo`
 
 ## App shell, kit and the done moment (R1, plan 55-R1)
-- Shell: `MainLayout` → `components/shell/AppShell` (board 07). Nav Today (`/dashboard`), Projects, Notifications (unread count), Settings (`/profileSettings`); top bar with the Pomodoro mini, the bell and the account menu (Settings, Log out); sheet menu below 768 px.
+- Shell: `MainLayout` → `components/shell/AppShell` (board 07). Nav Today (`/dashboard`), Projects, My month (`/month`, RD-5), Notifications (unread count), Settings (`/profileSettings`); top bar with the Pomodoro mini, the bell and the account menu (Settings, Log out); sheet menu below 768 px.
 - Kit: `components/ui/*` (board 02), gallery `/dev/kit` in development only.
 - Done moment: a task row's check (`DoneCheck`) → `useTaskDone` → `PATCH` task status Complete → toast "Done. That's N today." (N from `GET` completion trend) with Undo (status back to Pending).
 - Toasts: kit toast, bottom-right / bottom-centre, 5 s, pause on hover, Undo / Retry.

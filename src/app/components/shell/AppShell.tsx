@@ -2,7 +2,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, CalendarCheck, Folder, Menu, Settings2 } from "lucide-react";
+import { Bell, CalendarCheck, CalendarDays, Folder, Menu, Settings2 } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Avatar } from "@/app/components/ui/display";
 import { NavItem, isActivePath, type NavItemMode } from "@/app/components/ui/controls";
@@ -15,7 +15,7 @@ import { LOGO_HREF, LOGO_LABEL, SHELL_CLASSES, SHELL_NAV, bellLabel, countLabelF
 
 /*
  * R1 the app shell (board 07), presentational: no data hooks, so /demo can draw it too.
- * ≥ 1200: the 248 px sidebar (logo, Today / Projects / Notifications / Settings). 768–1199: the 76 px icon rail
+ * ≥ 1200: the 248 px sidebar (logo, Today / Projects / My month / Notifications / Settings). 768–1199: the 76 px icon rail
  * (labels visually hidden, counts as dots). Below 768: the 64 px top bar's menu button opens the 300 px sheet.
  * The top bar (64 px, raised, bottom border) holds the bell and the account menu at every width. Content is
  * at most 1040 px. Reserved slots (search, Pro plan, Shop) and the placeholder footer render nothing.
@@ -24,6 +24,7 @@ import { LOGO_HREF, LOGO_LABEL, SHELL_CLASSES, SHELL_NAV, bellLabel, countLabelF
 const ICONS: Record<ShellNavKey, React.ReactNode> = {
   today: <CalendarCheck strokeWidth={2} />,
   projects: <Folder strokeWidth={2} />,
+  month: <CalendarDays strokeWidth={2} />,
   notifications: <Bell strokeWidth={2} />,
   settings: <Settings2 strokeWidth={2} />,
 };
@@ -39,7 +40,7 @@ export interface AppShellProps {
   counts?: Partial<Record<ShellNavKey, number>>;
   /** Signed-in user for the avatar and the sheet's account block; null while loading. */
   user: ShellUser | null;
-  /** Which nav items to show (/demo shows only Today). Defaults to all four. */
+  /** Which nav items to show (/demo shows only Today). Defaults to all five. */
   navKeys?: ShellNavKey[];
   /** Top bar, right side, before the bell (the Pomodoro mini timer: a listed deviation from board 07). */
   topBarExtras?: React.ReactNode;
@@ -148,7 +149,7 @@ export default function AppShell({
   children,
   counts = {},
   user,
-  navKeys = ["today", "projects", "notifications", "settings"],
+  navKeys = ["today", "projects", "month", "notifications", "settings"],
   topBarExtras,
   topBarActions,
   banner,

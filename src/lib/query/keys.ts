@@ -29,7 +29,7 @@ export function resourceOf(key: readonly unknown[]): string {
     return key.length > 3 ? "projects.detail" : "projects";
   }
   if (area === "tasks") return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
-  if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month"].includes(a as string)) {
+  if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month", "review-month"].includes(a as string)) {
     return `analytics.${a as string}`;
   }
   return "unknown";
@@ -89,4 +89,6 @@ export const qk = {
   today: (id: string, tz: string, localDate: string) => [...u(id), "analytics", "today", tz, localDate] as const,
   /** R6 "November so far": `month` is "YYYY-MM". */
   month: (id: string, month: string, tz: string) => [...u(id), "analytics", "month", month, tz] as const,
+  /** RD-5 "My month": under the analytics prefix, so every task change refreshes it with the rest. */
+  reviewMonth: (id: string, month: string, tz: string) => [...u(id), "analytics", "review-month", month, tz] as const,
 };

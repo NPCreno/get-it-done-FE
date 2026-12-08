@@ -64,6 +64,9 @@ const ALLOW: Record<string, string> = {
   revokeApiToken: "account settings are not in the demo",
   // FEAT-09 shared tasks (taskRequests.ts)
   setTaskAssignee: "assignment needs a shared project; not in the demo",
+  // RD-5 "My month" (/month) and the month card: /demo is Today only (plan 57b §1)
+  reviewMonthSpec: "the month in review (/month) is not in the demo, which is Today only",
+  getReviewMonth: "the month in review (/month) is not in the demo, which is Today only",
   // FEAT-07d OAuth consent and connected apps (specs.ts and oauthRequests.ts)
   oauthGrantsSpec: "account settings are not in the demo",
   oauthCheckSpec: "account settings are not in the demo (the consent page needs a real sign-in)",

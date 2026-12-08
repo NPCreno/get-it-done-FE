@@ -155,6 +155,17 @@ const config: Config = {
   				'on-ok': 'var(--on-ok)',
   				hi: 'var(--hi)',
   				'on-hi': 'var(--on-hi)',
+  				// RD-5 board 19: the calendar and effort bars, the calendar levels and their day numbers.
+  				'bar-now': 'var(--bar-now)',
+  				'mr-l1': 'var(--mr-l1)',
+  				'mr-l2': 'var(--mr-l2)',
+  				'mr-l3': 'var(--mr-l3)',
+  				'mr-on-l0': 'var(--mr-on-l0)',
+  				'mr-on-l1': 'var(--mr-on-l1)',
+  				'mr-on-l2': 'var(--mr-on-l2)',
+  				'mr-on-l3': 'var(--mr-on-l3)',
+  				'mr-on-l4': 'var(--mr-on-l4)',
+  				'mr-on-hot-sub': 'var(--mr-on-hot-sub)',
   				focus: 'var(--focus)',
   				// RD-2 (plan 52-1): Classic values equal today's palette, so Classic doesn't move.
   				'ink-hd': 'var(--txt-hd)',

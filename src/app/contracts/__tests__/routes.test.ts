@@ -30,6 +30,7 @@ import {
   streakPath,
   todayPath,
   monthPath,
+  reviewMonthPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -84,6 +85,8 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   tasksStreak: { build: () => streakPath(ID), values: { user_id: ID } },
   tasksToday: { build: () => todayPath(ID), values: { user_id: ID } },
   tasksMonth: { build: () => monthPath(ID), values: { user_id: ID } },
+  // RD-5 (BE RD-5a)
+  reviewMonth: { build: () => reviewMonthPath(ID), values: { user_id: ID } },
 };
 
 describe("request path builders match the vendored contract routes", () => {

@@ -1,0 +1,15 @@
+{
+  "status": "success",
+  "data": {
+    "date": "2026-11-25",
+    "doneToday": [
+      { "task_id": "task-000000001", "title": "Send invoice", "completedAt": "2026-11-25T09:00:00.000Z" }
+    ],
+    "doneCount": 1,
+    "plannedCount": 3,
+    "leftToday": [
+      { "task_id": "task-000000002", "title": "30-minute run", "due_date": "2026-11-25T10:00:00.000Z", "recurring": false },
+      { "task_id": "task-000000003", "title": "Stretch", "due_date": "2026-11-25T11:00:00.000Z", "recurring": true }
+    ]
+  }
+}

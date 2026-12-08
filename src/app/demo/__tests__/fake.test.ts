@@ -182,6 +182,23 @@ describe("D3: fake semantics", () => {
     expect((await today()).doneCount).toBe(4);
   });
 
+  it("RD-5: today's leftToday lists what is due today and not done, by due time, with the recurring flag", async () => {
+    const h = harness();
+    const t = (await h.call("GET", `/tasks/today${h.U}`, { tz: "UTC" })).json.data as {
+      plannedCount: number;
+      doneCount: number;
+      leftToday: { task_id: string; title: string; due_date: string; recurring: boolean }[];
+    };
+    expect(t.leftToday.length).toBe(t.plannedCount - t.doneCount);
+    const dues = t.leftToday.map((l) => Date.parse(l.due_date));
+    expect([...dues].sort((a, b) => a - b)).toEqual(dues);
+    for (const l of t.leftToday) {
+      const row = h.store.tasks.find((r) => r.task_id === l.task_id)!;
+      expect(row.status).not.toBe("Complete");
+      expect(l.recurring).toBe(row.template_id !== null);
+    }
+  });
+
   it("recurring delete removes the template's not-completed instances only", async () => {
     const h = harness();
     await h.call("DELETE", "/tasks/deleteRecurringTasks/TMP-demo-1");

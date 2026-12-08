@@ -1,11 +1,12 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
 import type { TaskStatus } from "../contracts/enums";
-import { monthPath, streakPath, subTaskStatusPath, taskAssigneePath, taskStatusPath, todayPath } from "./paths";
+import { monthPath, reviewMonthPath, streakPath, subTaskStatusPath, taskAssigneePath, taskStatusPath, todayPath } from "./paths";
 import {
   DashboardDataSchema,
   DistributionSchema,
   MonthSchema,
   ProjectTaskSchema,
+  ReviewMonthSchema,
   StreakSchema,
   TaskListItemSchema,
   TodaySchema,
@@ -138,6 +139,15 @@ export const getMonth = (userId: string, month: string, tz: string, opts?: { sig
     schema: MonthSchema,
     signal: opts?.signal,
     fallbackError: "Failed to load the month",
+  });
+
+/** RD-5 (BE RD-5a §2): the month in review. `month` is "YYYY-MM", never in the future. */
+export const getReviewMonth = (userId: string, month: string, tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(reviewMonthPath(userId), {
+    query: { month, tz },
+    schema: ReviewMonthSchema,
+    signal: opts?.signal,
+    fallbackError: "Failed to load the month in review",
   });
 
 export const updateTaskStatus = (taskId: string, status: TaskStatus, opts?: CallOptions) =>
