@@ -59,6 +59,13 @@ export const projectSummaryPath = (projectId: string) => apiPath`/projects/${pro
 
 export const focusSessionsPath = () => "/focus-sessions";
 
+// R6 (BE R6a): the Today page's analytics on local days (`?tz=`).
+export const streakPath = (userId: string) => apiPath`/tasks/streak/${userId}`;
+
+export const todayPath = (userId: string) => apiPath`/tasks/today/${userId}`;
+
+export const monthPath = (userId: string) => apiPath`/tasks/month/${userId}`;
+
 // R4 (RB-2): the signed-in user's own settings. `me` is the token's user; no id in the path.
 export const preferencesPath = () => "/users/me/preferences";
 

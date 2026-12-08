@@ -1,13 +1,15 @@
 {
   "status": "success",
-  "message": "Today retrieved successfully",
   "data": {
-    "date": "2026-12-07",
+    "date": "2026-12-08",
     "doneToday": [
-      { "task_id": "7f9c2a52-1d34-4b8e-9a51-0c8d4e2f6a11", "title": "Send the invoice", "completedAt": "2026-12-07T09:41:00.000Z" },
-      { "task_id": "2b1e7c90-5f3a-4d62-8e47-91a0b3c4d5e6", "title": "Daily review", "completedAt": "2026-12-07T08:15:00.000Z" }
+      {
+        "task_id": "task-000000001",
+        "title": "Will complete",
+        "completedAt": "2026-01-15T09:00:00.000Z"
+      }
     ],
-    "doneCount": 2,
-    "plannedCount": 5
+    "doneCount": 1,
+    "plannedCount": 4
   }
 }

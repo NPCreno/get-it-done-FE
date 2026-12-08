@@ -41,9 +41,13 @@ export function getWeekRange(startDate: string) {
   const weekEnd = new Date(weekStart);
   weekEnd.setDate(weekStart.getDate() + 6);
 
-  return {
-    start: weekStart.toISOString().split('T')[0],
-    end: weekEnd.toISOString().split('T')[0],
-  };
+  // Local dates (R6b): R6a reads a bare yyyy-mm-dd as a local day, and toISOString() would give
+  // the UTC date of local midnight (the previous day east of UTC).
+  return { start: localYmd(weekStart), end: localYmd(weekEnd) };
+}
+
+function localYmd(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 

@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { MonthSchema, StreakSchema, TodaySchema } from "../responses";
 
 /**
- * R6 (BE R6a §1–§2). The fixtures follow R6a's shapes; once R6a exports its own, `pnpm contract:sync` replaces
- * the ones with the same names and this test reads them.
+ * R6 (BE R6a §1–§2). `today`, `month` and `streak` are the BE's exported fixtures (`pnpm contract:sync`);
+ * `month-empty` and `streak-longest` are FE-only.
  */
 const dir = join(__dirname, "..", "__fixtures__");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,7 +26,8 @@ describe("R6 response schemas", () => {
     const m = MonthSchema.parse(data("month"));
     expect(m.days.every((d) => d.count > 0)).toBe(true);
     expect(m.total).toBe(m.days.reduce((n, d) => n + d.count, 0));
-    expect(m.bestDay).toEqual({ date: "2026-12-04", count: 4 });
+    const top = Math.max(...m.days.map((d) => d.count));
+    expect(m.bestDay).toEqual(m.days.find((d) => d.count === top)); // the earliest on a tie
     expect(MonthSchema.parse(data("month-empty")).bestDay).toBeNull();
     expect(MonthSchema.safeParse({ ...data("month"), month: "2026-13" }).success).toBe(false);
     expect(MonthSchema.safeParse({ ...data("month"), bestDay: undefined }).success).toBe(false);
@@ -40,9 +41,10 @@ describe("R6 response schemas", () => {
       newMilestoneToday: false,
       nextMilestone: 7,
     });
-    expect(StreakSchema.parse(data("streak"))).toEqual({
-      count: data("streak").count,
-      longest: data("streak").count,
+    expect(StreakSchema.parse(data("streak"))).toEqual(data("streak"));
+    expect(StreakSchema.parse({ count: 2 })).toEqual({
+      count: 2,
+      longest: 2,
       isLongest: false,
       newMilestoneToday: false,
       nextMilestone: null,

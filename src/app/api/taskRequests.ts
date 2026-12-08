@@ -1,6 +1,6 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
 import type { TaskStatus } from "../contracts/enums";
-import { subTaskStatusPath, taskAssigneePath, taskStatusPath } from "./paths";
+import { monthPath, streakPath, subTaskStatusPath, taskAssigneePath, taskStatusPath, todayPath } from "./paths";
 import {
   DashboardDataSchema,
   DistributionSchema,
@@ -115,7 +115,7 @@ export const getTaskDistributionData = (
   });
 
 export const getStreakCount = (userId: string, tz: string, opts?: { signal?: AbortSignal }) =>
-  apiClient(apiPath`/tasks/streak/${userId}`, {
+  apiClient(streakPath(userId), {
     query: { tz },
     schema: StreakSchema,
     signal: opts?.signal,
@@ -124,7 +124,7 @@ export const getStreakCount = (userId: string, tz: string, opts?: { signal?: Abo
 
 /** R6 (BE R6a §2a): today's wins: done today (newest first), done and planned counts. */
 export const getToday = (userId: string, tz: string, opts?: { signal?: AbortSignal }) =>
-  apiClient(apiPath`/tasks/today/${userId}`, {
+  apiClient(todayPath(userId), {
     query: { tz },
     schema: TodaySchema,
     signal: opts?.signal,
@@ -133,7 +133,7 @@ export const getToday = (userId: string, tz: string, opts?: { signal?: AbortSign
 
 /** R6 (BE R6a §2b): one month's done counts per local day, with totals. `month` is "YYYY-MM", never in the future. */
 export const getMonth = (userId: string, month: string, tz: string, opts?: { signal?: AbortSignal }) =>
-  apiClient(apiPath`/tasks/month/${userId}`, {
+  apiClient(monthPath(userId), {
     query: { month, tz },
     schema: MonthSchema,
     signal: opts?.signal,
