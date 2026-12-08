@@ -14,7 +14,7 @@ let expired: string;
 
 beforeAll(async () => {
   vi.stubEnv("JWT_SECRET", SECRET);
-  ({ middleware } = await import("../middleware"));
+  ({ proxy: middleware } = await import("../proxy"));
   const key = new TextEncoder().encode(SECRET);
   token = await new SignJWT({ sub: "1" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("15m").sign(key);
   expired = await new SignJWT({ sub: "1" }).setProtectedHeader({ alg: "HS256" }).setIssuedAt(1).setExpirationTime(2).sign(key);

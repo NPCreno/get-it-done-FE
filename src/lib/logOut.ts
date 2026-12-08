@@ -12,5 +12,7 @@ export async function logOutAndLeave(): Promise<void> {
   }
   clearQueryCache(); // never show this session's data to the next one
   localStorage.removeItem("pomodoroTimerState");
+  // A full page load on purpose: nothing from this session (cache, sockets, timers) survives into the next.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.href = "/";
 }

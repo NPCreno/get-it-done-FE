@@ -12,7 +12,7 @@ let token: string;
 
 beforeAll(async () => {
   vi.stubEnv("JWT_SECRET", SECRET);
-  ({ middleware } = await import("../middleware"));
+  ({ proxy: middleware } = await import("../proxy"));
   token = await new SignJWT({ sub: "1" })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()

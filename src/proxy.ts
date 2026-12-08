@@ -16,7 +16,7 @@ const secretKey = new TextEncoder().encode(JWT_SECRET);
 // Pages anyone can open (the landing page "/" is handled separately).
 const publicRoutes = ["/login", "/signup", "/forgot-password"];
 // Auth route handlers: they must work without a valid session. /api/auth/refresh
-// MUST be here, or middleware would rotate the cookie before the handler runs.
+// MUST be here, or the proxy would rotate the cookie before the handler runs.
 const authApiRoutes = ["/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/auth/refresh"];
 // Every other route is protected by default.
 
@@ -66,7 +66,8 @@ async function refreshAndContinue(req: NextRequest, refreshToken: string) {
   return NextResponse.next();
 }
 
-export async function middleware(req: NextRequest) {
+// NEXT-16: Next 16 renamed Middleware to Proxy (`src/proxy.ts`, export `proxy`). It runs on the Node runtime.
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
   // Open routes (the demo): no token check, no cookie change, no redirect, even when signed in.
