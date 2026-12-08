@@ -81,7 +81,7 @@ describe("previewOverride", () => {
 describe("currentAppearance with a preview", () => {
   const base = { user: { theme: "light", appTheme: "classic" }, cookie: null, demo: false, prefersDark: false };
 
-  it("shows a theme that is not enabled yet, and forces the mode", () => {
+  it("shows the previewed theme over the account's, and forces the mode", () => {
     expect(currentAppearance({ ...base, preview: { theme: "field", mode: "dark" } })).toEqual({
       theme: "field",
       mode: "light",
@@ -95,8 +95,8 @@ describe("currentAppearance with a preview", () => {
     expect(currentAppearance({ ...base, preview: { mode: "dark" } })).toMatchObject({ theme: "classic", isDark: true });
   });
 
-  it("without a preview, disabled themes still fall back to Classic (Classic only until plan 54)", () => {
-    expect(currentAppearance({ ...base, user: { theme: "light", appTheme: "calm" }, preview: null }).theme).toBe("classic");
+  it("without a preview, the account's theme shows (all three enabled since RD-3c)", () => {
+    expect(currentAppearance({ ...base, user: { theme: "light", appTheme: "calm" }, preview: null }).theme).toBe("calm");
   });
 
   it("labels the chip from what is on screen", () => {

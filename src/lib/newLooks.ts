@@ -2,7 +2,7 @@
  * RD-3 (plan 53b §4): the one-time "New: pick a look" dashboard card. Pure, with the storage passed in
  * (localStorage in the browser, a fake in tests). Shown once per device: the first time it shows, it is
  * remembered, and either button also remembers it. Never in /demo, and never while fewer than two themes are
- * enabled (Classic only until plan 54): there is nothing to pick yet, and the turn is not used up. Storage that
+ * enabled (there would be nothing to pick, and the turn is not used up; all three are on since RD-3c). Storage that
  * throws counts as "seen", so a locked-down browser is never nagged.
  */
 export const NEW_LOOKS_KEY = "gid_new_looks_seen";

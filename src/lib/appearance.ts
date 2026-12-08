@@ -20,11 +20,11 @@ export const DEFAULT_APPEARANCE: Appearance = { theme: "classic", mode: "light" 
 export const DEMO_APPEARANCE: Appearance = { theme: "classic", mode: "system" };
 
 /**
- * The themes a user can pick. Classic only (decided 2026-11-29): Calm and Field notes stay "Coming soon" until
- * plan 54 rebuilds the canvas screens. A theme not in this list shows as Classic; its loader and wordmark
- * (`ThemeLoaderMark`, `ThemeWordmark`) are built and show only through the development preview.
+ * The themes a user can pick: all three since RD-3c (plan 59, 2026-12-08), once plan 54 had rebuilt every
+ * screen from the boards. Each shows its own loader and wordmark (`ThemeLoaderMark`, `ThemeWordmark`). A theme
+ * left out of this list would show as Classic (`enabledTheme`).
  */
-export const ENABLED_THEMES: readonly AppTheme[] = ["classic"];
+export const ENABLED_THEMES: readonly AppTheme[] = ["classic", "calm", "field"];
 
 export const APP_THEME_NAMES: Record<AppTheme, string> = {
   classic: "Classic",
@@ -51,7 +51,7 @@ export function appearanceOf(user: UserAppearanceFields | null | undefined): App
   };
 }
 
-/** A theme that is not enabled yet shows as Classic. */
+/** A theme that is not enabled shows as Classic (all three are enabled since RD-3c). */
 export function enabledTheme(theme: AppTheme): AppTheme {
   return ENABLED_THEMES.includes(theme) ? theme : "classic";
 }
@@ -95,7 +95,7 @@ export function currentAppearance(input: {
 }): AppearanceState {
   const pref = input.demo ? DEMO_APPEARANCE : input.user ? appearanceOf(input.user) : (input.cookie ?? DEFAULT_APPEARANCE);
   const resolvedMode = input.preview?.mode ?? resolveMode(pref.mode, input.prefersDark);
-  // The preview may show a theme that isn't enabled yet: that is its whole point.
+  // The preview wins over the account (and could show a theme left out of ENABLED_THEMES).
   const theme = input.preview?.theme ?? enabledTheme(pref.theme);
   return { theme, mode: pref.mode, resolvedMode, isDark: resolvedMode === "dark" };
 }
@@ -104,8 +104,8 @@ export function currentAppearance(input: {
 
 /**
  * Plan 52-0 §4. In development only, `?theme=calm|field|classic` and `?mode=light|dark` on any URL
- * override the appearance for this tab (sessionStorage), so Calm and Field notes can be checked
- * before roadmap Phase 3 turns them on. Never saved to the account or the cookie. A production
+ * override the appearance for this tab (sessionStorage): a shortcut for checking a theme without saving it
+ * (RD-3c turned Calm and Field notes on for everyone). Never saved to the account or the cookie. A production
  * build ignores it: `env` is `process.env.NODE_ENV`, inlined at build time.
  */
 export interface PreviewOverride {

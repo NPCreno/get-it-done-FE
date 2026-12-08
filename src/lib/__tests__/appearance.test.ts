@@ -51,11 +51,11 @@ describe("resolveMode", () => {
 });
 
 describe("ENABLED_THEMES", () => {
-  it("Classic only until plan 54 (decided 2026-11-29); a disabled theme falls back to Classic", () => {
-    expect([...ENABLED_THEMES]).toEqual(["classic"]);
+  it("all three themes are enabled since RD-3c (plan 59); each resolves to itself", () => {
+    expect([...ENABLED_THEMES]).toEqual(["classic", "calm", "field"]);
     expect(enabledTheme("classic")).toBe("classic");
-    expect(enabledTheme("calm")).toBe("classic");
-    expect(enabledTheme("field")).toBe("classic");
+    expect(enabledTheme("calm")).toBe("calm");
+    expect(enabledTheme("field")).toBe("field");
   });
 
   it("appearanceOf keeps the account's choice (Calm, Field notes); only a missing or unknown theme gives Classic", () => {
@@ -84,9 +84,11 @@ describe("currentAppearance", () => {
     expect(currentAppearance({ ...base, user: { theme: "system" }, prefersDark: false }).isDark).toBe(false);
   });
 
-  it("a disabled theme shows as Classic but keeps the chosen mode", () => {
-    expect(currentAppearance({ ...base, user: { theme: "dark", appTheme: "field" } })).toMatchObject({ theme: "classic", mode: "dark", isDark: true });
-    expect(currentAppearance({ ...base, user: { theme: "light", appTheme: "calm" } })).toMatchObject({ theme: "classic", mode: "light" });
+  it("a saved Calm or Field notes shows as itself, with the chosen mode; an unknown theme shows as Classic", () => {
+    expect(currentAppearance({ ...base, user: { theme: "dark", appTheme: "field" } })).toMatchObject({ theme: "field", mode: "dark", isDark: true });
+    expect(currentAppearance({ ...base, user: { theme: "light", appTheme: "calm" } })).toMatchObject({ theme: "calm", mode: "light" });
+    expect(currentAppearance({ ...base, user: { theme: "dark", appTheme: "neon" } })).toMatchObject({ theme: "classic", mode: "dark" });
+    expect(currentAppearance({ ...base, cookie: { theme: "field", mode: "light" } })).toMatchObject({ theme: "field" });
   });
 
   it("/demo is always Classic + System, whoever is signed in", () => {
@@ -144,11 +146,11 @@ describe("the gid_appearance cookie", () => {
     expect(clearAppearanceCookieString()).toContain("Max-Age=0");
   });
 
-  it("htmlAttributes: the server renders light for System (the script corrects it) and Classic for a disabled theme", () => {
+  it("htmlAttributes: the server renders the saved theme (no flash), and light for System (the script corrects it)", () => {
     expect(htmlAttributes(DEFAULT_APPEARANCE)).toEqual({ "data-theme": "classic", "data-mode": "light", "data-pref": "light" });
     expect(htmlAttributes({ theme: "classic", mode: "dark" })).toMatchObject({ "data-mode": "dark" });
-    expect(htmlAttributes({ theme: "calm", mode: "system" })).toEqual({ "data-theme": "classic", "data-mode": "light", "data-pref": "system" });
-    expect(htmlAttributes({ theme: "field", mode: "dark" })).toEqual({ "data-theme": "classic", "data-mode": "dark", "data-pref": "dark" });
+    expect(htmlAttributes({ theme: "calm", mode: "system" })).toEqual({ "data-theme": "calm", "data-mode": "light", "data-pref": "system" });
+    expect(htmlAttributes({ theme: "field", mode: "dark" })).toEqual({ "data-theme": "field", "data-mode": "dark", "data-pref": "dark" });
   });
 });
 

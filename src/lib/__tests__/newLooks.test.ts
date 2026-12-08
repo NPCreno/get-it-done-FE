@@ -14,7 +14,7 @@ const throwing: NewLooksStorage = {
     throw new Error("blocked");
   },
 };
-/** Three themes enabled: the case the card is for (after plan 54). */
+/** Three themes enabled: the case the card is for (since RD-3c). */
 const ALL = 3;
 
 describe("the one-time 'New: pick a look' card (plan 53b §4)", () => {
@@ -47,9 +47,21 @@ describe("the one-time 'New: pick a look' card (plan 53b §4)", () => {
     expect(takeNewLooksTurn(s, false, 2)).toBe(true);
   });
 
-  it("today (Classic only, until plan 54) the card never shows", () => {
-    expect(ENABLED_THEMES.length).toBe(1);
-    expect(takeNewLooksTurn(fakeStorage(), false, ENABLED_THEMES.length)).toBe(false);
+  it("since RD-3c (all three themes on) the card shows once on a fresh device, then never again", () => {
+    expect(ENABLED_THEMES.length).toBe(3);
+    const s = fakeStorage();
+    expect(takeNewLooksTurn(s, false, ENABLED_THEMES.length)).toBe(true);
+    expect(takeNewLooksTurn(s, false, ENABLED_THEMES.length)).toBe(false);
+    expect(takeNewLooksTurn(fakeStorage({ [NEW_LOOKS_KEY]: "1" }), false, ENABLED_THEMES.length)).toBe(false);
+  });
+
+  it("Open Appearance links to the Settings Appearance heading's id (R4's settings-appearance)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
+    expect(read("src/app/components/appearance/NewLooksCard.tsx")).toContain('href="/profileSettings#settings-appearance"');
+    expect(read("src/app/components/settings/AppearanceSection.tsx")).toContain('<SettingsSection id="settings-appearance"');
+    expect(read("src/app/components/settings/SettingsSection.tsx")).toContain("id={id}");
   });
 
   it("no storage, or storage that throws, never shows it and never throws", () => {
