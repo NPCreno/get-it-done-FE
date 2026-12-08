@@ -17,7 +17,7 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 
 ## Server cold start (UX-03)
 - Render's free BE sleeps after ~15 idle minutes. `apiClient` (backend calls only) and `refreshSession` report to `src/lib/serverWake.ts`; while waking it pings BE `GET /` and `MainLayout` shows `ServerWakeBanner`. On the first 2xx, `query/wake.ts` refetches active queries in error and the banner turns green, then folds away. `LoadError` shows a skeleton (no text) for `network`/`timeout` failures meanwhile; after 3 minutes the banner offers Try again and cards show the usual error.
-- Login and signup: `auth/WakeHint.tsx` after 5 s pending; BFF routes wait 55 s (`BACKEND_COLD_START_MS`, `maxDuration = 60`); `/`, `/login` and `/signup` call `serverWake.warmUp()` (one `GET /` per tab per 10 min). Not in `/demo`.
+- Login and signup: `auth/WakeHint.tsx` after 5 s pending; BFF routes wait 55 s (`BACKEND_COLD_START_MS`, `maxDuration = 60`); `/`, `/pricing`, `/login` and `/signup` call `serverWake.warmUp()` (one `GET /` per tab per 10 min). Not in `/demo`.
 
 ## Dashboard
 - Main view: `dashboard/page.tsx` → `getDashboardData()` → BE `/tasks/getDashboardData/:user_id`
@@ -35,6 +35,11 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Kit: `components/ui/*` (board 02), gallery `/dev/kit` in development only.
 - Done moment: a task row's check (`DoneCheck`) → `useTaskDone` → `PATCH` task status Complete → toast "Done. That's N today." (N from `GET` completion trend) with Undo (status back to Pending).
 - Toasts: kit toast, bottom-right / bottom-centre, 5 s, pause on hover, Undo / Retry.
+
+## Marketing pages (RD-6, plan 58)
+- `/` (signed out; signed in → `/dashboard`): `(marketing)/layout.tsx` (Field notes, device light/dark) → `page.tsx` → `MarketingHeader` + `RenderBlocks(homeBlocks)` from `home.content.ts`: hero (Today's wins preview), "At the end of the day, a wrap" (`#f`), "Watch your month fill in.", the five-item feature index, "How it works" (`#h`), the ctaBand. Every CTA goes to `/signup` or `/demo`. Below 1200 the header menu (`MarketingMenu`, a kit `Sheet`); below 768 the sticky CTA bar (`StickyCtaBar`). Footer: tagline and the Product column. No backend call except UX-03's `warmUp()`.
+- `/pricing` (open, signed in or out): `pricing/page.tsx` → `pricing.content.ts`: the Free plan ($0, "Free for now. No card needed."), board 05's five rows, Get Started Free / Try the Demo, three questions.
+- SEO: `robots.ts`, `sitemap.ts`, `opengraph-image.tsx` (board 03 in Field notes), canonical and OG/Twitter metadata on both pages through `metadataBase`.
 
 ## Demo (signed out)
 - `/demo`: `demo/page.tsx` → `DemoRuntimeBoundary` (in-browser fake API installed through `installApiTransport`, no backend requests) → `DemoLayout` (the R1 `AppShell`: Today only, Log in / Sign up free, the demo notice) → `DemoBody` → the shared `components/dashboard/DashboardView`. Reset demo swaps in a fresh store. Linked from `/login` and `/signup` ("Try the demo"). The Pomodoro timer uses `localStorage` and is shared with the real dashboard in the same browser (accepted, DEMO-01).

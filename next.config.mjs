@@ -14,6 +14,10 @@ const nextConfig = (phase) => {
     // R1: development-only pages are named page.dev.tsx (the kit gallery /dev/kit). Only the dev server sees
     // that extension, so a production build never contains them.
     pageExtensions: phase === PHASE_DEVELOPMENT_SERVER ? ['dev.tsx', 'tsx', 'ts', 'jsx', 'js'] : ['tsx', 'ts', 'jsx', 'js'],
+    // RD-6: put <title>, the description, canonical and OG tags in <head> for every client. Next streams metadata
+    // into <body> for clients it doesn't list as bots; our metadata is static, so waiting for it costs nothing,
+    // and tools outside that list (Lighthouse, some link previews) then read it from <head>.
+    htmlLimitedBots: /.*/,
     // FEAT-07d: the OAuth consent page must never be framed (clickjacking an Allow click).
     async headers() {
       return [

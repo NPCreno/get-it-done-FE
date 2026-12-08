@@ -1,0 +1,36 @@
+/*
+ * RD-6 (plan 58 §2): the marketing pages are always Field notes. The role tokens come from theme-tokens.css
+ * through the wrapper's own `data-theme="field"` + `data-mode`; these are board 21's extra colours, scoped to
+ * the wrapper and its mode. Tested for contrast in src/styles/__tests__/themeContrast.test.ts.
+ */
+.mk-root[data-mode="light"] {
+  --mk-sun: #F2B84B;
+  --mk-sun-ink: #14201A;
+  --mk-panel: #1F5C46;
+  --mk-on-panel: #FFFFFF;
+  --mk-panel2: #CFE6DA;
+  --mk-panel-btn: #FFFFFF;
+  --mk-panel-btn-ink: #14201A;
+}
+
+.mk-root[data-mode="dark"] {
+  --mk-sun: #F2B84B;
+  --mk-sun-ink: #14201A;
+  --mk-panel: #1D3A2D;
+  --mk-on-panel: #EEF3EE;
+  --mk-panel2: #A3B2A8;
+  --mk-panel-btn: #FFFFFF;
+  --mk-panel-btn-ink: #14201A;
+}
+
+/* The page's edges and overscroll show <html>: give it the Field notes surface of the wrapper's mode, whatever
+   the visitor's own theme (the root layout's data-theme) is. */
+html:has(.mk-root[data-mode="light"]) {
+  background-color: #F3F6F1;
+  color-scheme: light;
+}
+
+html:has(.mk-root[data-mode="dark"]) {
+  background-color: #0F1512;
+  color-scheme: dark;
+}

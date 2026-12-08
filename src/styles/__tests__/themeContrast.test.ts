@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -320,18 +320,51 @@ describe("theme token contrast", () => {
   });
 
   /**
-   * The ONE contrast exception left after Phase 2 (plan 52-4, approved): the landing page hero, white and
-   * cream text on the amber gradient (src/app/page.tsx, `from-primary-default to-primary-100 text-white`).
-   * The page is not on theme tokens: Phase 6 rewrites it. Remove this entry then; the test below fails as
-   * soon as the hero stops using these colours, so the exception can't outlive the problem.
+   * Phase 2 left one exception, the old landing hero (white on amber, src/app/page.tsx). RD-6 (plan 58) replaced
+   * that page with the Field notes homepage, so no text pair is exempt any more.
    */
-  const EXCEPTIONS = [{ where: "landing hero (src/app/page.tsx), Phase 6", fg: "#FFFFFF", bg: "#FEAD03" }];
+  it("no exception is left: the old landing page is gone", () => {
+    expect(existsSync(join(process.cwd(), "src/app/page.tsx"))).toBe(false);
+  });
 
-  it("only the landing hero is exempt, and it is still the failing pair it names", () => {
-    expect(EXCEPTIONS).toHaveLength(1);
-    const page = readFileSync(join(process.cwd(), "src/app/page.tsx"), "utf8");
-    expect(page).toContain("from-primary-default to-primary-100 text-white");
-    for (const e of EXCEPTIONS) expect(contrast(e.fg, e.bg)).toBeLessThan(4.5);
+  // ------------------------------------------------------------------ RD-6 marketing tokens (board 21)
+
+  /** The `.mk-root[data-mode=…]` block of (marketing)/marketing.css. */
+  function marketingTokens(mode: string): Record<string, string> {
+    const mk = readFileSync(join(process.cwd(), "src/app/(marketing)/marketing.css"), "utf8");
+    const block = new RegExp(`\\.mk-root\\[data-mode="${mode}"\\]\\s*\\{([^}]*)\\}`).exec(mk)?.[1];
+    if (!block) throw new Error(`no marketing block for ${mode}`);
+    const out: Record<string, string> = {};
+    for (const m of block.matchAll(/--([\w-]+):\s*([^;]+);/g)) out[m[1]] = m[2].trim();
+    return out;
+  }
+
+  it("the marketing tokens are board 21's values", () => {
+    expect(marketingTokens("light")).toMatchObject({ "mk-sun": "#F2B84B", "mk-panel": "#1F5C46", "mk-on-panel": "#FFFFFF", "mk-panel2": "#CFE6DA" });
+    expect(marketingTokens("dark")).toMatchObject({ "mk-sun": "#F2B84B", "mk-panel": "#1D3A2D", "mk-on-panel": "#EEF3EE", "mk-panel2": "#A3B2A8" });
+  });
+
+  it("every marketing text pair passes AA in light and dark (Field notes, the wrapper's theme)", () => {
+    for (const mode of MODES) {
+      const mk = marketingTokens(mode);
+      const f = tokens("field", mode);
+      const pairs: [string, string, string, number][] = [
+        ["sun box text", mk["mk-sun-ink"], mk["mk-sun"], 4.5],
+        ["panel heading", mk["mk-on-panel"], mk["mk-panel"], 4.5],
+        ["panel body", mk["mk-panel2"], mk["mk-panel"], 4.5],
+        ["panel primary button", mk["mk-panel-btn-ink"], mk["mk-panel-btn"], 4.5],
+        ["panel primary button on the panel (graphic)", mk["mk-panel-btn"], mk["mk-panel"], 3],
+        ["panel secondary border (graphic)", mk["mk-panel2"], mk["mk-panel"], 3],
+        ["panel focus ring (graphic)", mk["mk-on-panel"], mk["mk-panel"], 3],
+        ["secondary text on the sunken preview", f["text-secondary"], f["surface-sunken"], 4.5],
+        ["secondary text on the page", f["text-secondary"], f["surface"], 4.5],
+        ["accent words and overlines on the page", f["accent-text"], f["surface"], 4.5],
+        ["accent words on a card", f["accent-text"], f["surface-raised"], 4.5],
+        ["chips on the page colour", f["text-primary"], f["surface"], 4.5],
+        ["primary buttons", f["on-accent"], f["accent-fill"], 4.5],
+      ];
+      for (const [what, fg, bg, min] of pairs) expect(contrast(fg, bg), `${mode}: ${what} ${fg} on ${bg}`).toBeGreaterThanOrEqual(min);
+    }
   });
 
   it("shadcn variables map onto the role tokens (R1, board 01) in every theme", () => {
