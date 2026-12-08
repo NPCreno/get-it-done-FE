@@ -1,0 +1,50 @@
+/** The Bento boards' interface words, word for word. Content (names, projects, jobs) lives in the other files. */
+export const bentoCopy = {
+  skipLink: "Skip to content",
+  nav: { label: "Page", profile: "Profile", work: "Work", experience: "Experience", contact: "Contact" },
+  hero: { getInTouch: "Get in touch", github: "GitHub", linkedin: "LinkedIn", resume: "Résumé" },
+  status: "Status",
+  stack: { frontend: "Frontend · daily drivers" },
+  toolbox: {
+    label: "Also in the toolbox",
+    groups: [
+      { group: "backend", label: "Backend" },
+      { group: "database", label: "Database" },
+      { group: "cms", label: "CMS" },
+      { group: "testing", label: "Testing" },
+      { group: "tools", label: "Tools" },
+    ],
+  },
+  education: "Education",
+  learning: { label: "Learning now", alsoWorkedWith: "Also worked with" },
+  experience: { label: "Experience", now: "now", fullHistory: "Full history on LinkedIn" },
+  project: {
+    readCaseStudy: "Read the case study",
+    links: {
+      live: { long: "Live app" },
+      repoFrontend: { long: "Frontend repo", short: "Frontend" },
+      repoBackend: { long: "Backend repo", short: "Backend" },
+    },
+  },
+  contact: {
+    heading: "Hiring a React and Next.js developer?",
+    emailMe: "Email me",
+    copy: "Copy email",
+    copied: "Email copied",
+  },
+  caseStudy: {
+    backToProfile: "Back to profile",
+    myRole: "My role",
+    screens: "Screens",
+    built: "What I built",
+    highlights: "Technical highlights",
+    stack: "Stack",
+    team: "Team and scope",
+    nextTime: "What I'd change now",
+    previous: "Previous project",
+    next: "Next project",
+    likeWhatYouSee: "Like what you see?",
+    getInTouch: "Get in touch →",
+  },
+  notFound: { title: "That project isn't here.", back: "Back to profile" },
+} as const;
