@@ -1,15 +1,15 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { footer } from "../home.content";
+import { footer as codeFooter, type FooterContent } from "../home.content";
 import { MK } from "../mkClasses";
 import { LogoMark } from "../parts";
 
 /**
  * Global `footer`, minimal (plan 58 §0.2): the brand and the Product column on board 21's grid
  * (`2fr 1fr 1fr 1fr` from 768). Company and Legal render nothing until real pages exist (plan 54 §0.3).
- * Links are 40 px rows, as drawn, with a 44 px hit area.
+ * Links are 40 px rows, as drawn, with a 44 px hit area. CMS-01: the layout passes the `footer` global.
  */
-export function MarketingFooter({ year = new Date().getFullYear() }: { year?: number }) {
+export function MarketingFooter({ year = new Date().getFullYear(), footer = codeFooter }: { year?: number; footer?: FooterContent }) {
   return (
     <footer className={MK.wrap}>
       <div className="mt-14 grid grid-cols-2 gap-6 border-t border-border pb-8 pt-10 md:grid-cols-[2fr_1fr_1fr_1fr]">

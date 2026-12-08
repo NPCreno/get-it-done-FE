@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify, errors } from "jose";
 import { getClientIp } from "./app/utils/clientIp";
 import { refreshWithBackend, setSessionCookies } from "./app/api/auth/session";
+import { cmsEnabled, isCmsRoute, isFirstUserPath } from "./cms/enabled";
 import { isOpenRoute } from "./lib/openRoutes";
 import { loginPathFor, safeNext } from "./lib/safeNext";
 const JWT_SECRET = process.env.JWT_SECRET;
@@ -31,6 +32,15 @@ function isPrefetch(req: NextRequest) {
     req.headers.get("next-router-prefetch") === "1" ||
     req.headers.get("purpose") === "prefetch"
   );
+}
+
+/** Next's draft-mode cookie (set by /cms-preview after the editor's Payload session is checked). */
+function isDraftMode(req: NextRequest) {
+  return Boolean(req.cookies.get("__prerender_bypass")?.value);
+}
+
+function notFoundResponse() {
+  return new NextResponse("Not found", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
 }
 
 function verifyAccessToken(token: string) {
@@ -70,6 +80,14 @@ async function refreshAndContinue(req: NextRequest, refreshToken: string) {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // CMS-01: Payload owns /admin, /cms-api, /cms-preview and /cms-media and has its own auth, so the app's JWT and
+  // refresh logic is skipped. With the CMS off they are 404. In production nobody can create the first editor
+  // through the admin (plan 62 §8: `pnpm cms:setup` does), so those paths are always 404 there.
+  if (isCmsRoute(pathname)) {
+    if (!cmsEnabled() || (process.env.NODE_ENV === "production" && isFirstUserPath(pathname))) return notFoundResponse();
+    return NextResponse.next();
+  }
+
   // Open routes (the demo): no token check, no cookie change, no redirect, even when signed in.
   if (isOpenRoute(pathname)) return NextResponse.next();
 
@@ -84,7 +102,9 @@ export async function proxy(req: NextRequest) {
   // Public pages: allow anyone, send signed-in users to the dashboard, or back to the consent
   // page when a validated `next` points there (FEAT-07d).
   if (pathname === "/" || publicRoutes.some(route => isRoute(pathname, route))) {
-    if (token) {
+    // CMS-01: an editor previewing the homepage (Next draft mode) stays on it, even when signed in to the app.
+    // UX only: the page itself checks draft mode, so a forged cookie only skips this redirect.
+    if (token && !(pathname === "/" && isDraftMode(req))) {
       try {
         await verifyAccessToken(token);
         return NextResponse.redirect(new URL(safeNext(req.nextUrl.searchParams.get("next")), req.url));

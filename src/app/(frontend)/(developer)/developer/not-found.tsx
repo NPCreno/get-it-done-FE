@@ -2,11 +2,12 @@ import Link from "next/link";
 import { BentoGrid, Tile } from "@/features/developer/components/bento/BentoGrid";
 import { CaseTopBar } from "@/features/developer/components/bento/CaseStudy";
 import { bentoCopy } from "@/features/developer/content/copy";
+import { getDeveloperContent } from "@/cms/load";
 import { getDeveloperData } from "@/features/developer/getDeveloperData";
 
 /** HC-Spec §6: an unknown or draft slug, inside the same layout: one white tile and a Back to profile button. */
-export default function DeveloperNotFound() {
-  const { profile } = getDeveloperData();
+export default async function DeveloperNotFound() {
+  const { profile } = getDeveloperData((await getDeveloperContent()).content);
   return (
     <div className="b-wrap">
       <CaseTopBar name={profile.name} back={false} />

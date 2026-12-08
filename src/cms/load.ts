@@ -1,0 +1,121 @@
+import { unstable_cache } from "next/cache";
+import { draftMode } from "next/headers";
+import { cache } from "react";
+import type { Payload } from "payload";
+import { CODE_DEVELOPER, CODE_HOME } from "./codeContent";
+import { CmsEmptyError, CmsTimeoutError, describeCmsError } from "./errors";
+import { cmsEnabled } from "./enabled";
+import { toDeveloperContent } from "./map/developer";
+import { toHomeContent } from "./map/home";
+import { CMS_TAGS } from "./revalidate";
+import type { DeveloperSource, HomeContent } from "./types";
+
+/**
+ * CMS-01 (plan 62 §3, principle 2): the only way pages read CMS content. The site never depends on the CMS:
+ * with the CMS off, on any error, after `CMS_TIMEOUT_MS`, or during `next build`, the loader returns today's code
+ * content and logs one line with no connection details. Published content is cached under its tag with no
+ * time-based expiry; the Payload hooks expire the tag when published content changes. Draft mode (an editor's
+ * live preview) reads the latest drafts, uncached.
+ */
+export const CMS_TIMEOUT_MS = 3000;
+
+export { CmsEmptyError, CmsTimeoutError, describeCmsError };
+
+export type LoadOptions<T> = {
+  label: string;
+  enabled: boolean;
+  fetch: () => Promise<T>;
+  fallback: T;
+  timeoutMs?: number;
+  log?: (line: string) => void;
+};
+
+/** The fallback rule, pure apart from the timer: disabled, a failure or a timeout gives `fallback`. */
+export async function loadWithFallback<T>({ label, enabled, fetch, fallback, timeoutMs = CMS_TIMEOUT_MS, log = logError }: LoadOptions<T>): Promise<T> {
+  if (!enabled) return fallback;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new CmsTimeoutError(timeoutMs)), timeoutMs);
+    });
+    return await Promise.race([fetch(), timeout]);
+  } catch (err) {
+    log(`[cms] ${label}: ${describeCmsError(err)}; serving the code content`);
+    return fallback;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function logError(line: string) {
+  console.error(line);
+}
+
+/** `next build` never reads the CMS: nothing at build time connects to its database or runs its migrations. */
+const isBuild = () => process.env.NEXT_PHASE === "phase-production-build";
+
+async function payloadClient(): Promise<Payload> {
+  // Imported lazily: with the CMS off, Payload is never loaded at all.
+  const [{ getPayload }, { default: config }] = await Promise.all([import("payload"), import("@payload-config")]);
+  return getPayload({ config });
+}
+
+async function fetchHome(draft: boolean): Promise<HomeContent> {
+  const payload = await payloadClient();
+  const [home, header, footer] = await Promise.all([
+    payload.findGlobal({ slug: "home", draft, overrideAccess: true, depth: 0 }),
+    payload.findGlobal({ slug: "header", overrideAccess: true, depth: 0 }),
+    payload.findGlobal({ slug: "footer", overrideAccess: true, depth: 0 }),
+  ]);
+  if (!draft && home._status !== "published") throw new CmsEmptyError("home");
+  const content = toHomeContent({ home, header, footer });
+  if (!content.blocks.length) throw new CmsEmptyError("home");
+  return content;
+}
+
+async function fetchDeveloper(draft: boolean): Promise<DeveloperSource> {
+  const payload = await payloadClient();
+  const [profile, projects, experiences] = await Promise.all([
+    payload.findGlobal({ slug: "developer-profile", overrideAccess: true, depth: 1 }),
+    payload.find({
+      collection: "dev-projects",
+      draft,
+      overrideAccess: true,
+      depth: 1,
+      limit: 100,
+      sort: "order",
+      pagination: false,
+      ...(draft ? {} : { where: { _status: { equals: "published" } } }),
+    }),
+    payload.find({ collection: "dev-experiences", overrideAccess: true, depth: 0, limit: 100, sort: "order", pagination: false }),
+  ]);
+  const source = toDeveloperContent(profile, projects.docs, experiences.docs, { preview: draft });
+  if (!source.content.profile.name || !source.layout.length) throw new CmsEmptyError("developer-profile");
+  return source;
+}
+
+const cachedHome = unstable_cache(() => fetchHome(false), ["cms-home"], { tags: [CMS_TAGS.home], revalidate: false });
+const cachedDeveloper = unstable_cache(() => fetchDeveloper(false), ["cms-developer"], { tags: [CMS_TAGS.developer], revalidate: false });
+
+async function isDraft(allowDraft: boolean): Promise<boolean> {
+  if (!allowDraft) return false;
+  try {
+    return (await draftMode()).isEnabled;
+  } catch {
+    return false; // outside a request
+  }
+}
+
+/** The homepage blocks, header, footer and SEO text. Deduplicated per request (header, page and footer share it). */
+export const getHomeContent = cache(async (): Promise<HomeContent> => {
+  const enabled = cmsEnabled() && !isBuild();
+  const draft = enabled && (await isDraft(true));
+  return loadWithFallback({ label: "home", enabled, fetch: () => (draft ? fetchHome(true) : cachedHome()), fallback: CODE_HOME });
+});
+
+/** The portfolio content and Bento layout. `allowDraft: false` for the sitemap, which never lists drafts. */
+export const getDeveloperContent = cache(async (allowDraft: boolean = true): Promise<DeveloperSource> => {
+  const enabled = cmsEnabled() && !isBuild();
+  const draft = enabled && (await isDraft(allowDraft));
+  return loadWithFallback({ label: "developer", enabled, fetch: () => (draft ? fetchDeveloper(true) : cachedDeveloper()), fallback: CODE_DEVELOPER });
+});

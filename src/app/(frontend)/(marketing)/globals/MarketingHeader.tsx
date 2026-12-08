@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { header } from "../home.content";
+import { header as codeHeader, type HeaderContent } from "../home.content";
 import { MK } from "../mkClasses";
 import { CtaLink, LogoMark } from "../parts";
 import MarketingMenu from "./MarketingMenu";
@@ -11,9 +11,10 @@ import MarketingMenu from "./MarketingMenu";
  * - 768–1199: Get Started Free only ("room for one button") and the menu button. The nav links are in the menu:
  *   board 12's 768 header shows them only from 1200, because at 768 they wrap (plan 58 §3.1 listed them; deviation);
  * - under 768: the logo and the menu button ("the hero CTAs are the first thing on screen").
- * Each page renders it with its own path, so `aria-current` needs no client code.
+ * Each page renders it with its own path, so `aria-current` needs no client code. CMS-01: the page passes the
+ * `header` global from `getHomeContent()`; the default is the code content.
  */
-export function MarketingHeader({ current }: { current: string }) {
+export function MarketingHeader({ current, header = codeHeader }: { current: string; header?: HeaderContent }) {
   return (
     <header className="flex min-h-[68px] items-center gap-2 pl-4 pr-2 md:min-h-[84px] md:pl-12 md:pr-10">
       <Link href="/" className={MK.logo}>

@@ -72,6 +72,13 @@ export interface CtaBandBlock {
 export type HomeBlock = HeroBlock | FeatureSplitBlock | HabitShowcaseBlock | FeatureIndexBlock | StepsBlock | CtaBandBlock;
 export type BlockType = HomeBlock["blockType"];
 
+/** The homepage's title and description (the CMS's `home.seo`; this is its fallback and seed). */
+export const homeSeo = {
+  title: "Get It Done: finish the day feeling good about it",
+  description:
+    "A free task tracker that gives you credit for what you finish: a daily wrap-up, quiet streaks and a monthly recap. Try the demo, no account needed.",
+};
+
 const SIGNUP: Cta = { label: "Get Started Free", url: "/signup" };
 const DEMO: Cta = { label: "Try the Demo", url: "/demo" };
 
@@ -144,14 +151,30 @@ export const homeBlocks: HomeBlock[] = [
   },
 ];
 
+/** Global `header`. */
+export interface HeaderContent {
+  nav: Cta[];
+  primaryCta: Cta;
+  secondaryCta: Cta;
+  /** Board 13's menu sheet, under its two buttons. */
+  menuNote: string;
+}
+
+/** Global `footer`. */
+export interface FooterContent {
+  tagline: string;
+  columns: { heading: string; links: Cta[] }[];
+  company: string;
+}
+
 /** Global `header` (board 21; the 768–1199 rule is board 13's). */
-export const header = {
+export const header: HeaderContent = {
   nav: [
     { label: "Features", url: "/#f" },
     { label: "How it works", url: "/#h" },
     { label: "Pricing", url: "/pricing" },
     { label: "Log in", url: "/login" },
-  ] satisfies Cta[],
+  ],
   primaryCta: SIGNUP,
   secondaryCta: DEMO,
   /** Board 13's menu sheet, under its two buttons. */
@@ -159,12 +182,12 @@ export const header = {
 };
 
 /** Global `footer`, minimal (plan 58 §0.2): Company and Legal stay hidden until real pages exist. */
-export const footer = {
+export const footer: FooterContent = {
   tagline: "A task tracker that keeps score kindly.",
   columns: [
     {
       heading: "Product",
-      links: [DEMO, { label: "Pricing", url: "/pricing" }, { label: "Log in", url: "/login" }, SIGNUP] satisfies Cta[],
+      links: [DEMO, { label: "Pricing", url: "/pricing" }, { label: "Log in", url: "/login" }, SIGNUP],
     },
   ],
   company: "Get It Done",

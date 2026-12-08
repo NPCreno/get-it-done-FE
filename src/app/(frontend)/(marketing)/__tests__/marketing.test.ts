@@ -16,15 +16,17 @@ import { MarketingFooter } from "../globals/MarketingFooter";
 import { MarketingHeader } from "../globals/MarketingHeader";
 import { hasStickyBar, stickyVisible } from "../globals/stickyVisible";
 import { footer, header, homeBlocks, type HomeBlock } from "../home.content";
-import MarketingLayout from "../layout";
+import { MarketingShell } from "../MarketingShell";
 import { applyDeviceMode, MK_MODE_SCRIPT } from "../modeScript";
-import HomePage from "../page";
-import PricingPage from "../pricing/page";
+import { HomeView } from "../HomeView";
+import { PricingView } from "../pricing/PricingView";
+import { CODE_HOME } from "@/cms/codeContent";
 import { pricing } from "../pricing/pricing.content";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
-/** `/` as served: the marketing layout around the home page. */
-const homeMarkup = () => html(createElement(MarketingLayout, null, createElement(HomePage)));
+/** `/` as served with the code content (CMS-01: the CMS-off fallback): the marketing shell around the home page. */
+const shell = (child: ReactElement) => html(createElement(MarketingShell, { header, footer }, child));
+const homeMarkup = () => shell(createElement(HomeView, { content: CODE_HOME }));
 const count = (s: string, needle: string | RegExp) => (typeof needle === "string" ? s.split(needle).length - 1 : (s.match(needle) ?? []).length);
 
 describe("RD-6 §8.1: home.content.ts is board 21's blocks, Payload-shaped", () => {
@@ -224,7 +226,7 @@ describe("RD-6 §8.6: the mode script", () => {
 });
 
 describe("RD-6 §8.9: /pricing", () => {
-  const s = html(createElement(MarketingLayout, null, createElement(PricingPage)));
+  const s = shell(createElement(PricingView, {}));
 
   it("one plan card: Free, $0, board 05's five rows, Get Started Free", () => {
     expect(count(s, "<article")).toBe(1);
