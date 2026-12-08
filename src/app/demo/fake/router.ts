@@ -56,6 +56,17 @@ const monthYear = (c: Ctx): { month: number; year: number } | null => {
   return month === null || year === null ? null : { month, year };
 };
 
+/** The request's IANA zone (`tz`); UTC when absent, null when unknown (the BE answers 400). */
+const zoneOf = (c: Ctx): string | null => {
+  const tz = typeof c.query.tz === "string" && c.query.tz !== "" ? c.query.tz : "UTC";
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz });
+    return tz;
+  } catch {
+    return null;
+  }
+};
+
 const r = (method: string, pattern: string, handle: Route["handle"]): Route => ({
   key: `${method} ${pattern}`,
   method,
@@ -120,14 +131,24 @@ export const ROUTES: readonly Route[] = [
     if (!m) return fail(400, "Invalid month or year");
     return ownUser(c) ?? envelope(analytics.distribution(c.store, m.month, m.year), "Task distribution retrieved successfully");
   }),
-  r("GET", "/tasks/calendar-heatmap/:userId", (c) => {
-    const m = monthYear(c);
-    if (!m) return fail(400, "Invalid month or year");
-    return ownUser(c) ?? envelope(analytics.heatmap(c.store, m.month, m.year), "Calendar heatmap data retrieved successfully");
+  r("GET", "/tasks/streak/:userId", (c) => {
+    const tz = zoneOf(c);
+    if (!tz) return fail(400, "Invalid tz");
+    return ownUser(c) ?? envelope(analytics.streak(c.store, c.clock, tz), "Streak retrieved successfully");
   }),
-  r("GET", "/tasks/streak/:userId", (c) =>
-    ownUser(c) ?? envelope(analytics.streak(c.store, c.clock), "Streak retrieved successfully")
-  ),
+  // R6 (BE R6a §2): today's wins and one month, in the request's zone.
+  r("GET", "/tasks/today/:userId", (c) => {
+    const tz = zoneOf(c);
+    if (!tz) return fail(400, "Invalid tz");
+    return ownUser(c) ?? envelope(analytics.today(c.store, c.clock, tz), "Today retrieved successfully");
+  }),
+  r("GET", "/tasks/month/:userId", (c) => {
+    const tz = zoneOf(c);
+    const m = typeof c.query.month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(c.query.month) ? c.query.month : null;
+    if (!tz || !m) return fail(400, "Invalid month or tz");
+    if (m > analytics.localDate(c.clock.now(), tz).slice(0, 7)) return fail(400, "month can't be in the future.");
+    return ownUser(c) ?? envelope(analytics.month(c.store, m, tz), "Month retrieved successfully");
+  }),
   r("POST", "/tasks/create", (c) => fromOut(crud.createTask(c.store, c.clock, c.body))),
   r("POST", "/tasks/createSubTask", (c) => fromOut(crud.createSubTask(c.store, c.clock, c.body))),
   r("PATCH", "/tasks/update-task-status/:taskId/status/:status", (c) => {

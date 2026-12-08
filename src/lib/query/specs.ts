@@ -1,11 +1,12 @@
 import {
-  getCalendarHeatmap,
   getDashboardData,
+  getMonth,
   getStreakCount,
   getTaskCompletionTrend,
   getTaskDistributionData,
   getTasksByProject,
   getTasksByUser,
+  getToday,
 } from "@/app/api/taskRequests";
 import { getProjectById, getProjectsForUser, getProjectSummary, getProjectsOverview } from "@/app/api/projectsRequests";
 import { getUser } from "@/app/api/userRequests";
@@ -66,24 +67,31 @@ export const summarySpec = (id: string, w: TaskWindow) => ({
   queryFn: async ({ signal }: Ctx) => unwrap(await getDashboardData(id, w.start, w.end, { signal })),
 });
 
-export const trendSpec = (id: string, r: { start: string; end: string }) => ({
-  queryKey: qk.trend(id, r),
-  queryFn: async ({ signal }: Ctx) => unwrap(await getTaskCompletionTrend(id, r.start, r.end, { signal })),
+export const trendSpec = (id: string, r: { start: string; end: string }, tz: string) => ({
+  queryKey: qk.trend(id, r, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getTaskCompletionTrend(id, r.start, r.end, tz, { signal })),
 });
 
-export const distributionSpec = (id: string, month: string, year: string) => ({
-  queryKey: qk.distribution(id, month, year),
-  queryFn: async ({ signal }: Ctx) => unwrap(await getTaskDistributionData(id, month, year, { signal })),
+export const distributionSpec = (id: string, month: string, year: string, tz: string) => ({
+  queryKey: qk.distribution(id, month, year, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getTaskDistributionData(id, month, year, tz, { signal })),
 });
 
-export const heatmapSpec = (id: string, month: string, year: string) => ({
-  queryKey: qk.heatmap(id, month, year),
-  queryFn: async ({ signal }: Ctx) => unwrap(await getCalendarHeatmap(id, month, year, { signal })),
+export const streakSpec = (id: string, tz: string) => ({
+  queryKey: qk.streak(id, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getStreakCount(id, tz, { signal })),
 });
 
-export const streakSpec = (id: string) => ({
-  queryKey: qk.streak(id),
-  queryFn: async ({ signal }: Ctx) => unwrap(await getStreakCount(id, { signal })),
+/** R6: today's wins (subtitle, wins strip, the done toast's N). `localDate` only keys the day; see `qk.today`. */
+export const todaySpec = (id: string, tz: string, localDate: string) => ({
+  queryKey: qk.today(id, tz, localDate),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getToday(id, tz, { signal })),
+});
+
+/** R6: "November so far" and the months before it. */
+export const monthSpec = (id: string, month: string, tz: string) => ({
+  queryKey: qk.month(id, month, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getMonth(id, month, tz, { signal })),
 });
 
 // ------------------------------------------------------------------- chat (FEAT-05)

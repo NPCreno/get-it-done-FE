@@ -106,10 +106,11 @@ describe("resourceOf: allowlisted labels, no key values", () => {
     [qk.upcoming(U, w), "tasks.upcoming"],
     [qk.projectTasks(U, P, w), "tasks.project"],
     [qk.summary(U, w), "analytics.summary"],
-    [qk.trend(U, { start: "2026-11-09", end: "2026-11-15" }), "analytics.trend"],
-    [qk.distribution(U, "11", "2026"), "analytics.distribution"],
-    [qk.heatmap(U, "11", "2026"), "analytics.heatmap"],
-    [qk.streak(U), "analytics.streak"],
+    [qk.trend(U, { start: "2026-11-09", end: "2026-11-15" }, "Asia/Manila"), "analytics.trend"],
+    [qk.distribution(U, "11", "2026", "Asia/Manila"), "analytics.distribution"],
+    [qk.streak(U, "Asia/Manila"), "analytics.streak"],
+    [qk.today(U, "Asia/Manila", "2026-11-10"), "analytics.today"],
+    [qk.month(U, "2026-11", "Asia/Manila"), "analytics.month"],
   ];
   it.each(cases)("%j", (key, label) => {
     expect(resourceOf(key)).toBe(label);

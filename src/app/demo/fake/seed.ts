@@ -3,8 +3,11 @@ import { DAY_MS, HOUR_MS, utcDay, type Clock } from "./clock";
 
 /**
  * A plain snapshot of the demo data, everything relative to `clock.now()` so the demo
- * always has an upcoming task, an overdue task, a task completed today and a streak,
+ * always has an upcoming task, an overdue task, tasks completed today and a streak,
  * whatever moment it loads. No real names or emails.
+ * R6: it draws board 18's filled Today: 4 done today, a 5-day streak that is the longest (and new today), and a
+ * month with a best day. "4 of 6" holds from 04:00 to 19:00 local; outside those hours the pending tasks' due times
+ * fall on another local day (the BE's "planned" rule), so the strip says 4 of 5 or 4 of 7.
  */
 export const DEMO_USER_ID = "demo-user";
 
@@ -106,20 +109,15 @@ export function buildSeed(clock: Clock): Seed {
     }),
     task({ title: "Read two chapters", priority: "Medium", due: now + 20 * HOUR_MS, projectIndex: 2 }),
     // Overdue, still Pending.
-    task({ title: "Send the invoice", priority: "High", due: now - 26 * HOUR_MS, projectIndex: 0 }),
     task({ title: "Book a dentist appointment", priority: "Low", due: now - 3 * DAY_MS, projectIndex: 1 }),
-    // Completed today (never in the future, always today in UTC).
-    task({
-      title: "Morning workout",
-      priority: "Medium",
-      status: "Complete",
-      due: now + 3 * HOUR_MS,
-      completedAt: Math.max(today, now - MIN),
-      projectIndex: 1,
-    }),
+    // R6 (board 18): four done today, newest first "Send the invoice", "Daily review", "Water the plants",
+    // "Reply to Marta". Minutes ago (never before today's UTC midnight), so in UTC they are always today.
+    task({ title: "Send the invoice", priority: "High", status: "Complete", due: now - 26 * HOUR_MS, completedAt: Math.max(today, now - MIN), projectIndex: 0 }),
+    task({ title: "Water the plants", priority: "Low", status: "Complete", due: now + HOUR_MS, completedAt: Math.max(today, now - 3 * MIN), projectIndex: 1 }),
+    task({ title: "Reply to Marta", priority: "Medium", status: "Complete", due: now + 3 * HOUR_MS, completedAt: Math.max(today, now - 4 * MIN) }),
     // Recurring template: yesterday (complete), in the window (pending), outside the window.
     task({ title: "Daily review", priority: "Low", status: "Complete", due: now - DAY_MS, completedAt: now - DAY_MS + 30 * MIN, projectIndex: 0, templateId: "TMP-demo-1" }),
-    task({ title: "Daily review", priority: "Low", due: now + 4 * HOUR_MS, projectIndex: 0, templateId: "TMP-demo-1" }),
+    task({ title: "Daily review", priority: "Low", status: "Complete", due: now + 4 * HOUR_MS, completedAt: Math.max(today, now - 2 * MIN), projectIndex: 0, templateId: "TMP-demo-1" }),
     task({ title: "Daily review", priority: "Low", due: now + 30 * HOUR_MS, projectIndex: 0, templateId: "TMP-demo-1" }),
   ];
 

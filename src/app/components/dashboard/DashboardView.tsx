@@ -11,10 +11,14 @@ import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
-import AnalyticsGrid from "./AnalyticsGrid";
 import DashboardHeader from "./DashboardHeader";
+import DistributionCard from "./DistributionCard";
+import MonthCard from "./MonthCard";
 import StatsRow from "./StatsRow";
+import StreakCard from "./StreakCard";
 import TaskBoard from "./TaskBoard";
+import TrendCard from "./TrendCard";
+import WinsStrip from "./WinsStrip";
 import { useDashboardData } from "./useDashboardData";
 
 /**
@@ -55,35 +59,52 @@ export default function DashboardView({ notice }: { notice?: ReactNode } = {}) {
     // R1: the task rows below show the done moment's toast ("Done. That's N today." with Undo) here.
     <TaskToastContext.Provider value={toast}>
       <ToastHost controller={toast} />
-      <div className="main flex justify-center w-full h-full">
-        {/* Main Page */}
-        <div
-          className={`inside max-w-[1440px] w-full mx-auto gap-5 flex flex-col ${pageIn.active ? PAGE_IN_CLASS : ""}`}
-          onAnimationEnd={pageIn.onAnimationEnd}
-        >
-          {/* Once the first-load loader is gone the body stays: a refetch of a query in error with no
-              data is "loading" again (TanStack v5), e.g. the UX-03 refetch on wake, and the widgets
-              show their own loading state instead of the whole page going blank. */}
-          {!firstLoad && (
-            <>
-              <DashboardHeader />
-              {notice}
-              <StatsRow data={data} />
-              <div className="w-full h-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-5 items-center justify-center text-center">
-                <TaskBoard
-                  data={data}
-                  headingRef={headingRef}
-                  onNewTask={() => editor.open({ mode: "create" })}
-                  onEditTask={(task) => editor.open({ mode: "update", task })}
-                  onDeleteTask={requestDelete}
-                  onDeleteRecurring={requestRecurringDelete}
-                  notify={notify}
-                />
-                <AnalyticsGrid data={data} />
-              </div>
-            </>
-          )}
-        </div>
+      {/* Board 18: the body font (500 15/22 in the theme's body face); one column below 900 px, the board's
+          `1.35fr 1fr 1fr` grid from 900 px. The shell's content box is at most 1040 px wide. */}
+      <div
+        className={`flex w-full flex-col gap-4 text-[15px] font-medium leading-[22px] text-th-ink-hd [font-family:var(--dash-f-body)] min-[900px]:gap-5 ${pageIn.active ? PAGE_IN_CLASS : ""}`}
+        onAnimationEnd={pageIn.onAnimationEnd}
+      >
+        {/* Once the first-load loader is gone the body stays: a refetch of a query in error with no
+            data is "loading" again (TanStack v5), e.g. the UX-03 refetch on wake, and the widgets
+            show their own loading state instead of the whole page going blank. */}
+        {!firstLoad && (
+          <>
+            <DashboardHeader doneCount={data.today?.doneCount} />
+            {notice}
+            <StatsRow data={data} />
+            <WinsStrip
+              today={data.today}
+              streak={data.streak}
+              todayLoad={data.todayLoad}
+              brandNew={data.summaryState.status === "ready" && data.dashboardData.all_tasks === 0}
+              onAddFirst={() => editor.open({ mode: "create" })}
+            />
+            <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] min-[900px]:items-stretch min-[900px]:gap-5">
+              <TaskBoard
+                data={data}
+                doneToday={data.today?.doneCount}
+                headingRef={headingRef}
+                onNewTask={() => editor.open({ mode: "create" })}
+                onEditTask={(task) => editor.open({ mode: "update", task })}
+                onDeleteTask={requestDelete}
+                onDeleteRecurring={requestRecurringDelete}
+                notify={notify}
+              />
+              <TrendCard data={data.taskCompletionData} load={data.trendLoad} />
+              <DistributionCard data={data.taskDistributionData} load={data.distributionLoad} />
+              <StreakCard streak={data.streak} load={data.streakLoad} />
+              <MonthCard
+                month={data.month}
+                currentMonth={data.currentMonth}
+                today={data.todayDate}
+                data={data.monthData}
+                load={data.monthLoad}
+                onShow={data.showMonth}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       {/* After the page in the DOM, so it paints over it; outside the root, whose page-in transform

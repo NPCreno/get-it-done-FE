@@ -1,29 +1,26 @@
 "use client";
 import DashboardSearch from "@/app/components/DashboardSearch";
+import { DASH_COPY, subtitleFor } from "./dashboardCopy";
+import { DASH_SUB } from "./dashClasses";
 
-/** R1: the Pomodoro mini timer moved to the shell's top bar (board 07 deviation); the title is "Today". */
-export default function DashboardHeader() {
+/**
+ * Board 18 `.hd`: the accent bar (Classic only), "Today" and the wins subtitle, Search on the right.
+ * R1: the Pomodoro button moved to the shell's top bar. The subtitle renders nothing until the today query has an
+ * answer: a failure shows only in the wins strip.
+ */
+export default function DashboardHeader({ doneCount }: { doneCount: number | undefined }) {
   return (
-    <div className="relative flex flex-col md:flex-row justify-between gap-4 mb-2">
-      {/* Left header */}
-      <div className="relative z-10 flex flex-col group">
-        <div className="flex items-center gap-3">
-          <div className="w-1 h-8 bg-[image:var(--abar)] rounded-full transform transition-transform duration-300 group-hover:scale-y-110"></div>
-          <div className="space-y-0.5">
-            {/* RD-2: --title is Classic's gradient (gray in light, blue–amber in dark); Calm and Field notes are flat --txt. */}
-            <h1 className="text-2xl md:text-3xl font-title [font-weight:var(--w-title)] [letter-spacing:var(--ls-title)] fade-in select-none bg-clip-text text-transparent bg-[image:var(--title)]">
-              Today
-            </h1>
-            <p className="font-ui text-sm text-th-ink-dim fade-in-delay-1 select-none transition-all duration-300 group-hover:text-th-ink-mid">
-              Track your tasks and monitor your progress
-            </p>
-          </div>
+    <div className="flex flex-wrap items-center justify-between gap-[14px]">
+      <div className="flex items-start gap-3">
+        <span aria-hidden="true" className="mt-1 h-[34px] w-1 shrink-0 rounded-full bg-[image:var(--abar)] [display:var(--dash-abar-display)]" />
+        <div>
+          <h1 className="bg-[image:var(--dash-title)] bg-clip-text text-transparent [font-family:var(--dash-f-head)] [font-weight:var(--dash-w-head)] [font-size:var(--dash-t-title)] leading-[1.15] [letter-spacing:var(--dash-ls-head)]">
+            {DASH_COPY.title}
+          </h1>
+          <p className={`${DASH_SUB} min-h-5`}>{doneCount === undefined ? null : subtitleFor(doneCount)}</p>
         </div>
-        {/* Decorative elements */}
-        <div className="absolute -left-2 -top-2 w-24 h-24 bg-primary-50 rounded-full -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
       </div>
-      {/* Right header */}
-      <div className="flex flex-col lg:flex-row gap-[10px] md:items-end items-start">
+      <div className="flex gap-2.5">
         <DashboardSearch />
       </div>
     </div>

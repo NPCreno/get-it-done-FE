@@ -29,7 +29,7 @@ export function resourceOf(key: readonly unknown[]): string {
     return key.length > 3 ? "projects.detail" : "projects";
   }
   if (area === "tasks") return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
-  if (area === "analytics" && ["summary", "trend", "distribution", "heatmap", "streak"].includes(a as string)) {
+  if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month"].includes(a as string)) {
     return `analytics.${a as string}`;
   }
   return "unknown";
@@ -76,11 +76,17 @@ export const qk = {
   oauthCheck: (id: string, params: OAuthAuthorizeParams) => [...u(id), "oauth-check", params] as const,
   analytics: (id: string) => [...u(id), "analytics"] as const, // prefix
   summary: (id: string, w: TaskWindow) => [...u(id), "analytics", "summary", w.start, w.end] as const,
-  trend: (id: string, r: { start: string; end: string }) =>
-    [...u(id), "analytics", "trend", r.start, r.end] as const,
-  distribution: (id: string, month: string, year: string) =>
-    [...u(id), "analytics", "distribution", year, month] as const,
-  heatmap: (id: string, month: string, year: string) =>
-    [...u(id), "analytics", "heatmap", year, month] as const,
-  streak: (id: string) => [...u(id), "analytics", "streak"] as const,
+  // R6: every analytics key ends in the zone the request sends (`tz`), so a zone change is a new key.
+  trend: (id: string, r: { start: string; end: string }, tz: string) =>
+    [...u(id), "analytics", "trend", r.start, r.end, tz] as const,
+  distribution: (id: string, month: string, year: string, tz: string) =>
+    [...u(id), "analytics", "distribution", year, month, tz] as const,
+  streak: (id: string, tz: string) => [...u(id), "analytics", "streak", tz] as const,
+  /**
+   * R6 today's wins. `localDate` (YYYY-MM-DD in `tz`) is the one key value the request does not send: it makes the
+   * next day a new key, so a page left open past midnight starts the new day on its next refetch.
+   */
+  today: (id: string, tz: string, localDate: string) => [...u(id), "analytics", "today", tz, localDate] as const,
+  /** R6 "November so far": `month` is "YYYY-MM". */
+  month: (id: string, month: string, tz: string) => [...u(id), "analytics", "month", month, tz] as const,
 };

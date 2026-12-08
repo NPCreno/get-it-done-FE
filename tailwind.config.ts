@@ -117,6 +117,29 @@ const config: Config = {
   			 * Additive: the palettes below stay until Phase 2 moves every screen to these.
   			 * Plain var() values, so opacity modifiers (`bg-th-card/50`) do NOT work on them.
   			 */
+  			// R6 board 18 (Today): the --dash-* colours (theme-tokens.css), e.g. bg-dash-hi, text-dash-on-hi.
+  			dash: {
+  				'strong': 'var(--dash-strong)',
+  				'icon': 'var(--dash-icon)',
+  				'st-bg': 'var(--dash-st-bg)',
+  				'hi': 'var(--dash-hi)',
+  				'on-hi': 'var(--dash-on-hi)',
+  				'p-low-b': 'var(--dash-p-low-b)',
+  				'p-med-b': 'var(--dash-p-med-b)',
+  				'p-high-b': 'var(--dash-p-high-b)',
+  				'pill-high-bg': 'var(--dash-pill-high-bg)',
+  				'pill-high-b': 'var(--dash-pill-high-b)',
+  				'h0': 'var(--dash-h0)',
+  				'h1': 'var(--dash-h1)',
+  				'h2': 'var(--dash-h2)',
+  				'h3': 'var(--dash-h3)',
+  				'h4': 'var(--dash-h4)',
+  				'on-h0': 'var(--dash-on-h0)',
+  				'on-h': 'var(--dash-on-h)',
+  				'on-h3': 'var(--dash-on-h3)',
+  				'on-h4': 'var(--dash-on-h4)',
+  				'on-badge': 'var(--dash-on-badge)',
+  			},
   			th: {
   				page: 'var(--page)',
   				card: 'var(--card)',

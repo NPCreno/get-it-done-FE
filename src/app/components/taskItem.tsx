@@ -16,6 +16,7 @@ import { canDeleteTask } from './tasks/assignee';
 import { useTaskDone } from './tasks/useTaskDone';
 import { DoneCheck } from './ui/DoneCheck';
 import { doneTitleClasses } from './ui/doneMoment';
+import { PILL_BASE, PILL_PRIORITY, ROW_PRIORITY_EDGE } from './dashboard/dashClasses';
 
 interface TaskItemProps {
   task: ITask;
@@ -156,31 +157,18 @@ export function TaskItem({
     }
   }, [isUpdating, task.task_id, subTasks, notify, setSubTaskStatus, taskDone]);
 
-  // Priority color mapping (more subtle). RD-2: priority tokens (board 18 --p-*).
-  const priorityColors = {
-    'Low': 'border-l-2 border-th-prio-low-b',
-    'Medium': 'border-l-2 border-th-prio-med-b',
-    'High': 'border-l-2 border-th-prio-high-b',
-  };
-
-  // Get priority color class
-  const priorityColor = priorityColors[task.priority as keyof typeof priorityColors] || '';
-
+  // R6 board 18 `.tr` and `.pr`: the priority edge (Classic) and the pill, from the --dash-* tokens.
+  const priorityColor = ROW_PRIORITY_EDGE[task.priority as string] ?? '';
   // Visible text next to the title so priority never depends on colour alone.
-  const priorityChipColors: Record<string, string> = {
-    Low: 'text-th-prio-low border-th-prio-low-b',
-    Medium: 'text-th-prio-med border-th-prio-med-b',
-    High: 'text-th-prio-high border-th-prio-high-b bg-th-prio-high-bg',
-  };
-  const priorityChipColor = priorityChipColors[task.priority as string];
+  const priorityChipColor = PILL_PRIORITY[task.priority as string];
 
   return (
     <div className="w-full">
       {/* The row is clickable for the mouse; the title button is the keyboard and screen-reader control. */}
       <div 
         role="presentation"
-        className={`flex flex-row w-full h-[46px] items-center rounded-[10px] hover:bg-th-row-hover 
-          cursor-pointer gap-3 pr-4 pl-3 mb-1 ${priorityColor}`}
+        className={`flex flex-row w-full min-h-[46px] items-center rounded-[var(--dash-row-r)] hover:bg-th-row-hover
+          cursor-pointer gap-3 pl-[var(--dash-row-pl)] pr-[var(--dash-row-pr)] py-[var(--dash-row-py)] border-solid [border-left-width:var(--dash-row-bl)] ${priorityColor}`}
         onClick={() => {
           handleUpdateTask();
         }}
@@ -212,13 +200,13 @@ export function TaskItem({
                   e.stopPropagation();
                   handleUpdateTask();
                 }}
-                className={`flex-1 font-ui text-4 text-start ${task.status === 'Complete'
+                className={`flex-1 text-[15px] leading-[22px] text-start ${task.status === 'Complete'
                 ? doneTitleClasses(true)
                 : `text-th-task ${doneTitleClasses(false)}`}`}>
                 {task.title}
               </button>
               {priorityChipColor && (
-                <span className={`shrink-0 px-1.5 py-px rounded border text-[10px] leading-4 font-ui ${priorityChipColor}`}>
+                <span className={`${PILL_BASE} ${priorityChipColor}`}>
                   {task.priority}
                 </span>
               )}

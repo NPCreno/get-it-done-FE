@@ -1,12 +1,17 @@
 "use client";
 import { useCallback, useState, type RefObject } from "react";
+import { ChevronDown, Plus } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { TaskItem } from "@/app/components/taskItem";
 import type { ITask } from "@/app/interface/ITask";
+import { DASH_COPY } from "./dashboardCopy";
+import { DASH_BTN, DASH_CARD, DASH_SUB } from "./dashClasses";
 import type { DashboardData } from "./useDashboardData";
 
 interface TaskBoardProps {
   data: Pick<DashboardData, "tasks" | "upcoming" | "upcomingState">;
+  /** Today's done count (the "Completed today (N)" toggle); undefined until the today query answers. */
+  doneToday: number | undefined;
   /** Where focus goes when a delete removes the button that opened its dialog. */
   headingRef: RefObject<HTMLHeadingElement | null>;
   onNewTask: () => void;
@@ -17,8 +22,14 @@ interface TaskBoardProps {
   notify: (message: string, type: "info" | "success" | "error" | "warning") => void;
 }
 
+/**
+ * Board 18 "Recent Tasks" (`.recent`): the 24 h window's open tasks as `.tr` rows, the "Completed today (N)" toggle
+ * at the bottom, and the empty state. Behaviour is unchanged: the done moment, delete always asks, the recurring
+ * delete dialog, subtasks and the editor.
+ */
 export default function TaskBoard({
   data,
+  doneToday,
   headingRef,
   onNewTask,
   onEditTask,
@@ -27,192 +38,104 @@ export default function TaskBoard({
   notify,
 }: TaskBoardProps) {
   const { tasks, upcoming, upcomingState } = data;
-  // Only LoadError (not converted in this batch) still takes the mode.
   const [showCompletedTasks, setShowCompletedTasks] = useState(false);
   const [expandedTaskIds, setExpandedTaskIds] = useState<Set<string>>(new Set());
 
   const handleToggleSubtasks = useCallback((taskId: string) => {
-    setExpandedTaskIds(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(taskId)) {
-        newSet.delete(taskId);
-      } else {
-        newSet.add(taskId);
-      }
-      return newSet;
+    setExpandedTaskIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
     });
   }, []);
 
+  const open = tasks.filter((t) => t.status !== "Complete");
+  const done = tasks.filter((t) => t.status === "Complete");
+
+  const row = (task: ITask, prefix: string) => (
+    // Calm and Field notes rule each row off from the one above (`--dash-row-bt`); Classic draws a priority edge.
+    <li key={`${prefix}-${task.task_id}-${task.status}`} className="border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0">
+      <TaskItem
+        task={task}
+        handleUpdateTask={() => onEditTask(task)}
+        handleDeleteTask={onDeleteTask}
+        handleDeleteRecurringTasks={(templateId: string, taskId: string) => onDeleteRecurring(templateId, taskId)}
+        showSubtasks={expandedTaskIds.has(task.task_id)}
+        onToggleSubtasks={handleToggleSubtasks}
+        notify={notify}
+        subTasks={task.subInstances}
+      />
+    </li>
+  );
+
   return (
-    <div className="w-full h-full p-6 flex flex-col rounded-board shadow-sm hover:shadow-md transition-shadow duration-300 fade-in-delay-2 flex-grow border bg-th-card border-th-edge">
-      {/* Header - Fixed */}
-      <div className="flex flex-col sm:flex-row justify-between gap-4">
+    <section
+      aria-labelledby="dash-recent"
+      className={`${DASH_CARD} flex flex-col gap-[14px] p-5 min-[900px]:row-span-2 min-[900px]:p-6`}
+    >
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 ref={headingRef} tabIndex={-1} className="outline-none text-xl font-card [font-weight:var(--w-card)] [letter-spacing:var(--ls-title)] text-start text-th-ink-hd">
-            Recent Tasks
-          </h1>
-          <p className="text-sm mt-1 text-start text-th-ink-sub">
-            Your most recent activities and tasks
-          </p>
+          <h2
+            id="dash-recent"
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-th-ink-hd outline-none [font-family:var(--dash-f-rt)] [font-weight:var(--dash-rt-w)] [font-size:var(--dash-rt-size)] [line-height:var(--dash-rt-lh)] [letter-spacing:var(--dash-ls-head)]"
+          >
+            {DASH_COPY.recent.heading}
+          </h2>
+          <p className={DASH_SUB}>{DASH_COPY.recent.sub}</p>
         </div>
-        <button
-          // RD-2 primary button: --on-acc on the accent (dark grey on amber in Classic; was white, 1.9:1).
-          // Classic keeps its gradient through the --acc-grad-* stops; Calm and Field notes are flat --acc.
-          className="relative px-6 py-2.5 flex flex-row gap-2 items-center justify-center rounded-xl h-[44px] font-ui font-medium text-th-on-acc
-          shadow-md hover:shadow-lg transform transition-all duration-300 hover:translate-y-[-1px]
-          active:translate-y-0 active:scale-95 overflow-hidden group
-          bg-gradient-to-r from-th-grad-start to-th-grad-end hover:shadow-th-glow
-          before:absolute before:inset-0
-          before:bg-gradient-to-r before:from-th-grad-hover-start before:to-th-grad-hover-end
-          before:opacity-0 hover:before:opacity-100 before:transition-opacity before:duration-300"
-          onClick={onNewTask}
-        >
-          {/* Animated ring effect */}
-          <span className="absolute inset-0 rounded-xl overflow-hidden">
-            <span className="absolute inset-0 bg-gradient-to-r from-white/10 to-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></span>
-          </span>
-
-          {/* Plus icon with subtle animation */}
-          <div className="relative z-10 flex items-center justify-center">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 25 25"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="transition-transform duration-300 group-hover:rotate-90"
-            >
-              <path
-                d="M18.7501 12.499H5.25012M12.0001 5.74902V19.249"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-th-on-acc"
-              />
-            </svg>
-          </div>
-
-          {/* Button text with subtle tracking */}
-          <span className="relative z-10 text-base font-medium tracking-wide">
-            New Task
-          </span>
-
-          {/* Subtle shine effect on hover */}
-          <span className="absolute inset-0 bg-th-shine opacity-0 group-hover:opacity-100 transition-opacity duration-700"></span>
+        <button type="button" className={DASH_BTN} onClick={onNewTask}>
+          <Plus aria-hidden="true" strokeWidth={2} />
+          {DASH_COPY.recent.newTask}
         </button>
       </div>
 
-      {/* Scrollable Task List */}
-      <div className="flex flex-col h-full">
-        {/* Active Tasks - Centered */}
-        <div className={`flex-grow flex flex-col ${tasks.filter(task => task.status !== 'Complete').length > 0 ? 'justify-start mt-5' : 'justify-center'}`}>
-          {upcomingState.status === "ready" && upcomingState.refreshFailure && (
-            <div className="mb-3">
-              <LoadError
-                widget="your tasks"
-                failure={upcomingState.refreshFailure}
-                onRetry={() => void upcoming.refetch()}
-                retrying={upcoming.isFetching}
-                variant="compact"
-              />
+      {upcomingState.status === "ready" && upcomingState.refreshFailure && (
+        <LoadError
+          widget="your tasks"
+          failure={upcomingState.refreshFailure}
+          onRetry={() => void upcoming.refetch()}
+          retrying={upcoming.isFetching}
+          variant="compact"
+        />
+      )}
+
+      {upcomingState.status === "error" ? (
+        <LoadError widget="your tasks" failure={upcomingState.failure} onRetry={() => void upcoming.refetch()} retrying={upcoming.isFetching} />
+      ) : upcomingState.status === "empty" || (upcomingState.status === "ready" && open.length === 0 && done.length === 0) ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
+          <h3 className="text-xl font-bold leading-[26px] text-th-ink-hd [font-family:var(--dash-f-body)]">{DASH_COPY.recent.emptyTitle}</h3>
+          <p className="text-[15px] leading-5 text-th-ink-sub">{DASH_COPY.recent.emptyBody}</p>
+        </div>
+      ) : (
+        <>
+          {open.length > 0 ? (
+            <ul className="flex flex-col gap-1">{open.map((t) => row(t, "active"))}</ul>
+          ) : (
+            // Not drawn on board 18: everything in the window is done. The R1 copy stays.
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
+              <h3 className="text-xl font-bold leading-[26px] text-th-ink-hd [font-family:var(--dash-f-body)]">All caught up!</h3>
+              <p className="text-[15px] leading-5 text-th-ink-sub">You&apos;ve completed all your tasks. Time to celebrate or add a new challenge!</p>
             </div>
           )}
-          {upcomingState.status === "error" ? (
-            <LoadError
-              widget="your tasks"
-              failure={upcomingState.failure}
-              onRetry={() => void upcoming.refetch()}
-              retrying={upcoming.isFetching}
-            />
-          ) : upcomingState.status === "empty" ? (
-            <div className="flex flex-col items-center justify-center text-center gap-3">
-              <h3 className="text-xl font-semibold mb-1 text-th-ink-hd">Nothing due right now</h3>
-              <p className="text-th-ink-dim max-w-md">No tasks are overdue or due in the next 24 hours.</p>
+          {done.length > 0 && (
+            <div className="mt-auto flex flex-col gap-1">
               <button
                 type="button"
-                className="rounded-xl px-5 py-2 font-ui font-medium text-th-on-acc bg-th-acc hover:opacity-90"
-                onClick={onNewTask}
-              >
-                New Task
-              </button>
-            </div>
-          ) : tasks.filter(task => task.status !== 'Complete').length > 0 ? (
-          tasks
-            .filter(task => task.status !== 'Complete')
-            .map((task) => (
-            <TaskItem
-              key={`active-${task.task_id}-${task.status}`}
-              task={task}
-              handleUpdateTask={() => onEditTask(task)}
-              handleDeleteTask={onDeleteTask}
-              handleDeleteRecurringTasks={
-                (taskTemplate_id: string, taskId: string) =>
-                onDeleteRecurring(taskTemplate_id, taskId)
-              }
-              showSubtasks={expandedTaskIds.has(task.task_id)}
-              onToggleSubtasks={handleToggleSubtasks}
-              notify={notify}
-              subTasks={task.subInstances}
-            />
-          )))
-          : (
-            <div className="flex flex-col items-center justify-center text-center">
-              <div className="w-24 h-24 mb-6 text-th-acc">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold mb-2 text-th-ink-hd">All caught up!</h3>
-              <p className="text-th-ink-dim mb-6 max-w-md">You&apos;ve completed all your tasks. Time to celebrate or add a new challenge!</p>
-            </div>
-          )}
-        </div>
-
-        {/* Completed Tasks Section - Stuck to bottom */}
-        <div className="mt-auto">
-          {tasks.some(task => task.status === 'Complete') && (
-            <div className="mt-4">
-              <button
+                aria-expanded={showCompletedTasks}
                 onClick={() => setShowCompletedTasks((v) => !v)}
-                className="flex items-center gap-2 text-sm font-medium text-th-ink-dim hover:text-th-task transition-colors mb-2"
+                className="flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-th-ink-sub hover:text-th-ink-hd focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
               >
-                <span>Completed ({tasks.filter(task => task.status === 'Complete').length})</span>
-                <svg
-                  className={`w-4 h-4 transition-transform duration-200 ${showCompletedTasks ? 'rotate-180' : ''}`}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
+                Completed today ({doneToday ?? done.length})
+                <ChevronDown aria-hidden="true" strokeWidth={2} className={`size-4 transition-transform duration-200 ${showCompletedTasks ? "rotate-180" : ""}`} />
               </button>
-
-              {showCompletedTasks && (
-                <div className="space-y-2 pl-4 border-l-2 border-th-rule">
-                  {tasks
-                    .filter(task => task.status === 'Complete')
-                    .map((task) => (
-                      <TaskItem
-                        key={`completed-${task.task_id}-${task.status}`}
-                        task={task}
-                        handleUpdateTask={() => onEditTask(task)}
-                        handleDeleteTask={onDeleteTask}
-                        handleDeleteRecurringTasks={(taskTemplate_id: string, taskId: string) =>
-                          onDeleteRecurring(taskTemplate_id, taskId)
-                        }
-                        showSubtasks={expandedTaskIds.has(task.task_id)}
-                        onToggleSubtasks={handleToggleSubtasks}
-                        notify={notify}
-                        subTasks={task.subInstances}
-                      />
-                    ))}
-                </div>
-              )}
+              {showCompletedTasks && <ul className="flex flex-col gap-1">{done.map((t) => row(t, "completed"))}</ul>}
             </div>
           )}
-        </div>
-      </div>
-    </div>
+        </>
+      )}
+    </section>
   );
 }

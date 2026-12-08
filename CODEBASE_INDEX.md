@@ -52,7 +52,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `preferences.ts` (R4) — `usePreferences`, `useSetPreference` (optimistic per switch, compare-and-swap rollback), `useChangePassword`, `useDeleteAccount`, `useTimeZoneSync` (MainLayout, once per session)
 - `client.ts` — `createQueryClient()` defaults, `clearQueryCache()` (called on logout/expiry); `../../app/providers/QueryProvider.tsx` mounts it
 - `keys.ts` — `qk` key factories; `specs.ts` — key + request built from the same params; `window.ts` — 5-minute task window
-- `queries.ts` — `useProfile`, `useProjects`, `useProject`, `useUpcomingTasks`, `useProjectTasks`, `useDashboardSummary`, `useCompletionTrend`, `useTaskDistribution`, `useCalendarHeatmap`, `useStreak`, `useSessionUserId`, `useTaskWindow`
+- `queries.ts` — `useProfile`, `useProjects`, `useProject`, `useUpcomingTasks`, `useProjectTasks`, `useDashboardSummary`, `useCompletionTrend`, `useTaskDistribution`, `useStreak`, `useToday`, `useMonth`, `useLocalDate` (R6b: the local date, rolls over at local midnight), `useSessionUserId`, `useTaskWindow`
 - `mutations.ts` — task, subtask, project and profile mutations; optimistic `setTaskStatusOptions` / `setSubTaskStatusOptions`; `useSetPomodoroStyle` (FEAT-10); `useSetAppearance` (RD-1)
 - `appearance.ts` — RD-1 `setAppearanceOptions` (optimistic, one scope, sends only what changed: `theme` = mode, `appTheme` = theme), `createAppearanceSaveTracker` (compare-and-swap rollback), `appearanceUpdateBody`; tests in `__tests__/appearance.test.ts`
 - `pomodoroStyle.ts` — FEAT-10 `setPomodoroStyleOptions` (optimistic, one scope) and the pure `createStyleSaveTracker` (compare-and-swap rollback); tests in `__tests__/pomodoro-style.test.ts`
@@ -66,7 +66,7 @@ One line per significant source file. Paths are relative to the repo root.
 All return `ApiResult<T>`; callers check `result.ok`.
 - `userRequests.ts` — `createUser`, `getUser`, `updateUser`
 - `projectsRequests.ts` — project create, list, get, update, delete
-- `taskRequests.ts` — task and subtask CRUD, status updates, dashboard, trend, distribution, heatmap, streak
+- `taskRequests.ts` — task and subtask CRUD, status updates, dashboard, trend, distribution, streak, today, month (R6b: every analytics call sends the browser `tz`)
 - `paths.ts` — pure path builders for the status routes; `contracts/__tests__/routes.test.ts` checks them against the vendored contract `routes`
 
 ## Components (`src/app/components/`)
@@ -98,10 +98,6 @@ Layout and navigation
 - `DashboardSearch.tsx` — expandable search box with its own state, so typing does not re-render the dashboard page (it filters nothing yet)
 
 Dashboard and data display
-- `statsCard.tsx` — summary stat card; its framer timings come from `statsCardMotion.ts` (UX-05, pure, tested in `__tests__/ux05.test.ts` with the `globals.css` entrance timings)
-- `chartCard.tsx` — chart container
-- `MonthlyHeatmap.tsx` — calendar heatmap
-- `streakCounter.tsx` — streak display
 - `taskItem.tsx` — task row with status and subtasks
 - `notifications/` (R4, board 10) — `NotificationsView` (tabs in `?tab=`, day groups, infinite scroll, Clear all), `NotificationRow` (link only to the FE's own routes, else a button), `notificationCopy.ts` (copy, icons, `groupNotifications`, tab helpers)
 - `settings/` (R4, board 11) — `SettingsView`, `SettingsSection` (`section.set` layout), `AccountSection`, `AppearanceSection` (board 20 theme cards, board 11 Mode cards, the 17D picker), `NotificationPrefsSection` (switches + Timer sound), `PasswordSection` (+ `ChangePasswordDialog`), `DeleteAccountSection` (+ `DeleteAccountDialog`), `settingsCopy.ts`
@@ -126,10 +122,10 @@ Inputs and small UI
 - `src/app/components/appearance/NewLooksCard.tsx` — RD-3 one-time dashboard card "New: pick a look" (passed to `DashboardView` as `notice`; shows only while `ENABLED_THEMES.length > 1`); `src/lib/newLooks.ts` — its pure once-per-device rule (`takeNewLooksTurn`, `markNewLooksSeen`), tests in `src/lib/__tests__/newLooks.test.ts`, the Mode radio group (Light, Dark, System), the status line, and the Pomodoro picker
 - `src/app/components/pomodoro/` (FEAT-10) — `usePomodoroController.ts` (all timer behaviour), `DialTimer.tsx`, `TicketTimer.tsx`, `HorizonTimer.tsx` (the three faces), `ModeRadios.tsx` (native radio group for the timer type), `PomodoroMini.tsx` (the button's mini), `PomodoroStylePicker.tsx` (Profile → Appearance), `geometry.ts` (dial wedge and ticks), `faceCopy.ts` (lines, fractions, next hint, captions), `faceClasses.ts` (colour roles); tests in `__tests__/faces.test.ts`
 - `ChartDataTable.tsx` — screen-reader-only table (caption, columns, rows) that accompanies each chart
-- `chartRows.ts` — pure row builders (`trendRows`, `distributionRows`, `heatmapRows`) with vitest cases in `components/__tests__/chartRows.test.ts`
+- `chartRows.ts` — pure row builders (`trendRows`, `distributionRows`) with vitest cases in `components/__tests__/chartRows.test.ts`
 
 shadcn (`shadcn/`)
-- `areaChart.tsx`, `pieChart.tsx`, `chart.tsx` — charts
+- `chart.tsx` — chart primitives (the R6b dashboard draws its own SVG)
 - `dialog.tsx` — Radix Dialog wrapper used by every modal (role, title/description, focus trap, layered Esc, focus return to the opener)
 - `button.tsx`, `card.tsx`, `calendar.tsx`, `popover.tsx`, `scroll-area.tsx`, `select.tsx`, `dropdown-menu.tsx` — primitives
 
@@ -138,7 +134,7 @@ shadcn (`shadcn/`)
 - `src/hooks/useTimer.ts` — timer hook
 - `src/app/components/tasks/` — the one task editor (ARCH-01 PR B): `useTaskEditor.ts` (`open`/`close`/`submit`, own Formik form, the only writer of `selectedTaskData`), `TaskEditorDialog.tsx` (renders the unchanged `TaskModal`), `taskSaveOutcome.ts` (pure `outcomeOf`: failure keeps the modal open and the values), tests in `__tests__/`, `useTaskDelete.ts` (single and recurring delete, takes the page's toast and editor)
 - `src/app/components/tasks/` FEAT-09 additions: `assignee.ts` (pure rules: options, visibility, the edit-save decision, chip and "in <project>" labels, `canDeleteTask`), `AssigneeSelect.tsx`, `AssigneeChip.tsx`; `src/lib/sharing.ts` (`SharingContext`, off in `/demo`); tests in `src/lib/__tests__/sharedTasks.test.ts`; FE-only fixtures `tasks-shared.json`, `notification-assignment.json`
-- `src/app/components/dashboard/` — the layout-free dashboard body shared by `/dashboard` and `/demo` (ARCH-01 PR C): `DashboardView.tsx` (no props; toast, editor, loader, Pomodoro, recurring-delete dialog), `DashboardHeader.tsx`, `StatsRow.tsx`, `TaskBoard.tsx`, `AnalyticsGrid.tsx`, `useDashboardData.ts` (the 7 queries and load states). A lint override blocks layout hooks, `MainLayout` and token reads here and in `tasks/`
+- `src/app/components/dashboard/` — the layout-free dashboard body shared by `/dashboard` and `/demo` (ARCH-01 PR C): `DashboardView.tsx` (no props; toast, editor, loader, Pomodoro, recurring-delete dialog), `DashboardHeader.tsx`, `StatsRow.tsx`, `TaskBoard.tsx` (board 18 Recent Tasks), R6b (plan 55-R6b, board 18): `WinsStrip.tsx` ("Today's wins", brand-new state), `TrendCard.tsx`, `DistributionCard.tsx`, `StreakCard.tsx` ("Longest yet" ribbon, next milestone), `MonthCard.tsx` ("November so far", month nav), `CardStatus.tsx` (card loading/error), pure `dashboardCopy.ts` (every board string), `monthGrid.ts`, `trendPath.ts`, `donut.ts`, `dashClasses.ts` (class strings on the `--dash-*` tokens), tests in `dashboard/__tests__/`; `useDashboardData.ts` (the queries and load states). A lint override blocks layout hooks, `MainLayout` and token reads here and in `tasks/`
 - `src/app/components/projects/` — R3 (boards 08/09): `ProjectsView.tsx` (the list: header, tabs, week line, rows, empty state, "Shared with me"), `ProjectRow.tsx` (`ProjectRow`, `ProjectList`, type classes), `ProjectPageView.tsx` (`/projects/[id]`: breadcrumb, head and menus, summary row, Up next with `QuickAdd`, Done with Show more, dialogs), `ProjectTaskRows.tsx` (`OpenTaskRow`, `DoneTaskRow`), `ProjectAbout.tsx` (About aside, members, Open chat), `projectCopy.ts` / `projectPage.ts` (pure copy and rules), `ProjectEditorDialog.tsx` (renders `ProjectModal`, restyled with the kit in R3), `useProjectEditor.ts` (own Formik form for the project fields, `open(projectId?)`/`close`/`submit`/`remove`, one prefill per editing session), `projectPrefill.ts` (pure `shouldPrefill`, `projectFormValuesOf`), tests in `__tests__/`
 - `src/hooks/presence.ts` (pure `createPresence`, `nextFirstLoad`, `nextPageIn`), `usePresence.ts` (`usePresence`, `useFirstLoad`, `usePageIn`) — the full-page loader's show/hide (UX-04); tests in `src/hooks/__tests__/presence.test.ts`
 - `src/hooks/toastController.ts` (framework-independent, owns timers), `useToastController.ts` (one per page, disposed on unmount) — toast state; tests in `src/hooks/__tests__/`
@@ -155,12 +151,13 @@ shadcn (`shadcn/`)
 - `src/app/components/__tests__/rd2Tokens.test.ts` — RD-2 grep gate (Phase 2 done, 52-4): the whole `src/app` tree except `page.tsx` and `demo/fake/seed.ts` contains no hex colour and no `isDark ?` colour ternary, and no `dark:` utility is left in `src/app`
 - `src/lib/timerPhase.ts` — `timerPhase()` (`idle | running | paused`) and `timerCopy()`: every Pomodoro label comes from the phase
 - `src/lib/utils.ts` — shadcn class-name helper
+- `src/lib/localDay.ts` — R6b, pure: `localDateIn(tz)`, `localMonthIn(tz)`, `msUntilNextLocalDay`, `shiftMonth`; `src/lib/dashboardFlags.ts` — `PHASE5_ENABLED` (off: hides "Wrap up the day" and "See your month in review")
 - `src/lib/focusFallback.ts` — `focusFallback(ref)`: after a delete removes the focused opener, moves focus to a page heading
 - `src/app/utils/utils.tsx` — `getAccessToken`, `parseJwt`, `base64UrlDecode`, week-range helper
 - `src/app/utils/clientIp.ts` — `getClientIp(headers)`
 
 ## Interfaces (`src/app/interface/`)
-- `I*.ts` — entity and response shapes (`IUser`, `IProject`, `ITask`, `ISubTask`, `INotification`, `IDashboardData`, `IHeatmapData`, `ITaskCompletionTrendData`, `ITaskDistribution`)
+- `I*.ts` — entity and response shapes (`IUser`, `IProject`, `ITask`, `ISubTask`, `INotification`, `IDashboardData`, `ITaskCompletionTrendData`, `ITaskDistribution`)
 - `forms/` — form value and error types (`ITaskFormValues` etc. re-export `contracts/forms.ts`)
 - `I*.ts` response types are aliases of the zod-inferred types in `contracts/responses.ts`
 

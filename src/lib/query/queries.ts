@@ -5,7 +5,7 @@ import { useFormState } from "@/app/context/FormProvider";
 import { getAccessToken, getWeekRange, parseJwt } from "@/app/utils/utils";
 import {
   distributionSpec,
-  heatmapSpec,
+  monthSpec,
   profileSpec,
   projectSpec,
   projectSummarySpec,
@@ -14,11 +14,13 @@ import {
   projectTasksSpec,
   streakSpec,
   summarySpec,
+  todaySpec,
   trendSpec,
   upcomingSpec,
 } from "./specs";
 import { ALL_TIME_WINDOW, bucketOf, msUntilNextBucket, windowFor } from "./window";
 import { browserTimeZone } from "@/lib/whenLabel";
+import { localDateIn, msUntilNextLocalDay } from "@/lib/localDay";
 
 /** The context user once loaded, else the id inside the access token. */
 export function useSessionUserId(): string | undefined {
@@ -88,10 +90,11 @@ export function useDashboardSummary() {
 
 export function useCompletionTrend() {
   const id = useSessionUserId();
+  const tz = browserTimeZone();
   // The exact strings the request sends: week start and end of today.
   const range = getWeekRange(new Date().toISOString());
   return useQuery({
-    ...trendSpec(id ?? "", { start: range.start, end: range.end }),
+    ...trendSpec(id ?? "", { start: range.start, end: range.end }, tz),
     enabled: !!id,
     placeholderData: keepPreviousData,
   });
@@ -99,17 +102,50 @@ export function useCompletionTrend() {
 
 export function useTaskDistribution(month: string, year: string) {
   const id = useSessionUserId();
-  return useQuery({ ...distributionSpec(id ?? "", month, year), enabled: !!id, placeholderData: keepPreviousData });
-}
-
-export function useCalendarHeatmap(month: string, year: string) {
-  const id = useSessionUserId();
-  return useQuery({ ...heatmapSpec(id ?? "", month, year), enabled: !!id, placeholderData: keepPreviousData });
+  const tz = browserTimeZone();
+  return useQuery({ ...distributionSpec(id ?? "", month, year, tz), enabled: !!id, placeholderData: keepPreviousData });
 }
 
 export function useStreak() {
   const id = useSessionUserId();
-  return useQuery({ ...streakSpec(id ?? ""), enabled: !!id });
+  const tz = browserTimeZone();
+  return useQuery({ ...streakSpec(id ?? "", tz), enabled: !!id });
+}
+
+/**
+ * R6: today's date in the zone, as "YYYY-MM-DD". It moves at local midnight, and again whenever the tab comes back
+ * (a sleeping laptop misses the timer), so the today key changes and the next refetch starts the new day.
+ */
+export function useLocalDate(tz: string): string {
+  const [date, setDate] = useState(() => localDateIn(tz));
+  useEffect(() => {
+    const recheck = () => setDate(localDateIn(tz));
+    recheck();
+    const timer = setTimeout(recheck, msUntilNextLocalDay(tz) + 1_000);
+    window.addEventListener("focus", recheck);
+    document.addEventListener("visibilitychange", recheck);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", recheck);
+      document.removeEventListener("visibilitychange", recheck);
+    };
+  }, [tz, date]);
+  return date;
+}
+
+/** R6: today's wins (the subtitle, the wins strip and the done toast's N read the same query). */
+export function useToday() {
+  const id = useSessionUserId();
+  const tz = browserTimeZone();
+  const localDate = useLocalDate(tz);
+  return useQuery({ ...todaySpec(id ?? "", tz, localDate), enabled: !!id });
+}
+
+/** R6: one month ("YYYY-MM") for the month card; the previous month stays on screen while the next loads. */
+export function useMonth(month: string) {
+  const id = useSessionUserId();
+  const tz = browserTimeZone();
+  return useQuery({ ...monthSpec(id ?? "", month, tz), enabled: !!id, placeholderData: keepPreviousData });
 }
 
 /** R3: the projects list (board 08): every own project, the shared ones, the counts and this week. */

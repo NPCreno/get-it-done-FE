@@ -42,6 +42,60 @@
   --w-heading: 900;
   --h-field: 44px;
   --bw-field: 1px;
+  /* R6 board 18 (Today): type and shape, the board's values exactly (plan 55-r6b §8) */
+  --dash-r-card: 12px;
+  --dash-r-ctl: 12px;
+  --dash-r-tile: 12px;
+  --dash-heat-r: 4px;
+  --dash-f-body: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-f-head: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-w-head: 700;
+  --dash-ls-head: 0;
+  --dash-t-title: 30px;
+  --dash-f-card: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-t-card: 14px;
+  --dash-w-card: 600;
+  --dash-rt-size: 20px;
+  --dash-rt-w: 700;
+  --dash-rt-lh: 26px;
+  --dash-f-rt: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --dash-btn-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  --dash-abar-display: block;
+  --dash-st-bw: 0px;
+  --dash-st-p: 8px;
+  --dash-st-p-sm: 6px;
+  --dash-stl-tt: uppercase;
+  --dash-stl-ls: 0.03em;
+  --dash-stl-w: 500;
+  --dash-stn-f: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-stn-w: 700;
+  --dash-stn-s: 24px;
+  --dash-stn-lh: 30px;
+  --dash-wn-f: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-wn-w: 900;
+  --dash-wn-s: 40px;
+  --dash-sn-f: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-sn-w: 800;
+  --dash-sn-s: 20px;
+  --dash-sn-lh: 26px;
+  --dash-dn-f: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-dn-w: 900;
+  --dash-dn-s: 34px;
+  --dash-mt-f: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-mt-w: 800;
+  --dash-mt-s: 18px;
+  --dash-mt-lh: 22px;
+  --dash-row-bl: 2px;
+  --dash-row-bt: 0px;
+  --dash-row-r: 10px;
+  --dash-row-pl: 12px;
+  --dash-row-pr: 14px;
+  --dash-row-py: 4px;
+  --dash-pill-r: 4px;
+  --dash-pill-px: 6px;
+  --dash-pill-py: 0px;
+  --dash-pill-w: 400;
 }
 
 [data-theme="calm"] {
@@ -73,6 +127,60 @@
   --w-heading: 600;
   --h-field: 44px;
   --bw-field: 1px;
+  /* R6 board 18 (Today): type and shape, the board's values exactly (plan 55-r6b §8) */
+  --dash-r-card: 14px;
+  --dash-r-ctl: 10px;
+  --dash-r-tile: 10px;
+  --dash-heat-r: 6px;
+  --dash-f-body: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-f-head: var(--font-poppins), Poppins, system-ui, sans-serif;
+  --dash-w-head: 600;
+  --dash-ls-head: -0.02em;
+  --dash-t-title: 30px;
+  --dash-f-card: var(--font-poppins), Poppins, system-ui, sans-serif;
+  --dash-t-card: 16px;
+  --dash-w-card: 600;
+  --dash-rt-size: 22px;
+  --dash-rt-w: 600;
+  --dash-rt-lh: 1.2;
+  --dash-f-rt: var(--font-poppins), Poppins, system-ui, sans-serif;
+  --dash-shadow-card: none;
+  --dash-btn-shadow: none;
+  --dash-abar-display: none;
+  --dash-st-bw: 1px;
+  --dash-st-p: 12px;
+  --dash-st-p-sm: 12px;
+  --dash-stl-tt: uppercase;
+  --dash-stl-ls: 0.03em;
+  --dash-stl-w: 500;
+  --dash-stn-f: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-stn-w: 700;
+  --dash-stn-s: 24px;
+  --dash-stn-lh: 30px;
+  --dash-wn-f: var(--font-poppins), Poppins, system-ui, sans-serif;
+  --dash-wn-w: 600;
+  --dash-wn-s: 40px;
+  --dash-sn-f: var(--font-poppins), Poppins, system-ui, sans-serif;
+  --dash-sn-w: 600;
+  --dash-sn-s: 22px;
+  --dash-sn-lh: 1.1;
+  --dash-dn-f: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-dn-w: 900;
+  --dash-dn-s: 34px;
+  --dash-mt-f: var(--font-lato), Lato, system-ui, sans-serif;
+  --dash-mt-w: 800;
+  --dash-mt-s: 18px;
+  --dash-mt-lh: 22px;
+  --dash-row-bl: 0px;
+  --dash-row-bt: 1px;
+  --dash-row-r: 0px;
+  --dash-row-pl: 2px;
+  --dash-row-pr: 2px;
+  --dash-row-py: 6px;
+  --dash-pill-r: 999px;
+  --dash-pill-px: 9px;
+  --dash-pill-py: 1px;
+  --dash-pill-w: 700;
 }
 
 [data-theme="field"] {
@@ -104,6 +212,60 @@
   --w-heading: 700;
   --h-field: 48px;
   --bw-field: 1.5px;
+  /* R6 board 18 (Today): type and shape, the board's values exactly (plan 55-r6b §8) */
+  --dash-r-card: 24px;
+  --dash-r-ctl: 999px;
+  --dash-r-tile: 16px;
+  --dash-heat-r: 999px;
+  --dash-f-body: var(--font-manrope), Manrope, system-ui, sans-serif;
+  --dash-f-head: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --dash-w-head: 400;
+  --dash-ls-head: -0.01em;
+  --dash-t-title: 44px;
+  --dash-f-card: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --dash-t-card: 24px;
+  --dash-w-card: 400;
+  --dash-rt-size: 30px;
+  --dash-rt-w: 400;
+  --dash-rt-lh: 1.2;
+  --dash-f-rt: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --dash-shadow-card: none;
+  --dash-btn-shadow: none;
+  --dash-abar-display: none;
+  --dash-st-bw: 1px;
+  --dash-st-p: 12px;
+  --dash-st-p-sm: 12px;
+  --dash-stl-tt: none;
+  --dash-stl-ls: 0;
+  --dash-stl-w: 700;
+  --dash-stn-f: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --dash-stn-w: 400;
+  --dash-stn-s: 34px;
+  --dash-stn-lh: 36px;
+  --dash-wn-f: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --dash-wn-w: 400;
+  --dash-wn-s: 60px;
+  --dash-sn-f: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --dash-sn-w: 400;
+  --dash-sn-s: 32px;
+  --dash-sn-lh: 1.1;
+  --dash-dn-f: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --dash-dn-w: 400;
+  --dash-dn-s: 44px;
+  --dash-mt-f: var(--font-instrument-serif), "Instrument Serif", Georgia, serif;
+  --dash-mt-w: 400;
+  --dash-mt-s: 26px;
+  --dash-mt-lh: 28px;
+  --dash-row-bl: 0px;
+  --dash-row-bt: 1px;
+  --dash-row-r: 0px;
+  --dash-row-pl: 2px;
+  --dash-row-pr: 2px;
+  --dash-row-py: 6px;
+  --dash-pill-r: 999px;
+  --dash-pill-px: 9px;
+  --dash-pill-py: 1px;
+  --dash-pill-w: 700;
 }
 
 /* ---------------------------------------------------------------- colours */
@@ -413,6 +575,29 @@
   --destructive-foreground: var(--on-error);
   --input: var(--border-strong);
   --ring: var(--focus-ring);
+  /* R6 board 18 (Today): colours the board draws that no other token has with the same value */
+  --dash-title: linear-gradient(90deg, #1F2937, #4B5563);
+  --dash-btn: linear-gradient(90deg, #FEAD03, #FED580);
+  --dash-strong: #9CA3AF;
+  --dash-icon: #FEAD03;
+  --dash-st-bg: transparent;
+  --dash-hi: #FFF3D1;
+  --dash-on-hi: #7F5601;
+  --dash-p-low-b: #60A5FA;
+  --dash-p-med-b: #FB923C;
+  --dash-p-high-b: #F87171;
+  --dash-pill-high-bg: transparent;
+  --dash-pill-high-b: #F87171;
+  --dash-h0: #F3F4F6;
+  --dash-h1: #D4F5D9;
+  --dash-h2: #A8EBB4;
+  --dash-h3: #53D86A;
+  --dash-h4: #3EA24F;
+  --dash-on-h0: #4B5563;
+  --dash-on-h: #1F2937;
+  --dash-on-h3: #1F2937;
+  --dash-on-h4: #1F2937;
+  --dash-on-badge: #000000;
 }
 
 [data-theme="classic"][data-mode="dark"] {
@@ -721,6 +906,29 @@
   --destructive-foreground: var(--on-error);
   --input: var(--border-strong);
   --ring: var(--focus-ring);
+  /* R6 board 18 (Today): colours the board draws that no other token has with the same value */
+  --dash-title: linear-gradient(90deg, #FFFFFF, #D1D5DB);
+  --dash-btn: linear-gradient(90deg, #FEAD03, #FED580);
+  --dash-strong: #4B5563;
+  --dash-icon: #FEAD03;
+  --dash-st-bg: transparent;
+  --dash-hi: #3F2B01;
+  --dash-on-hi: #FED580;
+  --dash-p-low-b: #3B82F6;
+  --dash-p-med-b: #F97316;
+  --dash-p-high-b: #EF4444;
+  --dash-pill-high-bg: transparent;
+  --dash-pill-high-b: #EF4444;
+  --dash-h0: #1A1C22;
+  --dash-h1: #1A2E21;
+  --dash-h2: #245C3A;
+  --dash-h3: #2E8A53;
+  --dash-h4: #4BC75E;
+  --dash-on-h0: var(--txt-sub);
+  --dash-on-h: #FFFFFF;
+  --dash-on-h3: #000000;
+  --dash-on-h4: #0D0E12;
+  --dash-on-badge: #0D0E12;
 }
 
 [data-theme="calm"][data-mode="light"] {
@@ -1028,6 +1236,29 @@
   --destructive-foreground: var(--on-error);
   --input: var(--border-strong);
   --ring: var(--focus-ring);
+  /* R6 board 18 (Today): colours the board draws that no other token has with the same value */
+  --dash-title: linear-gradient(90deg, #1C1A17, #1C1A17);
+  --dash-btn: linear-gradient(90deg, #FEAD03, #FEAD03);
+  --dash-strong: #8A847A;
+  --dash-icon: #8A5600;
+  --dash-st-bg: #FFFFFF;
+  --dash-hi: #FFF3D1;
+  --dash-on-hi: #1C1A17;
+  --dash-p-low-b: #E3E0D9;
+  --dash-p-med-b: #8A847A;
+  --dash-p-high-b: #FEAD03;
+  --dash-pill-high-bg: #FFF3D1;
+  --dash-pill-high-b: #FFF3D1;
+  --dash-h0: #F1EFEA;
+  --dash-h1: #D9EEDD;
+  --dash-h2: #A9D8B3;
+  --dash-h3: #5FB070;
+  --dash-h4: #2B8A46;
+  --dash-on-h0: var(--txt-sub);
+  --dash-on-h: #1C1A17;
+  --dash-on-h3: #1C1A17;
+  --dash-on-h4: #000000;
+  --dash-on-badge: #000000;
 }
 
 [data-theme="calm"][data-mode="dark"] {
@@ -1335,6 +1566,29 @@
   --destructive-foreground: var(--on-error);
   --input: var(--border-strong);
   --ring: var(--focus-ring);
+  /* R6 board 18 (Today): colours the board draws that no other token has with the same value */
+  --dash-title: linear-gradient(90deg, #F3F1EC, #F3F1EC);
+  --dash-btn: linear-gradient(90deg, #FEAD03, #FEAD03);
+  --dash-strong: #6E695F;
+  --dash-icon: #FEAD03;
+  --dash-st-bg: #1E1C19;
+  --dash-hi: #3A2E10;
+  --dash-on-hi: #F3F1EC;
+  --dash-p-low-b: #34312C;
+  --dash-p-med-b: #6E695F;
+  --dash-p-high-b: #FEAD03;
+  --dash-pill-high-bg: #3A2E10;
+  --dash-pill-high-b: #3A2E10;
+  --dash-h0: #26241F;
+  --dash-h1: #1F3326;
+  --dash-h2: #2A5636;
+  --dash-h3: #3E8F50;
+  --dash-h4: #53D86A;
+  --dash-on-h0: var(--txt-sub);
+  --dash-on-h: #F3F1EC;
+  --dash-on-h3: #141311;
+  --dash-on-h4: #141311;
+  --dash-on-badge: #141311;
 }
 
 [data-theme="field"][data-mode="light"] {
@@ -1642,6 +1896,29 @@
   --destructive-foreground: var(--on-error);
   --input: var(--border-strong);
   --ring: var(--focus-ring);
+  /* R6 board 18 (Today): colours the board draws that no other token has with the same value */
+  --dash-title: linear-gradient(90deg, #14201A, #14201A);
+  --dash-btn: linear-gradient(90deg, #1F5C46, #1F5C46);
+  --dash-strong: #7C8A80;
+  --dash-icon: #1F5C46;
+  --dash-st-bg: #FFFFFF;
+  --dash-hi: #F2B84B;
+  --dash-on-hi: #14201A;
+  --dash-p-low-b: #E8EEE6;
+  --dash-p-med-b: #D5DED3;
+  --dash-p-high-b: #F2B84B;
+  --dash-pill-high-bg: #F2B84B;
+  --dash-pill-high-b: #F2B84B;
+  --dash-h0: #E8EEE6;
+  --dash-h1: #CBE3D5;
+  --dash-h2: #94C6A8;
+  --dash-h3: #4F8E6F;
+  --dash-h4: #1F5C46;
+  --dash-on-h0: var(--txt-sub);
+  --dash-on-h: #14201A;
+  --dash-on-h3: #000000;
+  --dash-on-h4: #FFFFFF;
+  --dash-on-badge: #FFFFFF;
 }
 
 [data-theme="field"][data-mode="dark"] {
@@ -1949,6 +2226,29 @@
   --destructive-foreground: var(--on-error);
   --input: var(--border-strong);
   --ring: var(--focus-ring);
+  /* R6 board 18 (Today): colours the board draws that no other token has with the same value */
+  --dash-title: linear-gradient(90deg, #EEF3EE, #EEF3EE);
+  --dash-btn: linear-gradient(90deg, #7FD1A8, #7FD1A8);
+  --dash-strong: #6A7A70;
+  --dash-icon: #7FD1A8;
+  --dash-st-bg: #18211C;
+  --dash-hi: #F2B84B;
+  --dash-on-hi: #14201A;
+  --dash-p-low-b: #1D3A2D;
+  --dash-p-med-b: #2A372F;
+  --dash-p-high-b: #F2B84B;
+  --dash-pill-high-bg: #F2B84B;
+  --dash-pill-high-b: #F2B84B;
+  --dash-h0: #1A241F;
+  --dash-h1: #1D3A2D;
+  --dash-h2: #2C5C45;
+  --dash-h3: #4F9A77;
+  --dash-h4: #7FD1A8;
+  --dash-on-h0: var(--txt-sub);
+  --dash-on-h: #EEF3EE;
+  --dash-on-h3: #0F1512;
+  --dash-on-h4: #0F1512;
+  --dash-on-badge: #0F1512;
 }
 
 /* ---------------------------------------------------------------- project colour tints (plan 52-2)

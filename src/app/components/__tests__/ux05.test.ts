@@ -2,13 +2,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createPresence, PAGE_IN_MAX_MS } from "@/hooks/presence";
-import {
-  STAT_CARD_DURATION_S,
-  STAT_CARD_STAGGER_S,
-  STAT_VALUE_DELAY_S,
-  STAT_VALUE_TRANSITION,
-  statCardTransition,
-} from "../statsCardMotion";
 
 /**
  * UX-05 (2026-11-25): page entrances, modal pops, the loader hand-off and navigation chrome were
@@ -58,26 +51,8 @@ describe("UX-05: globals.css page entrance timings (§1a)", () => {
   });
 });
 
-describe("UX-05: dashboard stat card framer timings (§1b)", () => {
-  it("card 0.25 s, stagger index × 0.05 s, value delay 0.1 s", () => {
-    expect(STAT_CARD_DURATION_S).toBe(0.25);
-    expect(STAT_CARD_STAGGER_S).toBe(0.05);
-    expect(STAT_VALUE_DELAY_S).toBe(0.1);
-    expect(STAT_VALUE_TRANSITION).toEqual({ delay: 0.1 });
-  });
-
-  it("reads the card index from the delay class", () => {
-    expect(statCardTransition("fade-in-left-delay-1")).toEqual({ duration: 0.25, delay: 0.05 });
-    expect(statCardTransition("fade-in-left-delay-4")).toEqual({ duration: 0.25, delay: 0.2 });
-  });
-
-  it("statsCard.tsx uses the helper, not inline timings", () => {
-    const src = read("src/app/components/statsCard.tsx");
-    expect(src).toContain("transition={statCardTransition(delay)}");
-    expect(src).toContain("transition={STAT_VALUE_TRANSITION}");
-    expect(src).not.toMatch(/duration: 0\.5|delay: 0\.2/);
-  });
-});
+// §1b (the dashboard stat cards' framer timings) went with the stat card itself: R6 draws board 18's stats, which
+// have no entrance of their own (the page-in covers them).
 
 describe("UX-05: loader hand-off hooks (§1c)", () => {
   it("the presence exit defaults to 100 ms", () => {
