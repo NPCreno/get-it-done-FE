@@ -36,7 +36,7 @@ describe("month in review copy", () => {
       noProject: "No project",
       untitled: "Untitled project",
       effortEmpty: "No finished tasks this month.",
-      card: { body: "See what you finished last month.", action: "See it", dismiss: "Dismiss" },
+      card: { body: "See what you finished last month.", action: "See it", dismiss: "Dismiss", saveFailed: "Couldn't save that. Try again." },
     });
     expect(startNextLabel("2026-12")).toBe("Start December");
     expect(earnedHeading("2026-11")).toBe("Earned in November");

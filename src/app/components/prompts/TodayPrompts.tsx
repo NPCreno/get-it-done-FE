@@ -11,6 +11,7 @@ import { monthReviewHref } from "@/app/components/month/monthReviewRoute";
 import { shiftMonth } from "@/lib/localDay";
 import { usePreferences, useSetMonthReviewSeen } from "@/lib/query/preferences";
 import { useReviewMonth } from "@/lib/query/queries";
+import { isUserFacing } from "@/lib/apiClient";
 import { failureOf } from "@/lib/query/unwrap";
 import {
   devHourOverride,
@@ -83,7 +84,7 @@ export default function TodayPrompts({ today, todayDate, openWrap, wrapOpens, to
 
   const markMonthSeen = () =>
     setSeen.mutateAsync(currentMonth).catch((e) => {
-      toast.failure(failureOf(e));
+      if (isUserFacing(failureOf(e))) toast.show({ title: MONTH_REVIEW_COPY.card.saveFailed, tone: "error" });
     });
 
   const copy =
