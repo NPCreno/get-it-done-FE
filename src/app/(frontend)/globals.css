@@ -1,5 +1,5 @@
 /* RD-1: theme tokens. Fonts are self-hosted by next/font (src/app/fonts.ts), no Google request. */
-@import "../styles/theme-tokens.css";
+@import "../../styles/theme-tokens.css";
 
 @tailwind base;
 @tailwind components;

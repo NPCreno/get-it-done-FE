@@ -5,7 +5,7 @@ import AppShell from "@/app/components/shell/AppShell";
 import NotificationsView from "@/app/components/notifications/NotificationsView";
 import SettingsView from "@/app/components/settings/SettingsView";
 import { FormProvider, useFormState } from "@/app/context/FormProvider";
-import { demoUserRecord } from "@/app/demo/demoUser";
+import { demoUserRecord } from "@/app/(frontend)/demo/demoUser";
 import { installApiTransport, type ApiTransportRequest } from "@/lib/apiTransport";
 import { createQueryClient } from "@/lib/query/client";
 import { SharingContext } from "@/lib/sharing";

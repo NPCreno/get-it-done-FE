@@ -1,8 +1,8 @@
 import { ReactNode } from "react";
 import { cookies } from "next/headers";
-import { FormProvider } from "./context/FormProvider";
-import { QueryProvider } from "./providers/QueryProvider";
-import AppearanceSync from "./components/AppearanceSync";
+import { FormProvider } from "../context/FormProvider";
+import { QueryProvider } from "../providers/QueryProvider";
+import AppearanceSync from "../components/AppearanceSync";
 import { fontVariables } from "./fonts";
 import { siteUrl } from "@/lib/siteUrl";
 import { APPEARANCE_COOKIE, DEFAULT_APPEARANCE, htmlAttributes, htmlClassName, NO_FLASH_SCRIPT, parseCookie } from "@/lib/appearance";

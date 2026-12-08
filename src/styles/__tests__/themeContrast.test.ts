@@ -331,7 +331,7 @@ describe("theme token contrast", () => {
 
   /** The `.mk-root[data-mode=…]` block of (marketing)/marketing.css. */
   function marketingTokens(mode: string): Record<string, string> {
-    const mk = readFileSync(join(process.cwd(), "src/app/(marketing)/marketing.css"), "utf8");
+    const mk = readFileSync(join(process.cwd(), "src/app/(frontend)/(marketing)/marketing.css"), "utf8");
     const block = new RegExp(`\\.mk-root\\[data-mode="${mode}"\\]\\s*\\{([^}]*)\\}`).exec(mk)?.[1];
     if (!block) throw new Error(`no marketing block for ${mode}`);
     const out: Record<string, string> = {};
