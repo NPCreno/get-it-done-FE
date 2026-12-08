@@ -1,5 +1,7 @@
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants.js';
 
+// NEXT-16 (plan 61): `pnpm build` runs `next build --webpack` because /developer mobile LCP regresses under Turbopack
+// builds (Lighthouse Performance 90-92 vs 96-98); `next dev` uses Turbopack.
 /** @type {(phase: string) => import('next').NextConfig} */
 const nextConfig = (phase) => {
   // NEXT_PUBLIC_API_URL is compiled into browser code: fail the build, not the page.

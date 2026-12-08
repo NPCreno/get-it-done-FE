@@ -8,9 +8,9 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 let matcher: RegExp;
 
 beforeAll(async () => {
-  // middleware.ts throws at import time without JWT_SECRET.
+  // proxy.ts throws at import time without JWT_SECRET.
   vi.stubEnv("JWT_SECRET", "test-secret-for-matcher");
-  const { config } = await import("../middleware");
+  const { config } = await import("../proxy");
   expect(config.matcher).toHaveLength(1);
   matcher = new RegExp(`^${config.matcher[0]}$`);
 });

@@ -1,38 +1,38 @@
 # Architecture — Frontend
 
 ## Request flow
-Browser → Vercel edge → Next.js middleware → page or BFF route handler → Railway → NestJS API
+Browser → Vercel edge → Next.js proxy → page or BFF route handler → Railway → NestJS API
 
-- Page loads pass through `src/middleware.ts` first.
+- Page loads pass through `src/proxy.ts` first (Next 16's Proxy, formerly Middleware; it runs on the Node runtime).
 - Login and logout go through the BFF handlers in `src/app/api/auth/`.
 - All other data calls are made from the browser straight to the backend (`NEXT_PUBLIC_API_URL`) through `apiClient` (`src/lib/apiClient.ts`), with a Bearer token read from the `access_token` cookie by `getAccessToken()`. `apiClient` never throws: it returns `ApiResult<T>` and unwraps the backend envelope. A guard 401 with code `TOKEN_INVALID`/`TOKEN_MISSING` triggers one refresh-and-retry; other 401s are ownership errors (`kind:'forbidden'`).
 
 ## Authentication
 - **Tokens:** the backend issues an access token (short-lived, HS256) and a refresh token.
 - **Cookies:** `POST /api/auth/login` sets `access_token` (readable by JS, needed for Bearer headers) and `refresh_token` (httpOnly, never visible to client JS). Both are `SameSite=Strict`, and `Secure` in production only.
-- **Middleware decision order:**
+- **Proxy decision order:**
   1. `/api/auth/login`, `/api/auth/signup`, `/api/auth/logout` and `/api/auth/refresh` pass through.
   2. `/`, `/login`, `/signup`, `/forgot-password`: allowed. A valid token redirects to `/dashboard`. An expired token is ignored. A forged or malformed token has its cookies cleared.
   3. Everything else needs a valid token. No tokens means redirect to `/login` (for `/oauth/authorize` only, `/login?next=<path+query>`; a signed-in visitor of a public page with a `next` that passes `safeNext` goes there instead of `/dashboard`).
   4. A missing access token with a refresh token triggers a refresh.
   5. A valid token with under 60 seconds left triggers a proactive refresh; if that refresh fails the request continues.
   6. An expired token triggers a refresh. Any other verification error (bad signature, malformed token, wrong claims) clears cookies and redirects to `/login`.
-- **Signing:** the middleware uses `JWT_SECRET` (server-only, required at startup) and `HS256`. The backend signs with the same secret.
-- **Security boundary:** the middleware only decides what to render. The backend `AuthorizeGuard` verifies the Bearer token on every protected endpoint.
+- **Signing:** the proxy uses `JWT_SECRET` (server-only, required at startup) and `HS256`. The backend signs with the same secret.
+- **Security boundary:** the proxy only decides what to render. The backend `AuthorizeGuard` verifies the Bearer token on every protected endpoint.
 
 ## Session refresh (rotation-safe)
-- The backend rotates refresh tokens on every use but replays the same new pair for the old token within a grace window (default 30s), so concurrent refreshes (tabs, middleware, prefetch, client) are idempotent.
+- The backend rotates refresh tokens on every use but replays the same new pair for the old token within a grace window (default 30s), so concurrent refreshes (tabs, proxy, prefetch, client) are idempotent.
 - Cookie `maxAge` always equals the JWT lifetime reported by the backend (`access_expires_in`, `refresh_expires_in`). No FE constants.
 - Cookies are cleared only on a definitive backend verdict (`invalid`). Network errors, timeouts, 5xx, 429 and malformed responses never touch cookies.
-- `POST /api/auth/refresh` is listed in the middleware `authApiRoutes`, otherwise middleware would rotate the cookie first.
+- `POST /api/auth/refresh` is listed in the proxy `authApiRoutes`, otherwise the proxy would rotate the cookie first.
 - Client: in-tab singleton plus Web Lock `gid-session`; logout only if the access cookie is unchanged since the attempt began.
 
 ## OAuth consent (FEAT-07d)
 - The BE is the OAuth authorization server for MCP connectors, but its authorization endpoint is the FE page `/oauth/authorize`, because the user's session lives on the FE domain.
 - The page checks the parameters (display only), then sends the raw parameters and the decision through the same-origin BFF `POST /api/oauth/decision`, which forwards them with the user's access token. The BE re-validates everything and returns `redirect_to`; the page navigates only to `https:` or loopback `http:` URLs.
 - `next.config.mjs` `headers()` forbids framing `/oauth/:path*` (`X-Frame-Options: DENY`, `frame-ancestors 'none'`).
-- The client opens the page cross-site, so the `SameSite=Strict` session cookies are not sent and the middleware shows `/login?next=…` even to a signed-in user. The login page checks the session in the browser (`resumeConsentIfSignedIn`) and continues with a same-origin navigation, which sends the cookies.
-- `apiClient` sends cookies to same-origin BFF routes only (the middleware guards them like pages); backend calls stay `credentials: "omit"`.
+- The client opens the page cross-site, so the `SameSite=Strict` session cookies are not sent and the proxy shows `/login?next=…` even to a signed-in user. The login page checks the session in the browser (`resumeConsentIfSignedIn`) and continues with a same-origin navigation, which sends the cookies.
+- `apiClient` sends cookies to same-origin BFF routes only (the proxy guards them like pages); backend calls stay `credentials: "omit"`.
 
 ## Client IP
 The client IP is audit data only. `getClientIp()` reads `x-real-ip`, then the leftmost `x-forwarded-for`, only when `TRUSTED_PROXY=vercel` (set in Vercel only); otherwise it returns an empty string. It is sent as `X-Client-IP` together with `X-Internal-Secret` (`INTERNAL_API_SECRET`), which lets the backend trust it. Without the secret nothing is sent. No third-party lookup is used and nothing waits on IP resolution.
@@ -64,7 +64,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 ## Demo transport seam and open routes (DEMO-01a)
 - `apiClient` has one optional seam: `installApiTransport(transport)` (`src/lib/apiTransport.ts`). While a transport is installed, `execute` runs a transport branch FIRST: `validateRequest` (the real `requestSchema`) → `composeSignals(timeout, caller)` → the transport, raced against the composed signal so a transport that ignores its signal still yields `timeout` or `aborted`. The result goes through the same `toResult` as the real path, so response schemas still apply and a 401 is `forbidden` (never a refresh). `getAccessToken`, `refreshSession`, `expireSession`, `fetch` and the `window`/base-URL guards are not reached. With nothing installed the real path is unchanged. One owner at a time (a second install throws `"API transport already installed"`); a release only clears its own install.
 - `src/app/demo/runtime.ts` is the only transport owner: an in-memory fake backend (`fake/`) serving the 15 dashboard routes, plus a private `QueryClient` that is never passed to `registerQueryClient`. Unknown routes answer 501 and never reach the network. `stop()` is cancelQueries → retire the store → clear the client → release the transport last.
-- Middleware: `openRoutes` (`src/lib/openRoutes.ts`: `/demo` and `/demo/*`; since RD-6 also `/pricing`, `/robots.txt`, `/sitemap.xml` and `/opengraph-image`; since DEV-01c the `/developer` prefix) is matched before any auth logic: no token check, no cookie change, no redirect, even for signed-in users. It is separate from `publicRoutes`, which redirect signed-in users to the dashboard. `/demo` has no page until DEMO-01b.
+- Proxy: `openRoutes` (`src/lib/openRoutes.ts`: `/demo` and `/demo/*`; since RD-6 also `/pricing`, `/robots.txt`, `/sitemap.xml` and `/opengraph-image`; since DEV-01c the `/developer` prefix) is matched before any auth logic: no token check, no cookie change, no redirect, even for signed-in users. It is separate from `publicRoutes`, which redirect signed-in users to the dashboard. `/demo` has no page until DEMO-01b.
 
 ## Appearance: theme and mode (RD-1)
 - Two account choices: the theme family (`users.appTheme`: Classic, Calm, Field notes) and the mode (`users.theme`: light, dark, system). `src/lib/appearance.ts` resolves them (pure); `useAppearance()` is the only reader in components.
@@ -91,7 +91,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - **Content:** `home.content.ts` is shaped like a Payload CMS page (Phase 7): `homeBlocks: HomeBlock[]`, a union discriminated on `blockType` (`hero`, `featureSplit`, `habitShowcase`, `featureIndex`, `steps`, `ctaBand`), the accent word as its own `headingEm` field, and the `header` and `footer` globals. `blocks/RenderBlocks.tsx` maps each type to a server component; an unknown type renders nothing, so content can run ahead of code.
 - **Field notes, always:** the layout wraps the page in `<div data-theme="field" data-mode="light" class="mk-root">`, so the visitor's appearance cookie never applies here (`ENABLED_THEMES` is unchanged for signed-in users). An inline script right after the wrapper's opening tag (`MK_MODE_SCRIPT`, built from the tested `applyDeviceMode`) sets `data-mode` from `prefers-color-scheme` before first paint; `ModeSync` follows later OS changes. `html:has(.mk-root[data-mode=…])` paints the html background so overscroll matches. Marketing-only tokens (`--mk-sun*`, `--mk-panel*`) live in `(marketing)/marketing.css`, scoped to `.mk-root`, and are covered by `themeContrast.test.ts`.
 - **Client JS:** static blocks and the HTML previews are server components. The client islands are `MarketingMenu` (the kit `Sheet` from the right, below 1200), `StickyCtaBar` (below 768, `/` only, an `IntersectionObserver` on the hero CTAs and the ctaBand; pure rule `stickyVisible`), `WarmUp` (UX-03 `warmUp()`) and `ModeSync`. Each page renders `MarketingHeader` with its own `current` path, so `aria-current` needs no client JS.
-- **Middleware:** `/` stays in the public branch (a signed-in visitor goes to `/dashboard`); `/pricing` and the metadata routes are `openRoutes`.
+- **Proxy:** `/` stays in the public branch (a signed-in visitor goes to `/dashboard`); `/pricing` and the metadata routes are `openRoutes`.
 - **SEO:** the root layout's `metadataBase` is `siteUrl()` (`src/lib/siteUrl.ts`: `NEXT_PUBLIC_SITE_URL` when it is an http(s) URL, else the production domain). `src/app/robots.ts` and `sitemap.ts` read `src/lib/seoRoutes.ts` (allow `/`, `/pricing`, `/demo`; disallow the app and `/api/`; sitemap `/`, `/pricing`). `src/app/opengraph-image.tsx` (at the root: inside a route group Next would hash-suffix its URL) renders board 03 in Field notes with `next/og`; its fonts are TTF files in `(marketing)/og-fonts/` (satori cannot read WOFF2), never fetched. `next.config.mjs` sets `htmlLimitedBots: /.*/`: Next 15 otherwise streams metadata into `<body>` for clients it doesn't list as bots, and tools such as Lighthouse then miss the description.
 
 
@@ -100,7 +100,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - **Its own look:** light only. Every colour is a `--b-*` token in `bento.css`, scoped to `.bento-root`, which ignores `<html data-theme data-mode>` and paints its own background. Space Grotesk and Inter load through `next/font/google` in this layout only. A test checks that every rule is scoped and no app token is read.
 - **Layout as data:** `content/layout.ts` (`profileLayout`) lists the tiles with their spans; `resolveProfileTiles` drops a tile with no data (a closed status, a draft or missing project, empty groups). Source order is the placement and the tab order at every width (no CSS `order`); the mobile board's shorter copy is rendered beside the long copy and toggled at 760px with `display: none`. The case study drops absent tiles and widens the rest of their row (`fillRow`), so the grid has no holes.
 - **Rendering:** the root layout reads `cookies()`, so these pages render on request like every route; `generateStaticParams` + `dynamicParams = false` limit the slugs to published projects. Client islands: `PillNav` (scroll spy) and `CopyEmailButton`; the load fade and hover lift are CSS and stop under reduced motion.
-- **Middleware and SEO:** `/developer` is an `openRoutes` prefix; robots allows it; the sitemap lists `/developer` and each published case study.
+- **Proxy and SEO:** `/developer` is an `openRoutes` prefix; robots allows it; the sitemap lists `/developer` and each published case study.
 
 ## Deployment
-Vercel builds with the pinned pnpm version from `package.json`. `JWT_SECRET` must be set for Preview and Production, or the middleware refuses to start. The Dockerfile builds the same app on Node 22 for local or container use.
+Vercel builds with the pinned pnpm version from `package.json`, on Node 22.x (Next 16 needs Node ≥ 20.9). Production builds use webpack (`next build --webpack`; Turbopack builds regress `/developer` mobile LCP), `next dev` uses Turbopack. Lint is `eslint .` (flat `eslint.config.mjs`), not part of `next build`. `JWT_SECRET` must be set for Preview and Production, or the proxy refuses to start. The Dockerfile builds the same app on Node 22 for local or container use.

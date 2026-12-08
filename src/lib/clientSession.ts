@@ -93,6 +93,8 @@ export async function expireSession(stale: string | null): Promise<"expired" | "
     expiring = true;
     await postWithTimeout("/api/auth/logout", 5_000);
     clearQueryCache(); // never show this session's data to the next one
+    // A full page load on purpose: nothing from this session (cache, sockets, timers) survives into the next.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign("/login");
     return "expired";
   });

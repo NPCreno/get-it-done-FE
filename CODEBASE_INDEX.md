@@ -22,9 +22,10 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/dev/r4/` — dev only (`page.dev.tsx`): boards 10 and 11 with the boards' data on an in-browser transport (`?page=notifications|settings`)
 - `src/app/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
 
-## Middleware and BFF
-- `src/middleware.ts` — open routes first (`isOpenRoute`), then the public-route allowlist, `jwtVerify`, proactive and expired-token refresh. Its `config.matcher` skips `public/` files by extension; `src/__tests__/middlewareMatcher.test.ts` pins which paths run it
-- `src/app/api/auth/session.ts` — edge-safe shared session helpers: `BACKEND_COLD_START_MS` (55 s, UX-03), `refreshWithBackend` (ok / invalid / unavailable; `timeoutMs`, 10 s for the middleware), `setSessionCookies`, `clearSessionCookies`, `revokeWithBackend`, `backendAuthHeaders`, `isSameOrigin`
+## Proxy and BFF
+- `src/proxy.ts` — NEXT-16: Next 16's Proxy (formerly `middleware.ts`, export `proxy`, Node runtime). open routes first (`isOpenRoute`), then the public-route allowlist, `jwtVerify`, proactive and expired-token refresh. Its `config.matcher` skips `public/` files by extension; `src/__tests__/middlewareMatcher.test.ts` pins which paths run it
+- `src/__tests__/proxyRefresh.test.ts` — NEXT-16: the proxy's silent refresh (expired or missing access token, proactive refresh, no refresh for a prefetch, waking vs rejected backend) through the real `proxy` with only `refreshWithBackend` stubbed
+- `src/app/api/auth/session.ts` — edge-safe shared session helpers: `BACKEND_COLD_START_MS` (55 s, UX-03), `refreshWithBackend` (ok / invalid / unavailable; `timeoutMs`, 10 s for the proxy), `setSessionCookies`, `clearSessionCookies`, `revokeWithBackend`, `backendAuthHeaders`, `isSameOrigin`
 - `src/app/api/auth/refresh/route.ts` — `POST /api/auth/refresh`, client-side silent refresh (never clears cookies)
 - `src/app/api/auth/signup/route.ts` (+ `payload.ts`) — BFF signup, forwards the attested client IP to BE `/user/create`
 - `src/app/api/auth/login/route.ts` — BFF login, sets httpOnly refresh cookie and readable access cookie
@@ -35,10 +36,10 @@ One line per significant source file. Paths are relative to the repo root.
 ## Browser API client (`src/lib/`)
 - `apiClient.ts` — `apiClient()` never throws, returns `ApiResult<T>`; `apiPath`, `isUserFacing`, `describeFailure`
 - `apiTransport.ts` — `installApiTransport(transport) → release`, `getActiveApiTransport()`: optional seam that replaces the network (one owner, ownership-checked idempotent release); used only by the demo
-- `openRoutes.ts` — `openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image"]`, pure `isOpenRoute(pathname)` used by the middleware
+- `openRoutes.ts` — `openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image"]`, pure `isOpenRoute(pathname)` used by the proxy
 - `resumeConsent.ts` — FEAT-07d `resumeConsentIfSignedIn()`: the login page continues a signed-in user to the consent page after a cross-site arrival (SameSite=Strict cookies were not sent)
 - `passwordReset.ts` — R2 flags: `PASSWORD_RESET_ENABLED` (FEAT-01 phase 1, off until FEAT-02) and `LEGAL_LINKS` (null until real Terms/Privacy pages)
-- `safeNext.ts` — FEAT-07d `safeNext` (only the consent page may be a post-login target), `loginPathFor` (middleware), `withNext`, `currentNext`
+- `safeNext.ts` — FEAT-07d `safeNext` (only the consent page may be a post-login target), `loginPathFor` (proxy), `withNext`, `currentNext`
 - `oauthConsent.ts` — FEAT-07d `readAuthorizeParams`, `isSafeRedirectTarget`, `isLoopbackHost`, `isFatalConsentFailure`, `consentPathOf`
 - `__tests__/safeNext.test.ts`, `oauthConsent.test.ts`, `oauthGrants.test.ts`, `resumeConsent.test.ts` — FEAT-07d; the `oauth-*.json` fixtures are FE-only, captured from a local BE (the BE exports none)
 - `__tests__/` — `apiClient` characterization and transport tests (`apiClient.test.ts`, `apiTransport.test.ts`), `openRoutes.test.ts`
@@ -189,3 +190,4 @@ shadcn (`shadcn/`)
 
 ## Root config
 - `package.json`, `pnpm-lock.yaml`, `next.config.*`, `tailwind.config.*`, `tsconfig.json`, `Dockerfile`, `.env.example`, `codegraph.json`
+- `eslint.config.mjs` — NEXT-16 flat ESLint 9 config (`pnpm lint` = `eslint .`): `eslint-config-next` core-web-vitals + typescript, jsx-a11y recommended rules, `no-console`, the DEMO-01 `no-restricted-imports` block; react-hooks 7's React Compiler rules off; ignores `.next/`, `.claude/`, `.codegraph/`
