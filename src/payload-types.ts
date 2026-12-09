@@ -158,6 +158,8 @@ export interface CmsUser {
   collection: 'cms-users';
 }
 /**
+ * PNG or WebP, at least 2880 px wide for desktop screens, 1170 px for phones.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -243,6 +245,9 @@ export interface DevProject {
     kind?: ('screen' | 'phones') | null;
     images?:
       | {
+          /**
+           * PNG or WebP, at least 2880 px wide for desktop screens, 1170 px for phones.
+           */
           image?: (number | null) | Media;
           /**
            * A file in public/developer/, e.g. /developer/get-it-done/cover.webp. Used when there is no upload.

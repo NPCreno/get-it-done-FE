@@ -26,8 +26,14 @@ const nextConfig = (phase) => {
     htmlLimitedBots: /.*/,
     // CMS-01: no X-Powered-By on any page (withPayload would otherwise add "Next.js, Payload" everywhere).
     poweredByHeader: false,
-    // CMS-01: portfolio images uploaded to Vercel Blob.
-    images: { remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }] },
+    images: {
+      // CMS-01: portfolio images uploaded to Vercel Blob.
+      remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
+      // DEV-03 (plan 67 §3): AVIF first, then WebP. The portfolio shots ask for quality 90 (`SHOT_QUALITY`); Next 16
+      // refuses a quality that isn't listed here, and 75 stays the default for every other image.
+      formats: ['image/avif', 'image/webp'],
+      qualities: [75, 90],
+    },
     async headers() {
       return [
         // FEAT-07d: the OAuth consent page must never be framed (clickjacking an Allow click).

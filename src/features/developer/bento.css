@@ -505,9 +505,11 @@
   width: 86px;
   border-radius: 14px;
 }
+/* DEV-03 (plan 67 §3): case-study phones 170 → 240 px (the radius scales with them); `SHOT_SIZES` in imageSizes.ts
+   names these widths. The tile phones stay 86 (76 under 760): 104 would not fit the tile at 1280 or 375. */
 .b-phone--case {
-  width: 170px;
-  border-radius: 22px;
+  width: 240px;
+  border-radius: 30px;
 }
 .b-phone-fig {
   margin: 0;
@@ -753,6 +755,15 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 24px;
+}
+/* DEV-03: four 240 px phones fit one row only from 1200; below that a wrapping row would leave one phone alone
+   (3 + 1), so a phones project shows them two by two. Under 760 the row wraps by itself (2 + 2, then 1 per row). */
+@media (min-width: 760px) and (max-width: 1199.98px) {
+  .b-case-screens:not(.b-case-screens--gallery) {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-content: center;
+  }
 }
 .b-case-built,
 .b-case-high {

@@ -37,14 +37,15 @@ export function mediaSrc(url: Nullable<string>, filename: Nullable<string>): str
   return undefined;
 }
 
-/** The 1280 px webp when it exists, else the original. */
+/**
+ * DEV-03 (plan 67 §3): always the original upload, never a generated size (those are webp at quality 82, and
+ * `w1280` capped an HD shot at 1280 px). `next/image` resizes from the full-resolution file at quality 90; the
+ * `w640` size remains the admin thumbnail.
+ */
 export function toMediaImage(m: Nullable<number | Media>): MediaImage | undefined {
   if (!m || typeof m !== "object") return undefined;
-  const size = m.sizes?.w1280;
-  const useSize = Boolean(size?.filename && size.width && size.height);
-  const src = useSize ? mediaSrc(size!.url, size!.filename) : mediaSrc(m.url, m.filename);
-  const width = useSize ? size!.width! : m.width;
-  const height = useSize ? size!.height! : m.height;
+  const src = mediaSrc(m.url, m.filename);
+  const { width, height } = m;
   if (!src || !width || !height || !m.alt) return undefined;
   return { src, alt: m.alt, ...when("caption", opt(m.caption)), width, height };
 }
