@@ -26,6 +26,27 @@ export function PhoneShot({ image, size, showCaption = true }: { image?: MediaIm
   );
 }
 
+/**
+ * DEV-02 (plan 63 §3): one 16:10 screen of the case study's gallery, radius 16, with its caption visible. Lazy;
+ * two columns from 760px inside the 1280px page, one below.
+ */
+export function ScreenFigure({ image }: { image: MediaImage }) {
+  if (!image.src) return null;
+  return (
+    <figure className="b-shot-fig">
+      <Image
+        src={image.src}
+        alt={image.alt}
+        width={image.width}
+        height={image.height}
+        sizes="(min-width: 1280px) 600px, (min-width: 760px) 48vw, 92vw"
+        className="b-shot"
+      />
+      {image.caption && <figcaption className="b-shot-cap">{image.caption}</figcaption>}
+    </figure>
+  );
+}
+
 /** The 16:10 screen for a `media: 'screen'` project. Only the featured cover is `priority`. */
 export function ScreenShot({ image, priority = false }: { image?: MediaImage; priority?: boolean }) {
   if (!image?.src) return null;
@@ -36,7 +57,7 @@ export function ScreenShot({ image, priority = false }: { image?: MediaImage; pr
       width={image.width}
       height={image.height}
       priority={priority}
-      sizes="(min-width: 1024px) 420px, 100vw"
+      sizes="(min-width: 1024px) 420px, (min-width: 760px) 46vw, 92vw"
       className="b-screen"
     />
   );

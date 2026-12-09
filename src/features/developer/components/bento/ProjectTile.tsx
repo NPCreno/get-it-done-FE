@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { bentoCopy } from "../../content/copy";
-import { hasCaseStudyBody, projectPath } from "../../getDeveloperData";
+import { hasCaseStudyBody, projectPath, tileMedia } from "../../getDeveloperData";
 import type { Project, TileLayout } from "../../types";
 import { cx, Short, Tile } from "./BentoGrid";
 import { PhoneShot, ScreenShot } from "./PhoneShot";
@@ -32,9 +32,7 @@ export function ProjectLinks({ project, className = "" }: { project: Project; cl
  * a visual swap of non-focusable images only). Without media the tile is text only, same columns, no grey box.
  */
 export function ProjectTile({ project, layout, index, spyId }: { project: Project; layout: TileLayout; index: number; spyId?: string }) {
-  const media = project.media?.images.length ? project.media : undefined;
-  const phones = media?.kind === "phones" ? media.images.slice(0, 3) : [];
-  const screen = media?.kind === "screen" ? media.images[0] : undefined;
+  const { screen, phones } = tileMedia(project);
   const hasMedia = phones.length > 0 || Boolean(screen);
   const featured = project.featured;
   return (

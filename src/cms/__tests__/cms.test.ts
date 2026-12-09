@@ -6,12 +6,14 @@ import { CMS_UNAVAILABLE, logCmsFailure } from "../unavailable";
 import { headingEmError, isSafeUrl, occurrences } from "../fields";
 import { localMediaType, serveLocalMedia } from "../localMedia";
 import { loadWithFallback } from "../load";
-import { mediaSrc, toDeveloperContent, toMediaImage, toProject, toTile } from "../map/developer";
+import { mediaSrc, toDeveloperContent, toMediaImage, toMediaRowImage, toProject, toTile } from "../map/developer";
+import { fillPortfolioMedia, MEDIA_SLUGS, type FillMediaApi, type LatestProject } from "../seed/fillMedia";
+import { isStaticSrc, validStaticSrc } from "../staticSrc";
 import { toHomeBlocks, toHomeContent } from "../map/home";
 import { handlePreview, handlePreviewExit } from "../preview";
 import { previewUrl, safePreviewPath } from "../previewUrl";
 import { cacheApi, revalidateCms, revalidateHooks, shouldRevalidate } from "../revalidate";
-import { toDeveloperDocs, toHomeDocs } from "../seed/toDocs";
+import { toDeveloperDocs, toHomeDocs, toMediaDoc } from "../seed/toDocs";
 import { getDeveloperData, publishedProjectSlugs } from "@/features/developer/getDeveloperData";
 import { homeBlocks } from "@/app/(frontend)/(marketing)/home.content";
 import type { DevExperience, DevProject, DeveloperProfile as ProfileDoc, Footer, Header, Home, Media } from "@/payload-types";
@@ -19,6 +21,8 @@ import type { DevExperience, DevProject, DeveloperProfile as ProfileDoc, Footer,
 /** CMS-01 (plan 62 §5). Everything here is pure: no Next, no Payload, no database. */
 
 const SECRET = "x".repeat(32);
+
+type MediaRow = NonNullable<NonNullable<DevProject["media"]>["images"]>[number];
 
 describe("cmsEnabled(): on only with a database URL and a 32+ character secret", () => {
   it("both set = on", () => expect(cmsEnabled({ DATABASE_URI_CMS: "postgres://h/db", PAYLOAD_SECRET: SECRET })).toBe(true));
@@ -308,10 +312,110 @@ describe("seed: code content → Payload docs → mappers gives the original con
     expect(back).toEqual(CODE_DEVELOPER);
   });
 
-  it("the seed carries no media and keeps each project's status", () => {
+  it("the seed carries media as staticSrc rows (no upload) and keeps each project's status", () => {
     const docs = toDeveloperDocs(CODE_DEVELOPER);
-    expect(docs.projects.every((p) => !p.media)).toBe(true);
+    const withMedia = docs.projects.filter((p) => p.media);
+    expect(withMedia.map((p) => p.slug)).toEqual([...MEDIA_SLUGS]);
+    for (const p of withMedia) {
+      for (const row of p.media!.images!) {
+        expect(row.image).toBeUndefined();
+        expect(isStaticSrc(row.staticSrc)).toBe(true);
+      }
+    }
     expect(docs.projects.map((p) => p._status)).toEqual(CODE_DEVELOPER.content.projects.map((p) => p.status));
+  });
+});
+
+// ---- DEV-02 (plan 63 §4): static screenshots ----
+
+describe("DEV-02: media rows (upload or staticSrc)", () => {
+  const row = (over: Partial<MediaRow> = {}): MediaRow => ({
+    image: null,
+    staticSrc: "/developer/get-it-done/cover.webp",
+    alt: "Today screen",
+    caption: "Today",
+    width: 1600,
+    height: 1000,
+    kind: "screen",
+    caseOnly: false,
+    ...over,
+  });
+
+  it("staticSrc: the row's path, alt, caption, size and kind", () => {
+    expect(toMediaRowImage(row())).toEqual({ src: "/developer/get-it-done/cover.webp", alt: "Today screen", caption: "Today", width: 1600, height: 1000, kind: "screen" });
+    expect(toMediaRowImage(row({ kind: null, caption: null, caseOnly: true }))).toEqual({
+      src: "/developer/get-it-done/cover.webp",
+      alt: "Today screen",
+      width: 1600,
+      height: 1000,
+      caseOnly: true,
+    });
+  });
+
+  it("an upload wins over staticSrc; the row's alt and caption override the media doc's", () => {
+    expect(toMediaRowImage(row({ image: media(), alt: null, caption: null }))).toEqual({ ...toMediaImage(media()), kind: "screen" });
+    expect(toMediaRowImage(row({ image: media(), alt: "Mine", caption: "Mine too" }))).toMatchObject({ src: "/cms-media/today-1280x800.webp", alt: "Mine", caption: "Mine too" });
+  });
+
+  it("neither an upload nor a usable static file: the row is dropped", () => {
+    expect(toMediaRowImage(row({ staticSrc: null }))).toBeUndefined();
+    expect(toMediaRowImage(row({ alt: "" }))).toBeUndefined();
+    expect(toMediaRowImage(row({ width: null }))).toBeUndefined();
+    expect(toMediaRowImage(row({ image: 7, staticSrc: null }))).toBeUndefined();
+    // Only `/developer/` images: no other origin, no traversal, no query, no other folder.
+    for (const bad of ["https://evil.test/x.webp", "/developer/../x.webp", "/developer/x.webp?a=1", "/media/x.webp", "/developer/x.svg", "//evil.test/developer/x.webp"]) {
+      expect(toMediaRowImage(row({ staticSrc: bad }))).toBeUndefined();
+      expect(validStaticSrc(bad)).not.toBe(true);
+    }
+    expect(validStaticSrc("")).toBe(true);
+    expect(validStaticSrc("/developer/stash-it/budgets.webp")).toBe(true);
+  });
+
+  it("toProject keeps the usable rows in order", () => {
+    const p = toProject(projectDoc({ media: { kind: "phones", images: [row({ kind: null }), row({ staticSrc: null }), row({ kind: null, caseOnly: true, staticSrc: "/developer/stash-it/b.webp" })] } }));
+    expect(p.media?.images.map((i) => i.src)).toEqual(["/developer/get-it-done/cover.webp", "/developer/stash-it/b.webp"]);
+  });
+});
+
+describe("DEV-02: the fill migration (only empty media, idempotent)", () => {
+  type Stored = LatestProject & { slug: string };
+  const db = (docs: Stored[]) => {
+    const updates: { id: LatestProject["id"]; draft: boolean }[] = [];
+    const api: FillMediaApi = {
+      findLatest: async (slug) => docs.find((d) => d.slug === slug),
+      update: async (id, data, { draft }) => {
+        updates.push({ id, draft });
+        Object.assign(docs.find((d) => d.id === id)!, data);
+      },
+    };
+    return { api, updates, docs };
+  };
+
+  it("fills empty media from the code content, then a second run changes nothing", async () => {
+    const { api, updates, docs } = db([
+      { id: 1, slug: "get-it-done", _status: "published", media: { kind: null, images: [] } },
+      { id: 2, slug: "stash-it", _status: "published" },
+    ]);
+    expect(await fillPortfolioMedia(api, CODE_DEVELOPER)).toEqual(["get-it-done", "stash-it"]);
+    expect(updates).toEqual([
+      { id: 1, draft: false },
+      { id: 2, draft: false },
+    ]);
+    expect(docs[0].media).toEqual(toMediaDoc(CODE_DEVELOPER.content.projects.find((p) => p.slug === "get-it-done")!.media));
+    expect(await fillPortfolioMedia(api, CODE_DEVELOPER)).toEqual([]);
+    expect(updates).toHaveLength(2);
+  });
+
+  it("never replaces an editor's images; a newer draft gets the images as a draft only; a missing project is skipped", async () => {
+    const editors = { kind: "screen" as const, images: [{ image: 5 }] };
+    const { api, updates, docs } = db([
+      { id: 1, slug: "get-it-done", _status: "published", media: editors },
+      { id: 2, slug: "stash-it", _status: "draft", media: undefined },
+    ]);
+    expect(await fillPortfolioMedia(api, CODE_DEVELOPER)).toEqual(["stash-it"]);
+    expect(docs[0].media).toBe(editors);
+    expect(updates).toEqual([{ id: 2, draft: true }]);
+    expect(await fillPortfolioMedia(db([]).api, CODE_DEVELOPER)).toEqual([]);
   });
 });
 

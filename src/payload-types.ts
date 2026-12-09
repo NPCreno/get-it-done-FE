@@ -236,13 +236,29 @@ export interface DevProject {
       }[]
     | null;
   /**
-   * Screenshots. Alt text and captions come from each image in Media.
+   * Screenshots. Each row is an upload, or a static file under /developer/ (DEV-02). An upload wins; its alt text and caption come from Media unless set here.
    */
   media?: {
     kind?: ('screen' | 'phones') | null;
     images?:
       | {
-          image: number | Media;
+          image?: (number | null) | Media;
+          /**
+           * A file in public/developer/, e.g. /developer/get-it-done/cover.webp. Used when there is no upload.
+           */
+          staticSrc?: string | null;
+          alt?: string | null;
+          caption?: string | null;
+          width?: number | null;
+          height?: number | null;
+          /**
+           * Empty = the project's kind.
+           */
+          kind?: ('screen' | 'phone') | null;
+          /**
+           * Case study only, not on the profile tile.
+           */
+          caseOnly?: boolean | null;
           id?: string | null;
         }[]
       | null;
@@ -531,6 +547,13 @@ export interface DevProjectsSelect<T extends boolean = true> {
           | T
           | {
               image?: T;
+              staticSrc?: T;
+              alt?: T;
+              caption?: T;
+              width?: T;
+              height?: T;
+              kind?: T;
+              caseOnly?: T;
               id?: T;
             };
       };

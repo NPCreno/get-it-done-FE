@@ -11,6 +11,7 @@ import type {
   SkillGroup,
   Tone,
 } from "../../features/developer/types";
+import { isStaticSrc } from "../staticSrc";
 import type { DeveloperSource } from "../types";
 
 /**
@@ -46,6 +47,28 @@ export function toMediaImage(m: Nullable<number | Media>): MediaImage | undefine
   const height = useSize ? size!.height! : m.height;
   if (!src || !width || !height || !m.alt) return undefined;
   return { src, alt: m.alt, ...when("caption", opt(m.caption)), width, height };
+}
+
+type MediaRow = NonNullable<NonNullable<DevProject["media"]>["images"]>[number];
+
+/**
+ * DEV-02 (plan 63 §4): one media row → `MediaImage`. The upload wins when there is one (its alt and caption from
+ * Media, unless the row sets them); otherwise `staticSrc` with the row's alt, width and height. A row with
+ * neither, or missing what `next/image` needs, is dropped.
+ */
+export function toMediaRowImage(row: MediaRow): MediaImage | undefined {
+  const extra = {
+    ...when("kind", row.kind ?? undefined),
+    ...(row.caseOnly ? { caseOnly: true } : {}),
+  };
+  const alt = opt(row.alt);
+  const caption = opt(row.caption);
+  const upload = toMediaImage(row.image);
+  if (upload) return { ...upload, ...when("alt", alt), ...when("caption", caption), ...extra };
+  // The field's own rule, checked again: a stored path that isn't a `/developer/` image is never rendered.
+  const src = row.staticSrc;
+  if (!isStaticSrc(src) || !alt || !row.width || !row.height) return undefined;
+  return { src, alt, ...when("caption", caption), width: row.width, height: row.height, ...extra };
 }
 
 export function toProfile(doc: ProfileDoc): DeveloperProfile {
@@ -95,7 +118,7 @@ const titleBodies = (list: Nullable<{ title?: Nullable<string>; body?: Nullable<
 
 export function toProject(doc: DevProject, { preview = false }: { preview?: boolean } = {}): Project {
   const images = rows(doc.media?.images).flatMap((r) => {
-    const img = toMediaImage(r.image);
+    const img = toMediaRowImage(r);
     return img ? [img] : [];
   });
   const links = {
