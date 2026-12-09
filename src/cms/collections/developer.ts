@@ -4,6 +4,7 @@ import { order, stringList, text, textarea, validUrl } from "../fields";
 import { previewUrl } from "../previewUrl";
 import { CMS_TAGS, revalidateHooks } from "../revalidate";
 import { validStaticSrc } from "../staticSrc";
+import { MEDIA_UPLOAD_HINT } from "./media";
 
 /**
  * CMS-01 (plan 62 §2): the portfolio's projects and experiences, field for field `Project` and `Experience` in
@@ -63,7 +64,7 @@ export const DevProjects: CollectionConfig = {
           name: "images",
           type: "array",
           fields: [
-            { name: "image", type: "upload", relationTo: "media" },
+            { name: "image", type: "upload", relationTo: "media", admin: { description: MEDIA_UPLOAD_HINT } },
             {
               name: "staticSrc",
               type: "text",

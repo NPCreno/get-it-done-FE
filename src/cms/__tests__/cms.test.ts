@@ -8,6 +8,9 @@ import { localMediaType, serveLocalMedia } from "../localMedia";
 import { loadWithFallback } from "../load";
 import { mediaSrc, toDeveloperContent, toMediaImage, toMediaRowImage, toProject, toTile } from "../map/developer";
 import { fillPortfolioMedia, MEDIA_SLUGS, type FillMediaApi, type LatestProject } from "../seed/fillMedia";
+import { attachPortfolioMedia, describePortfolioMedia, isUploadOf, masterFileName, portfolioShots, type PortfolioMediaApi, type PortfolioShot } from "../seed/portfolioMedia";
+import { shotsDir } from "../portfolioMedia";
+import { MEDIA_SIZES, MEDIA_UPLOAD_HINT } from "../collections/media";
 import { isStaticSrc, validStaticSrc } from "../staticSrc";
 import { toHomeBlocks, toHomeContent } from "../map/home";
 import { handlePreview, handlePreviewExit } from "../preview";
@@ -221,9 +224,10 @@ describe("toDeveloperContent: made-up Payload docs → DeveloperContent", () => 
     expect(p.roles).toEqual([{ who: "Me", did: "UI" }]);
   });
 
-  it("media: the 1280 webp, alt and caption from the media doc; local files go through /cms-media", () => {
-    expect(toMediaImage(media())).toEqual({ src: "/cms-media/today-1280x800.webp", alt: "Today screen", caption: "Today", width: 1280, height: 800 });
-    expect(toMediaImage(media({ sizes: {} }))).toEqual({ src: "/cms-media/today.png", alt: "Today screen", caption: "Today", width: 2000, height: 1250 });
+  it("media: DEV-03 serves the original upload (never w1280), alt and caption from the media doc; local files go through /cms-media", () => {
+    expect(toMediaImage(media())).toEqual({ src: "/cms-media/today.png", alt: "Today screen", caption: "Today", width: 2000, height: 1250 });
+    expect(toMediaImage(media({ sizes: {} }))).toEqual(toMediaImage(media()));
+    expect(toMediaImage(media({ width: null }))).toBeUndefined();
     const blob = "https://abc.public.blob.vercel-storage.com/today.png";
     expect(toMediaImage(media({ url: blob, sizes: {}, caption: null }))).toEqual({ src: blob, alt: "Today screen", width: 2000, height: 1250 });
     expect(toMediaImage(7)).toBeUndefined();
@@ -354,7 +358,7 @@ describe("DEV-02: media rows (upload or staticSrc)", () => {
 
   it("an upload wins over staticSrc; the row's alt and caption override the media doc's", () => {
     expect(toMediaRowImage(row({ image: media(), alt: null, caption: null }))).toEqual({ ...toMediaImage(media()), kind: "screen" });
-    expect(toMediaRowImage(row({ image: media(), alt: "Mine", caption: "Mine too" }))).toMatchObject({ src: "/cms-media/today-1280x800.webp", alt: "Mine", caption: "Mine too" });
+    expect(toMediaRowImage(row({ image: media(), alt: "Mine", caption: "Mine too" }))).toMatchObject({ src: "/cms-media/today.png", width: 2000, alt: "Mine", caption: "Mine too" });
   });
 
   it("neither an upload nor a usable static file: the row is dropped", () => {
@@ -416,6 +420,140 @@ describe("DEV-02: the fill migration (only empty media, idempotent)", () => {
     expect(docs[0].media).toBe(editors);
     expect(updates).toEqual([{ id: 2, draft: true }]);
     expect(await fillPortfolioMedia(db([]).api, CODE_DEVELOPER)).toEqual([]);
+  });
+});
+
+describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts respected)", () => {
+  type Stored = LatestProject & { slug: string };
+  const mediaOf = (slug: string) => CODE_DEVELOPER.content.projects.find((p) => p.slug === slug)!.media!;
+  const shotsOf = (slug: string) => mediaOf(slug).images;
+  /** A fake CMS: projects seeded from the code content (staticSrc rows, as the seed and the fill migration leave them). */
+  const cms = (over: Partial<Record<string, Partial<Stored>>> = {}, masters?: Set<string>) => {
+    const docs: Stored[] = MEDIA_SLUGS.map((slug, i) => ({ id: i + 1, slug, _status: "published", media: toMediaDoc(mediaOf(slug)) as Stored["media"], ...over[slug] }));
+    const media = new Map<string, number>();
+    const calls = { uploads: [] as PortfolioShot[], updates: [] as { id: LatestProject["id"]; draft: boolean }[] };
+    const api: PortfolioMediaApi = {
+      findLatest: async (slug) => docs.find((d) => d.slug === slug),
+      findMedia: async (filename) => media.get(filename),
+      hasMaster: (filename) => (masters ? masters.has(filename) : true),
+      upload: async (shot) => {
+        calls.uploads.push(shot);
+        const id = 100 + media.size;
+        media.set(shot.filename, id);
+        return id;
+      },
+      update: async (id, data, { draft }) => {
+        calls.updates.push({ id, draft });
+        Object.assign(docs.find((d) => d.id === id)!, data);
+      },
+    };
+    return { api, docs, media, calls };
+  };
+
+  it("the master file names are the capture script's: <project>-<shot>.png, one per code-content shot", () => {
+    expect(masterFileName("/developer/get-it-done/cover.webp")).toBe("get-it-done-cover.png");
+    expect(masterFileName("/developer/stash-it/budgets.webp")).toBe("stash-it-budgets.png");
+    const shots = portfolioShots(CODE_DEVELOPER);
+    expect(shots).toHaveLength(13);
+    expect(new Set(shots.map((s) => s.filename)).size).toBe(13);
+    // The capture script's rule: `get-it-done/cover.webp` → `get-it-done-cover.png`.
+    for (const s of shots) expect(s.filename).toBe(`${s.staticSrc.replace(/^\/developer\//, "").replace(".webp", "").replace("/", "-")}.png`);
+    expect(shots.find((s) => s.filename === "get-it-done-cover.png")).toMatchObject({ caption: "Today", width: 2880, height: 1800 });
+  });
+
+  it("uploads each master once, links every row (the upload wins, staticSrc stays), then a second run changes nothing", async () => {
+    const { api, docs, calls } = cms();
+    const first = await attachPortfolioMedia(api, CODE_DEVELOPER);
+    expect(first.uploaded).toHaveLength(13);
+    expect(first.linked).toEqual([
+      { slug: "get-it-done", rows: 9, draft: false },
+      { slug: "stash-it", rows: 4, draft: false },
+    ]);
+    expect(calls.updates).toEqual([
+      { id: 1, draft: false },
+      { id: 2, draft: false },
+    ]);
+    const rows = docs[0].media!.images!;
+    expect(rows.every((r) => typeof r.image === "number")).toBe(true);
+    expect(rows[0]).toMatchObject({ staticSrc: "/developer/get-it-done/cover.webp", alt: shotsOf("get-it-done")[0].alt, width: 2880, height: 1800 });
+    expect(calls.uploads[0]).toMatchObject({ filename: "get-it-done-cover.png", alt: shotsOf("get-it-done")[0].alt, caption: "Today" });
+
+    const second = await attachPortfolioMedia(api, CODE_DEVELOPER);
+    expect(second).toEqual({ uploaded: [], reused: [], missing: [], linked: [], kept: 13 });
+    expect(calls.uploads).toHaveLength(13);
+    expect(calls.updates).toHaveLength(2);
+  });
+
+  it("reuses an earlier upload by filename (a run that stopped halfway) and never uploads it twice", async () => {
+    const { api, media, calls } = cms();
+    media.set("get-it-done-cover.png", 55);
+    const r = await attachPortfolioMedia(api, CODE_DEVELOPER);
+    expect(r.reused).toEqual(["get-it-done-cover.png"]);
+    expect(calls.uploads.map((u) => u.filename)).not.toContain("get-it-done-cover.png");
+    expect(r.uploaded).toHaveLength(12);
+  });
+
+  it("never overwrites a row that has an upload; a newer draft gets the change as a draft only", async () => {
+    const editors = toMediaDoc(mediaOf("get-it-done"))!;
+    editors.images![0] = { ...editors.images![0], image: 7 };
+    const { api, docs, calls } = cms({ "get-it-done": { media: editors as Stored["media"] }, "stash-it": { _status: "draft" } });
+    const r = await attachPortfolioMedia(api, CODE_DEVELOPER);
+    expect(docs[0].media!.images![0].image).toBe(7);
+    expect(r.kept).toBe(1);
+    expect(r.linked).toEqual([
+      { slug: "get-it-done", rows: 8, draft: false },
+      { slug: "stash-it", rows: 4, draft: true },
+    ]);
+    expect(calls.updates).toEqual([
+      { id: 1, draft: false },
+      { id: 2, draft: true },
+    ]);
+    expect(calls.uploads.map((u) => u.filename)).not.toContain("get-it-done-cover.png");
+  });
+
+  it("a missing master or an editor's own static row is left alone; a missing or empty project is skipped", async () => {
+    const own = { kind: "phones" as const, images: [{ staticSrc: "/developer/stash-it/mine.webp", alt: "Mine", width: 9, height: 19 }] };
+    const { api, docs, calls } = cms({ "stash-it": { media: own as Stored["media"] } }, new Set(["get-it-done-cover.png"]));
+    const r = await attachPortfolioMedia(api, CODE_DEVELOPER);
+    expect(r.uploaded).toEqual(["get-it-done-cover.png"]);
+    expect(r.missing).toHaveLength(8);
+    expect(r.linked).toEqual([{ slug: "get-it-done", rows: 1, draft: false }]);
+    expect(docs[1].media).toBe(own);
+    expect(docs[0].media!.images!.filter((i) => i.image).length).toBe(1);
+    expect(calls.updates).toHaveLength(1);
+    const empty = cms({ "get-it-done": { media: { kind: null, images: [] } } });
+    empty.docs.pop();
+    expect((await attachPortfolioMedia(empty.api, CODE_DEVELOPER)).linked).toEqual([]);
+  });
+
+  it("prints counts and file names only", async () => {
+    const { api } = cms({ "stash-it": { _status: "draft" } });
+    const lines = describePortfolioMedia(await attachPortfolioMedia(api, CODE_DEVELOPER));
+    expect(lines[0]).toMatch(/^uploaded 13: get-it-done-cover\.png, /);
+    expect(lines.at(-1)).toBe("linked 13 rows (get-it-done 9, stash-it 4 (draft)); 0 already had an upload");
+    expect(lines.join("\n")).not.toMatch(/postgres|secret|token|https?:/i);
+  });
+
+  it("an earlier upload is found under Payload's -N rename (the name was taken in the DB or the local media/ folder)", () => {
+    expect(isUploadOf("get-it-done-cover.png", "get-it-done-cover.png")).toBe(true);
+    expect(isUploadOf("get-it-done-cover.png", "get-it-done-cover-1.png")).toBe(true);
+    expect(isUploadOf("get-it-done-cover.png", "get-it-done-cover-12.png")).toBe(true);
+    for (const other of ["get-it-done-cover-1280x800.webp", "get-it-done-cover-x.png", "my-get-it-done-cover.png", "get-it-done-cover.webp", "", null]) {
+      expect(isUploadOf("get-it-done-cover.png", other)).toBe(false);
+    }
+    // `home-light` is not `home`'s rename, and `-1` of another master never matches.
+    expect(isUploadOf("get-it-done-home.png", "get-it-done-home-light.png")).toBe(false);
+    expect(isUploadOf("stash-it-budgets.png", "stash-it-finances-1.png")).toBe(false);
+  });
+
+  it("reads the masters from ../design/portfolio-shots unless PORTFOLIO_SHOTS_DIR is set", () => {
+    expect(shotsDir({}, "/repo/fe").replace(/\\/g, "/")).toMatch(/\/repo\/design\/portfolio-shots$/);
+    expect(shotsDir({ PORTFOLIO_SHOTS_DIR: "/shots" }, "/repo/fe").replace(/\\/g, "/")).toMatch(/\/shots$/);
+  });
+
+  it("Media keeps its sizes (w640 is the admin thumbnail) and tells editors the HD minimum", () => {
+    expect(MEDIA_SIZES).toContain(640);
+    expect(MEDIA_UPLOAD_HINT).toMatch(/2880 px.*1170 px/);
   });
 });
 

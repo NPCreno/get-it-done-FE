@@ -10,10 +10,19 @@ import { CMS_TAGS, revalidateHooks } from "../revalidate";
  */
 const createAccess: Access = uploadsAllowed() ? isEditor : () => false;
 
+/**
+ * Generated sizes. DEV-03 (plan 67 §3): pages serve the original upload (`toMediaImage`), so only `w640` (the admin
+ * thumbnail) is read. `w1280` and `w1920` stay: removing them takes their columns out of the config, and the next
+ * `migrate:create` would then drop those columns, a schema migration this plan doesn't need.
+ */
 export const MEDIA_SIZES = [640, 1280, 1920] as const;
+
+/** DEV-03 (plan 67 §3): shown on the Media collection and on each portfolio image's upload field. */
+export const MEDIA_UPLOAD_HINT = "PNG or WebP, at least 2880 px wide for desktop screens, 1170 px for phones.";
 
 export const Media: CollectionConfig = {
   slug: "media",
+  admin: { description: MEDIA_UPLOAD_HINT },
   access: { ...editorsOnly, create: createAccess },
   // A changed alt text or caption changes the portfolio tiles that show the image.
   hooks: revalidateHooks(CMS_TAGS.developer),

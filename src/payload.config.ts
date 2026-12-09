@@ -89,7 +89,11 @@ export default buildConfig({
         }),
       ]
     : [],
-  // `pnpm cms:setup` (plan 62 §4): migrations, then the first editor. Run by the user only.
-  bin: [{ key: "cms-setup", scriptPath: path.resolve(dirname, "cms/setup.ts") }],
+  // `pnpm cms:setup` (plan 62 §4): migrations, then the first editor. `pnpm cms:portfolio-media` (plan 67 §4): the HD
+  // portfolio shots into Media. Both are run by the user only.
+  bin: [
+    { key: "cms-setup", scriptPath: path.resolve(dirname, "cms/setup.ts") },
+    { key: "cms-portfolio-media", scriptPath: path.resolve(dirname, "cms/portfolioMedia.ts") },
+  ],
   typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },
 });

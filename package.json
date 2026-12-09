@@ -16,7 +16,8 @@
     "payload": "payload",
     "cms:types": "payload generate:types",
     "cms:importmap": "payload generate:importmap",
-    "cms:setup": "node scripts/cms-setup-guard.mjs && payload cms-setup"
+    "cms:setup": "node scripts/cms-setup-guard.mjs && payload cms-setup",
+    "cms:portfolio-media": "node scripts/cms-setup-guard.mjs cms:portfolio-media && payload cms-portfolio-media"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-web": "^0.46.0",

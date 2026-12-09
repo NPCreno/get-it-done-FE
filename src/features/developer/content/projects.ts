@@ -5,7 +5,8 @@ import type { Project } from "../types";
  * Stash It is a capstone for "a group of university students" (no school or client named, no claim it was
  * released); its API was the teammate's work (`owner: "teammate"`, outlined chips). DEV-02 (plan 63): screenshots
  * are static files in `public/developer/`, captured by `scripts/capture-portfolio.mjs`. Captions name screens and
- * add no claims; Stash It's alt text says the screens are recreations.
+ * add no claims; Stash It's alt text says the screens are recreations. DEV-03 (plan 67): HD files, desktop
+ * 2880 × 1800, the phones 1170 × 2532 and 1080 × 2340; `pnpm cms:portfolio-media` uploads the same shots to Payload.
  */
 const GET_IT_DONE_STACK = ["React", "Next.js", "TypeScript", "Node.js", "NestJS", "PostgreSQL", "TypeORM", "REST"];
 
@@ -13,8 +14,8 @@ const screen = (file: string, caption: string, alt: string) => ({
   src: `/developer/get-it-done/${file}.webp`,
   alt,
   caption,
-  width: 1600,
-  height: 1000,
+  width: 2880,
+  height: 1800,
   kind: "screen" as const,
 });
 
@@ -58,8 +59,8 @@ export const projects: Project[] = [
           src: "/developer/get-it-done/mobile-today.webp",
           alt: "The Today screen on a phone, with sample data: the task counts, today's wins and recent tasks",
           caption: "Today on a phone",
-          width: 1125,
-          height: 2436,
+          width: 1170,
+          height: 2532,
           kind: "phone",
         },
       ],

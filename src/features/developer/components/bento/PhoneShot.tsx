@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { SHOT_QUALITY, SHOT_SIZES } from "../../imageSizes";
 import type { MediaImage } from "../../types";
 
 /**
@@ -13,7 +14,8 @@ export function PhoneShot({ image, size, showCaption = true }: { image?: MediaIm
       alt={image.alt}
       width={image.width}
       height={image.height}
-      sizes={size === "case" ? "170px" : "86px"}
+      quality={SHOT_QUALITY}
+      sizes={size === "case" ? SHOT_SIZES.phoneCase : SHOT_SIZES.phoneTile}
       className={`b-phone b-phone--${size}`}
     />
   );
@@ -39,7 +41,8 @@ export function ScreenFigure({ image }: { image: MediaImage }) {
         alt={image.alt}
         width={image.width}
         height={image.height}
-        sizes="(min-width: 1280px) 600px, (min-width: 760px) 48vw, 92vw"
+        quality={SHOT_QUALITY}
+        sizes={SHOT_SIZES.figure}
         className="b-shot"
       />
       {image.caption && <figcaption className="b-shot-cap">{image.caption}</figcaption>}
@@ -57,7 +60,8 @@ export function ScreenShot({ image, priority = false }: { image?: MediaImage; pr
       width={image.width}
       height={image.height}
       priority={priority}
-      sizes="(min-width: 1024px) 420px, (min-width: 760px) 46vw, 92vw"
+      quality={SHOT_QUALITY}
+      sizes={SHOT_SIZES.screen}
       className="b-screen"
     />
   );

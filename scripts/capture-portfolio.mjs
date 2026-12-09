@@ -6,15 +6,24 @@
  * It drives the installed Chrome (or Edge) over the DevTools protocol with Node's built-in WebSocket, in a
  * throwaway headless profile that is deleted afterwards, and saves webp with sharp. Nothing is downloaded.
  *
+ * DEV-03 (plan 67 §2): HD. Desktop is 1440 × 900 CSS px at 2× (2880 × 1800), the phone 390 × 844 at 3×
+ * (1170 × 2532), the Stash It boards 360 × 780 at 3× (1080 × 2340). Each shot is saved twice:
+ * - a lossless PNG master in `--masters` (outside the repo), named `<project>-<shot>.png`; `pnpm cms:portfolio-media`
+ *   uploads these into Payload (`masterFileName` in `src/cms/seed/portfolioMedia.ts` is the same rule);
+ * - webp at quality 90 in `public/developer/`, the code fallback. Budget 350 KB per desktop file, 250 KB per phone:
+ *   over it, quality 86, and no lower (still over = the shot fails).
+ *
  *   node scripts/capture-portfolio.mjs [--only cover,wrap-up] [--prod https://…] [--local http://localhost:3000]
- *                                      [--stash "F:/Apps/Get it done/design/stash-it"] [--blobs <dir>] [--local-token <file>] [--preview <dir>]
+ *                                      [--stash "F:/Apps/Get it done/design/stash-it"] [--blobs <dir>] [--local-token <file>]
+ *                                      [--masters "F:/Apps/Get it done/design/portfolio-shots"] [--preview <dir>]
+ *   node scripts/capture-portfolio.mjs --from-masters [--only …]     (re-encode the webp files from the masters only)
  *
  * Rules (plan 63 §0): only signed-out production pages (`/`, `/demo`), the local development preview pages
  * (`/dev/*`, sample data) and the designer's Stash It boards (made-up data). Never a real account. Look at
  * every frame before committing it.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -36,11 +45,15 @@ const LOCAL_TOKEN = args["local-token"] ? readFileSync(args["local-token"], "utf
 const ONLY = args.only ? new Set(args.only.split(",")) : null;
 const PREVIEW = args.preview;
 const OUT = path.resolve("public/developer");
-const QUALITY = 82;
+const MASTERS = path.resolve(args.masters ?? "F:/Apps/Get it done/design/portfolio-shots");
+/** webp quality, then the one fallback for a file over its budget (plan 67 §2). */
+const QUALITY = 90;
+const QUALITY_FLOOR = 86;
+const BUDGET_KB = { desktop: 350, phone: 250 };
 
-/** Desktop: 1440 × 900 CSS px at 10/9 = 1600 × 1000. Phone: 375 × 812 at 3 = 1125 × 2436. Boards: 360 × 780 at 3. */
-const DESKTOP = { width: 1440, height: 900, scale: 10 / 9, mobile: false };
-const PHONE = { width: 375, height: 812, scale: 3, mobile: true };
+/** Desktop: 1440 × 900 CSS px at 2 = 2880 × 1800. Phone: 390 × 844 at 3 = 1170 × 2532. Boards: 360 × 780 at 3. */
+const DESKTOP = { width: 1440, height: 900, scale: 2, mobile: false };
+const PHONE = { width: 390, height: 844, scale: 3, mobile: true };
 const BOARD = { width: 420, height: 900, scale: 3, mobile: false };
 
 /**
@@ -322,25 +335,47 @@ async function shoot(port, shot, { url, scheme }) {
   }
 }
 
-/** Exact output size: desktop 1600 × 1000, phone 1125 × 2436, boards at 3× their CSS size. */
+/** Exact output size: desktop 2880 × 1800, phone 1170 × 2532, boards at 3× their CSS size. */
 function targetSize(shot) {
   const v = shot.viewport;
   if (shot.element) return null;
   return { width: Math.round(v.width * v.scale), height: Math.round(v.height * v.scale) };
 }
 
-async function save(shot, png) {
-  const file = path.join(OUT, shot.out);
-  mkdirSync(path.dirname(file), { recursive: true });
+/** `get-it-done/cover.webp` → `get-it-done-cover.png` (the same rule as `masterFileName` in portfolioMedia.ts). */
+const masterName = (out) => `${out.replace(/\.webp$/, "").split("/").join("-")}.png`;
+
+/** The lossless master, at the exact output size. */
+async function saveMaster(shot, png) {
   let img = sharp(png);
   const size = targetSize(shot);
   if (size) img = img.resize(size.width, size.height, { fit: "cover", position: "top" });
-  const info = await img.webp({ quality: QUALITY, effort: 6 }).toFile(file);
+  const master = await img.png({ compressionLevel: 9 }).toBuffer();
+  mkdirSync(MASTERS, { recursive: true });
+  writeFileSync(path.join(MASTERS, masterName(shot.out)), master);
+  return master;
+}
+
+/** The webp in public/developer/ from the master: quality 90, or 86 when over budget; the bytes are written as encoded. */
+async function saveWebp(shot, master) {
+  const file = path.join(OUT, shot.out);
+  mkdirSync(path.dirname(file), { recursive: true });
+  const budget = BUDGET_KB[shot.viewport === DESKTOP ? "desktop" : "phone"] * 1024;
+  let quality = QUALITY;
+  let webp = await sharp(master).webp({ quality, effort: 6 }).toBuffer();
+  if (webp.length > budget) {
+    quality = QUALITY_FLOOR;
+    webp = await sharp(master).webp({ quality, effort: 6 }).toBuffer();
+  }
+  if (webp.length > budget) throw new Error(`${(webp.length / 1024).toFixed(1)} KB at quality ${quality} is over the ${budget / 1024} KB budget`);
+  writeFileSync(file, webp);
+  const { width, height } = await sharp(webp).metadata();
   if (PREVIEW) {
     mkdirSync(PREVIEW, { recursive: true });
-    await sharp(file).jpeg({ quality: 80 }).toFile(path.join(PREVIEW, `${shot.name}.jpg`));
+    await sharp(webp).jpeg({ quality: 80 }).toFile(path.join(PREVIEW, `${shot.name}.jpg`));
   }
-  console.log(`${shot.out}  ${info.width}×${info.height}  ${(info.size / 1024).toFixed(1)} KB`);
+  const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
+  console.log(`${shot.out}  ${width}×${height}  q${quality}  ${kb(webp.length)}  (master ${masterName(shot.out)} ${kb(master.length)})`);
 }
 
 async function compose(port, shot) {
@@ -359,7 +394,23 @@ async function compose(port, shot) {
   return sharp({ create: { width: size.width, height: size.height, channels: 3, background: "#000" } }).composite(parts).png().toBuffer();
 }
 
+/** `--from-masters`: no browser; re-encode every webp from the masters already in `--masters`. */
+async function fromMasters() {
+  const failures = [];
+  for (const shot of SHOTS) {
+    if (ONLY && !ONLY.has(shot.name)) continue;
+    try {
+      await saveWebp(shot, readFileSync(path.join(MASTERS, masterName(shot.out))));
+    } catch (err) {
+      failures.push(shot.name);
+      console.error(`${shot.name}: ${err.message}`);
+    }
+  }
+  if (failures.length) process.exitCode = 1;
+}
+
 async function main() {
+  if ("from-masters" in args) return fromMasters();
   const { port, close } = await launch();
   const boards = await startBoardServer();
   const failures = [];
@@ -369,7 +420,7 @@ async function main() {
       if (shot.board) shot.url = `http://127.0.0.1:${boards.address().port}/${shot.board}`;
       try {
         const png = shot.compose ? await compose(port, shot) : await shoot(port, shot, shot);
-        await save(shot, png);
+        await saveWebp(shot, await saveMaster(shot, png));
       } catch (err) {
         failures.push(shot.name);
         console.error(`${shot.name}: ${err.message}${shot.optional ? " (optional, skipped)" : ""}`);
