@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
+import sharp from "sharp";
 import { describe, expect, it, vi } from "vitest";
 import { profileLayout } from "../content/layout";
 import {
@@ -10,9 +13,12 @@ import {
   hasCaseStudyBody,
   initials,
   listAnd,
+  phoneImages,
   publishedProjectSlugs,
   resolveProfileTiles,
+  screenImages,
   siblingOf,
+  tileMedia,
 } from "../getDeveloperData";
 import { copyEmail, pickActive } from "../spy";
 import type { LaidOutTile } from "../types";
@@ -91,18 +97,24 @@ describe("DEV-01c: case study layout (no holes)", () => {
     expect(fillRow([], 12)).toEqual([]);
   });
 
-  it("Stash It keeps the board's spans; without screenshots the Screens tile is absent", () => {
+  it("Stash It keeps the board's spans, with its Screens tile (DEV-02)", () => {
     const data = getDeveloperData();
     const tiles = caseStudyTiles(findProject(data, "stash-it")!, data);
-    expect(tiles.map((t) => `${t.kind}:${t.lg}`)).toEqual(["header:8", "role:4", "built:7", "highlights:5", "stack:5", "team:4", "nextTime:3", "sibling:6", "contact:6"]);
+    expect(tiles.map((t) => `${t.kind}:${t.lg}`)).toEqual(["header:8", "role:4", "screens:12", "built:7", "highlights:5", "stack:5", "team:4", "nextTime:3", "sibling:6", "contact:6"]);
   });
 
-  it("Get It Done is the header, the Stack tile and the bottom row only (review decision 4)", () => {
+  it("Get It Done is the header, the Screens tile (DEV-02), the Stack tile and the bottom row", () => {
     const data = getDeveloperData();
     const p = findProject(data, "get-it-done")!;
-    expect(caseStudyTiles(p, data).map((t) => `${t.kind}:${t.lg}:${t.md}`)).toEqual(["header:12:6", "stack:12:6", "sibling:6:3", "contact:6:3"]);
-    expect(hasCaseStudyBody(p)).toBe(false);
+    expect(caseStudyTiles(p, data).map((t) => `${t.kind}:${t.lg}:${t.md}`)).toEqual(["header:12:6", "screens:12:6", "stack:12:6", "sibling:6:3", "contact:6:3"]);
+    // The screens are a case-study body, so the profile tile now links to it.
+    expect(hasCaseStudyBody(p)).toBe(true);
     expect(hasCaseStudyBody(findProject(data, "stash-it")!)).toBe(true);
+  });
+
+  it("without media there is no Screens tile and no placeholder", () => {
+    const data = getDeveloperData(fakeContent());
+    expect(caseStudyTiles(data.projects[0], data).some((t) => t.kind === "screens")).toBe(false);
   });
 
   it("with one published project the Get in touch tile spans 12", () => {
@@ -172,10 +184,65 @@ describe("DEV-01c: content rules (HC-Build §5)", () => {
     expect(api.owner).toBe("teammate");
   });
 
-  it("no year counts, no screenshots yet, no unconfirmed Jairosoft stack, no résumé", () => {
+  it("no year counts, no unconfirmed Jairosoft stack, no résumé", () => {
     expect(JSON.stringify(developerContent)).not.toMatch(/\d+\+?\s+years?/i);
-    for (const p of developerContent.projects) expect(p.media).toBeUndefined();
     expect(developerContent.experiences.find((e) => e.id === "jairosoft")!.stack).toBeUndefined();
     expect(developerContent.profile.resume).toBeUndefined();
+  });
+});
+
+describe("DEV-02: screenshots (plan 63)", () => {
+  const p = (slug: string) => developerContent.projects.find((x) => x.slug === slug)!;
+
+  it("only Get It Done and Stash It have media", () => {
+    expect(developerContent.projects.filter((x) => x.media).map((x) => x.slug)).toEqual(["get-it-done", "stash-it"]);
+  });
+
+  it("every image is a file in public/developer/ with the width and height it declares, and has alt text", async () => {
+    for (const img of [...p("get-it-done").media!.images, ...p("stash-it").media!.images]) {
+      expect(img.src).toMatch(/^\/developer\/(get-it-done|stash-it)\/[a-z-]+\.webp$/);
+      const file = path.join(process.cwd(), "public", img.src);
+      expect(existsSync(file), img.src).toBe(true);
+      const meta = await sharp(file).metadata();
+      expect([meta.width, meta.height], img.src).toEqual([img.width, img.height]);
+      expect(img.alt.length).toBeGreaterThan(10);
+      expect(img.caption).toBeTruthy();
+    }
+  });
+
+  it("Get It Done: the cover on the tile; the gallery in plan order with the phone last", () => {
+    const gid = p("get-it-done");
+    expect(tileMedia(gid)).toEqual({ screen: gid.media!.images[0], phones: [] });
+    expect(gid.media!.images[0].src).toBe("/developer/get-it-done/cover.webp");
+    expect(screenImages(gid).map((i) => i.caption)).toEqual([
+      "Today",
+      "Wrap up the day",
+      "Task creator",
+      "Focus timer",
+      "Projects",
+      "Calm and Field notes themes",
+      "Homepage (light)",
+      "Homepage (dark)",
+    ]);
+    expect(phoneImages(gid).map((i) => i.src)).toEqual(["/developer/get-it-done/mobile-today.webp"]);
+  });
+
+  it("Stash It: three phones on the tile, four on the case study, alt text says they are recreations", () => {
+    const stash = p("stash-it");
+    expect(tileMedia(stash).phones.map((i) => i.caption)).toEqual(["Budgets", "Finances", "Statistics"]);
+    expect(phoneImages(stash).map((i) => i.caption)).toEqual(["Budgets", "Finances", "Add transaction", "Statistics"]);
+    expect(screenImages(stash)).toEqual([]);
+    for (const img of stash.media!.images) expect(img.alt).toMatch(/^Stash It .+ screen, recreated from the app's code$/);
+  });
+
+  it("an image's kind defaults to the project's; caseOnly never reaches the tile", () => {
+    const img = (src: string, over = {}) => ({ src, alt: "alt", width: 1, height: 1, ...over });
+    const screenProject = fakeProject({ slug: "s", order: 1, media: { kind: "screen", images: [img("/a", { caseOnly: true }), img("/b"), img("/c", { kind: "phone" })] } });
+    expect(tileMedia(screenProject).screen?.src).toBe("/b");
+    expect(screenImages(screenProject).map((i) => i.src)).toEqual(["/a", "/b"]);
+    expect(phoneImages(screenProject).map((i) => i.src)).toEqual(["/c"]);
+    const phones = fakeProject({ slug: "p", order: 1, media: { kind: "phones", images: ["/1", "/2", "/3", "/4", "/5"].map((s) => img(s)) } });
+    expect(tileMedia(phones).phones.map((i) => i.src)).toEqual(["/1", "/2", "/3"]);
+    expect(tileMedia(fakeProject({ slug: "n", order: 1 }))).toEqual({ phones: [] });
   });
 });

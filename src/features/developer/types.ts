@@ -46,8 +46,22 @@ export type Experience = {
   order: number;
 };
 
-export type MediaImage = { src: string; alt: string; caption?: string; width: number; height: number };
+export type MediaImage = {
+  src: string;
+  alt: string;
+  caption?: string;
+  width: number;
+  height: number;
+  /**
+   * DEV-02 (plan 63): a 16:10 `screen` or a 9:19.5 `phone`. Absent = the project's `media.kind` (`phones` → phone).
+   * A `screen` project may carry phone images too: the case study shows them last, in a phone frame.
+   */
+  kind?: "screen" | "phone";
+  /** Shown on the case study only, never on the profile tile (Stash It's "Add transaction"). */
+  caseOnly?: boolean;
+};
 
+/** `kind` is how the project shows its media: a 16:10 cover (`screen`) or up to three phones (`phones`). */
 export type ProjectMedia = { kind: "screen" | "phones"; images: MediaImage[] };
 
 export type ProjectStackGroup = {

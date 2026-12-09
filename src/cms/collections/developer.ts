@@ -3,6 +3,7 @@ import { editorsOnly } from "../access";
 import { order, stringList, text, textarea, validUrl } from "../fields";
 import { previewUrl } from "../previewUrl";
 import { CMS_TAGS, revalidateHooks } from "../revalidate";
+import { validStaticSrc } from "../staticSrc";
 
 /**
  * CMS-01 (plan 62 §2): the portfolio's projects and experiences, field for field `Project` and `Experience` in
@@ -52,10 +53,31 @@ export const DevProjects: CollectionConfig = {
     {
       name: "media",
       type: "group",
-      admin: { description: "Screenshots. Alt text and captions come from each image in Media." },
+      admin: {
+        description:
+          "Screenshots. Each row is an upload, or a static file under /developer/ (DEV-02). An upload wins; its alt text and caption come from Media unless set here.",
+      },
       fields: [
         { name: "kind", type: "select", options: ["screen", "phones"] },
-        { name: "images", type: "array", fields: [{ name: "image", type: "upload", relationTo: "media", required: true }] },
+        {
+          name: "images",
+          type: "array",
+          fields: [
+            { name: "image", type: "upload", relationTo: "media" },
+            {
+              name: "staticSrc",
+              type: "text",
+              validate: validStaticSrc,
+              admin: { description: "A file in public/developer/, e.g. /developer/get-it-done/cover.webp. Used when there is no upload." },
+            },
+            text("alt", false),
+            text("caption", false),
+            { name: "width", type: "number", min: 1 },
+            { name: "height", type: "number", min: 1 },
+            { name: "kind", type: "select", options: ["screen", "phone"], admin: { description: "Empty = the project's kind." } },
+            { name: "caseOnly", type: "checkbox", defaultValue: false, admin: { description: "Case study only, not on the profile tile." } },
+          ],
+        },
       ],
     },
     { name: "tags", type: "array", required: true, fields: [text("label"), { name: "primary", type: "checkbox", defaultValue: true }] },

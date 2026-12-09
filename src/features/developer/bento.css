@@ -722,6 +722,38 @@
   justify-content: center;
   gap: 24px;
 }
+/* DEV-02 (plan 63 §3): a screen project's gallery, two 16:10 columns (one under 760px), phones last. */
+.b-case-screens--gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.b-shot-fig {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.b-shot {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04), 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+.b-shot-cap {
+  font-size: 13px;
+  font-weight: 600;
+}
+.b-case-gallery-phones {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
 .b-case-built,
 .b-case-high {
   padding: 32px;
@@ -860,6 +892,13 @@
 @media (max-width: 759.98px) {
   .bento-root {
     padding: 12px 12px 28px;
+  }
+  .b-case-screens--gallery {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .b-shot {
+    border-radius: 14px;
   }
   .b-wrap {
     gap: 12px;

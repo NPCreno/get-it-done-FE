@@ -3,10 +3,29 @@ import type { Project } from "../types";
 /**
  * Boards "Bento · profile" and "Bento · project case study", word for word. Content rules (HC-Build §5):
  * Stash It is a capstone for "a group of university students" (no school or client named, no claim it was
- * released); its API was the teammate's work (`owner: "teammate"`, outlined chips). No `media` yet (plan 60
- * decision 6): the tiles render text only until screenshots exist in `public/developer/`.
+ * released); its API was the teammate's work (`owner: "teammate"`, outlined chips). DEV-02 (plan 63): screenshots
+ * are static files in `public/developer/`, captured by `scripts/capture-portfolio.mjs`. Captions name screens and
+ * add no claims; Stash It's alt text says the screens are recreations.
  */
 const GET_IT_DONE_STACK = ["React", "Next.js", "TypeScript", "Node.js", "NestJS", "PostgreSQL", "TypeORM", "REST"];
+
+const screen = (file: string, caption: string, alt: string) => ({
+  src: `/developer/get-it-done/${file}.webp`,
+  alt,
+  caption,
+  width: 1600,
+  height: 1000,
+  kind: "screen" as const,
+});
+
+const stashPhone = (file: string, caption: string, name: string, caseOnly = false) => ({
+  src: `/developer/stash-it/${file}.webp`,
+  alt: `Stash It ${name} screen, recreated from the app's code`,
+  caption,
+  width: 1080,
+  height: 2340,
+  ...(caseOnly ? { caseOnly: true } : {}),
+});
 
 export const projects: Project[] = [
   {
@@ -23,6 +42,28 @@ export const projects: Project[] = [
     summary:
       "A task app I'm building on my own to practise designing, building and maintaining a complete web app: front end, backend services, API communication, authentication and security.",
     summaryShort: "A task app I'm building solo to practise the whole stack: Next.js, NestJS REST API, PostgreSQL, auth and security.",
+    // Plan 63 §3 order. "My month" is not here yet: it needs a local backend to capture (skipped in DEV-02).
+    media: {
+      kind: "screen",
+      images: [
+        screen("cover", "Today", "Get It Done's Today screen with sample data: today's wins, a 5-day streak, recent tasks and the completion trend"),
+        screen("wrap-up", "Wrap up the day", "The Wrap up the day dialog: 4 of 6 tasks done, the streak and two tasks left for later"),
+        screen("task-creator", "Task creator", "The Add new task dialog: title, description, priority, project, status, due date and repeat"),
+        screen("focus", "Focus timer", "The Pomodoro focus timer, a dial set to 25 minutes"),
+        screen("projects", "Projects", "The Projects list with six sample projects, each with its next task and a progress bar"),
+        screen("themes", "Calm and Field notes themes", "The Today screen split in two: the Calm theme in dark mode on the left, Field notes in light mode on the right"),
+        screen("home-light", "Homepage (light)", "The Get It Done homepage hero in light mode"),
+        screen("home-dark", "Homepage (dark)", "The Get It Done homepage hero in dark mode"),
+        {
+          src: "/developer/get-it-done/mobile-today.webp",
+          alt: "The Today screen on a phone, with sample data: the task counts, today's wins and recent tasks",
+          caption: "Today on a phone",
+          width: 1125,
+          height: 2436,
+          kind: "phone",
+        },
+      ],
+    },
     tags: GET_IT_DONE_STACK.map((label) => ({ label, primary: true })),
     links: {
       live: "https://get-it-done-fe.vercel.app/",
@@ -50,6 +91,16 @@ export const projects: Project[] = [
     caseLabel: "Case study · mobile app",
     lede: "A personal finance tracker for students and first-time earners. Users record income and expenses across several wallets, set monthly budgets per category, tag each expense as a need or a want, and see their trends in charts.",
     facts: ["Capstone project", "Client: a group of university students", "Handed over to the client"],
+    // The profile tile shows three phones; "Add transaction" is on the case study only.
+    media: {
+      kind: "phones",
+      images: [
+        stashPhone("budgets", "Budgets", "budgets"),
+        stashPhone("finances", "Finances", "finances"),
+        stashPhone("transaction", "Add transaction", "add transaction", true),
+        stashPhone("statistics", "Statistics", "statistics"),
+      ],
+    },
     tags: ["React Native", "Expo", "TypeScript", "Reanimated", "Lottie"].map((label) => ({ label, primary: true })),
     roles: [
       { who: "Me", did: "Frontend, UI/UX, frontend architecture, the stack choice" },

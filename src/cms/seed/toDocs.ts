@@ -1,11 +1,12 @@
 import type { DevExperience, DevProject, DeveloperProfile as ProfileDoc, Footer, Header, Home } from "../../payload-types";
 import type { HomeBlock } from "../../app/(frontend)/(marketing)/home.content";
+import type { ProjectMedia } from "../../features/developer/types";
 import type { DeveloperSource, HomeContent } from "../types";
 
 /**
  * CMS-01 (plan 62 §4): the code content → Payload document data, for the seed migration. The inverse of the
  * mappers in `../map`: mapping the result back gives the original content (pinned by a round-trip test).
- * Projects have no media (none exist yet).
+ * Project media becomes `staticSrc` rows (DEV-02): the files are in `public/developer/`, no upload.
  */
 
 /** A document's data, without what Payload assigns. */
@@ -38,6 +39,26 @@ export function toHomeDocs(content: HomeContent): { home: Data<Home>; header: Da
       columns: content.footer.columns.map((c) => ({ heading: c.heading, links: c.links.map((l) => ({ ...l })) })),
       company: content.footer.company,
     },
+  };
+}
+
+/**
+ * DEV-02 (plan 63 §4): code media → the `media` group, every image as a `staticSrc` row (no upload). Undefined
+ * when the project has no media, so the group stays empty.
+ */
+export function toMediaDoc(media: ProjectMedia | undefined): Data<DevProject>["media"] {
+  if (!media?.images.length) return undefined;
+  return {
+    kind: media.kind,
+    images: media.images.map((img) => ({
+      staticSrc: img.src,
+      alt: img.alt,
+      caption: img.caption,
+      width: img.width,
+      height: img.height,
+      kind: img.kind,
+      caseOnly: img.caseOnly ?? false,
+    })),
   };
 }
 
@@ -90,6 +111,7 @@ export function toDeveloperDocs({ content, layout }: DeveloperSource): {
       lede: p.lede,
       facts: valueRows(p.facts),
       frontmatter: p.frontmatter?.map((f) => ({ ...f })),
+      media: toMediaDoc(p.media),
       tags: p.tags.map((t) => ({ ...t })),
       links: p.links ? { ...p.links } : undefined,
       roles: p.roles?.map((r) => ({ ...r })),

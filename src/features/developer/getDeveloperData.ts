@@ -4,7 +4,7 @@ import { learning } from "./content/learning";
 import { profile } from "./content/profile";
 import { projects } from "./content/projects";
 import { skills } from "./content/skills";
-import type { DeveloperContent, DeveloperData, LaidOutTile, Project, Skill, SkillGroup } from "./types";
+import type { DeveloperContent, DeveloperData, LaidOutTile, MediaImage, Project, Skill, SkillGroup } from "./types";
 
 /** The code-first content (plan 60 decision 1). Payload (Phase 7) replaces only this source. */
 export const developerContent: DeveloperContent = { profile, experiences, projects, skills, education, learning };
@@ -72,6 +72,28 @@ export function resolveProfileTiles(layout: LaidOutTile[], data: DeveloperData):
 /** A case study has its own body when it has more than the profile tile's data; only then does the tile link to it. */
 export function hasCaseStudyBody(p: Project): boolean {
   return Boolean(p.roles?.length || p.built?.length || p.highlights?.length || p.team || p.nextTime?.length || p.media);
+}
+
+// ---- Media (DEV-02, plan 63) ----
+
+const imageKind = (p: Project, img: MediaImage): "screen" | "phone" => img.kind ?? (p.media?.kind === "phones" ? "phone" : "screen");
+
+/** The project's 16:10 screens, in order. A `phones` project has none. */
+export function screenImages(p: Project): MediaImage[] {
+  if (p.media?.kind !== "screen") return [];
+  return p.media.images.filter((img) => imageKind(p, img) === "screen");
+}
+
+/** The project's phone images, in order: all of a `phones` project's, or a `screen` project's phone shots. */
+export function phoneImages(p: Project): MediaImage[] {
+  return (p.media?.images ?? []).filter((img) => imageKind(p, img) === "phone");
+}
+
+/** The profile tile's media: the first screen for a `screen` project, up to three phones for a `phones` one. */
+export function tileMedia(p: Project): { screen?: MediaImage; phones: MediaImage[] } {
+  if (p.media?.kind === "screen") return { screen: screenImages(p).find((img) => !img.caseOnly), phones: [] };
+  if (p.media?.kind === "phones") return { phones: phoneImages(p).filter((img) => !img.caseOnly).slice(0, 3) };
+  return { phones: [] };
 }
 
 /** "a, b, c and d". */
@@ -165,7 +187,7 @@ function caseTilePresent(kind: CaseTileKind, p: Project, data: DeveloperData): b
     case "role":
       return Boolean(p.roles?.length);
     case "screens":
-      return p.media?.kind === "phones" && p.media.images.length > 0;
+      return screenImages(p).length > 0 || phoneImages(p).length > 0;
     case "built":
       return Boolean(p.built?.length);
     case "highlights":

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 import { bentoCopy } from "../../content/copy";
-import { caseStudyTiles, initials, projectPath, siblingOf } from "../../getDeveloperData";
+import { caseStudyTiles, initials, phoneImages, projectPath, screenImages, siblingOf } from "../../getDeveloperData";
 import type { DeveloperData, Project } from "../../types";
-import { BentoGrid, Tile } from "./BentoGrid";
+import { BentoGrid, cx, Tile } from "./BentoGrid";
 import { Chip, ChipList } from "./Chip";
-import { PhoneShot } from "./PhoneShot";
+import { PhoneShot, ScreenFigure } from "./PhoneShot";
 import { ProjectLinks } from "./ProjectTile";
 
 /** Body text with `backticks` rendered as code (the board's `useToast()`). */
@@ -41,7 +41,8 @@ export function CaseTopBar({ name, back = true }: { name: string; back?: boolean
 export function CaseStudy({ project: p, data }: { project: Project; data: DeveloperData }) {
   const tiles = caseStudyTiles(p, data);
   const sibling = siblingOf(data, p.slug);
-  const phones = p.media?.kind === "phones" ? p.media.images : [];
+  const screens = screenImages(p);
+  const phones = phoneImages(p);
   const c = bentoCopy.caseStudy;
 
   const render = (kind: (typeof tiles)[number]["kind"], span: { lg: number; md: number }, index: number): ReactNode => {
@@ -81,11 +82,22 @@ export function CaseStudy({ project: p, data }: { project: Project; data: Develo
           </Tile>
         );
       case "screens":
+        // DEV-02: a `screen` project shows its 16:10 screens in a gallery, then its phone shots; a `phones`
+        // project (Stash It) shows its phones in a row, as before.
         return (
-          <Tile {...common} tone="peach" aria-label={c.screens} className="b-case-screens">
-            {phones.map((img) => (
-              <PhoneShot key={img.src} image={img} size="case" />
+          <Tile {...common} tone="peach" aria-label={c.screens} className={cx("b-case-screens", screens.length > 0 && "b-case-screens--gallery")}>
+            {screens.map((img) => (
+              <ScreenFigure key={img.src} image={img} />
             ))}
+            {screens.length > 0 && phones.length > 0 ? (
+              <div className="b-case-gallery-phones">
+                {phones.map((img) => (
+                  <PhoneShot key={img.src} image={img} size="case" />
+                ))}
+              </div>
+            ) : (
+              phones.map((img) => <PhoneShot key={img.src} image={img} size="case" />)
+            )}
           </Tile>
         );
       case "built":
