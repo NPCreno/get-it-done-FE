@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp } from "@/app/utils/clientIp";
+import { recoverPath } from "@/app/api/paths";
 import { BACKEND_COLD_START_MS, backendAuthHeaders } from "../session";
 import { buildRecoverPayload, toRecoverResponse } from "./payload";
 
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
 
   let apiResponse: Response;
   try {
-    apiResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/auth/recover`, {
+    apiResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}${recoverPath()}`, {
       method: "POST",
       headers: backendAuthHeaders(getClientIp(req.headers)),
       body: JSON.stringify(payload),

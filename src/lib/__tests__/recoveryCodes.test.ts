@@ -8,6 +8,7 @@ vi.mock("@/app/api/userRequests", () => ({
 }));
 
 import * as userApi from "@/app/api/userRequests";
+import contract from "@/app/contracts/api-contract.json";
 import { CreateRecoveryCodesRequestSchema, RecoverRequestSchema } from "@/app/contracts/requests";
 import { CreatedRecoveryCodesSchema, RecoverResultSchema, RecoveryCodesStatusSchema } from "@/app/contracts/responses";
 import { passwordHint } from "@/app/components/auth/authCopy";
@@ -272,6 +273,23 @@ describe("the dashboard nudge", () => {
 });
 
 describe("contract (BE 68a §3)", () => {
+  it("matches the vendored BE contract's recovery section", () => {
+    const r = contract.recovery;
+    expect(r.codesPerSet).toBe(10);
+    expect(r.codeLength).toBe(16);
+    expect(isRecoveryCode("A".repeat(r.codeLength))).toBe(true);
+    const body = { identifier: "rence", code: "7K3M-Q9TD-2WXA-H5RB", newPassword: "lemontree42" };
+    expect(RecoverRequestSchema.safeParse({ ...body, code: "A".repeat(r.codeInputMax) }).success).toBe(true);
+    expect(RecoverRequestSchema.safeParse({ ...body, code: "A".repeat(r.codeInputMax + 1) }).success).toBe(false);
+    expect(RecoverRequestSchema.safeParse({ ...body, identifier: "a".repeat(r.identifierMax) }).success).toBe(true);
+    expect(RecoverRequestSchema.safeParse({ ...body, identifier: "a".repeat(r.identifierMax + 1) }).success).toBe(false);
+    expect(Object.keys(RecoverRequestSchema.shape)).toEqual(r.fields.recoverBody);
+    expect(Object.keys(RecoveryCodesStatusSchema.shape)).toEqual(r.fields.status);
+    expect(Object.keys(CreatedRecoveryCodesSchema.shape)).toEqual(r.fields.created);
+    expect(Object.keys(CreateRecoveryCodesRequestSchema.shape)).toEqual(r.fields.createBody);
+    expect(Object.keys(RecoverResultSchema.shape)).toEqual(r.fields.recovered);
+  });
+
   it("parses the status and the created set; the status never carries codes", () => {
     const status = RecoveryCodesStatusSchema.parse({ total: 10, remaining: 8, createdAt: "2026-12-09T03:00:00.000Z", codes: CODES });
     expect(status).toEqual({ total: 10, remaining: 8, createdAt: "2026-12-09T03:00:00.000Z" });

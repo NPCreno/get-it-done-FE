@@ -31,6 +31,8 @@ import {
   todayPath,
   monthPath,
   reviewMonthPath,
+  recoveryCodesPath,
+  recoverPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -87,6 +89,10 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   tasksMonth: { build: () => monthPath(ID), values: { user_id: ID } },
   // RD-5 (BE RD-5a)
   reviewMonth: { build: () => reviewMonthPath(ID), values: { user_id: ID } },
+  // FEAT-12 (BE 68a)
+  accountRecoveryCodes: { build: () => recoveryCodesPath(), values: {} },
+  accountRecoveryCodesCreate: { build: () => recoveryCodesPath(), values: {} },
+  authRecover: { build: () => recoverPath(), values: {} },
 };
 
 describe("request path builders match the vendored contract routes", () => {

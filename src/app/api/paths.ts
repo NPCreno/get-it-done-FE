@@ -79,3 +79,5 @@ export const deleteAccountPath = () => "/users/me/delete";
 // FEAT-12 (BE 68a §3): the signed-in user's recovery codes (GET the count, POST a new set). `/auth/recover` is
 // called only by the BFF route `/api/auth/recover`.
 export const recoveryCodesPath = () => "/users/me/recovery-codes";
+
+export const recoverPath = () => "/auth/recover";
