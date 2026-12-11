@@ -80,6 +80,12 @@ const ALLOW: Record<string, string> = {
   updateUser: "the profile form is on Settings, which the demo has no route to",
   changePassword: "answers 400 'Not in the demo.' (checked separately below, so its route is still hit)",
   deleteAccount: "answers 400 'Not in the demo.' (checked separately below, so its route is still hit)",
+  // FEAT-12 recovery codes: Settings and the dashboard nudge never ask while a transport is installed
+  // (`recoveryCodesDemo()`), and the reset page is signed out, through the same-origin BFF route
+  recoveryCodesSpec: "account settings are not in the demo; the query is disabled while a transport is installed",
+  getRecoveryCodes: "account settings are not in the demo; the query is disabled while a transport is installed",
+  createRecoveryCodes: "account settings are not in the demo (the Settings button is disabled there)",
+  recoverPassword: "the signed-out reset goes to the same-origin BFF route, never the transport",
 };
 
 const NOW = Date.parse("2026-11-16T12:00:00Z");

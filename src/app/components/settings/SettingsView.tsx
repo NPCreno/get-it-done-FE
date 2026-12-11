@@ -11,13 +11,14 @@ import AppearanceSection from "./AppearanceSection";
 import DeleteAccountSection from "./DeleteAccountSection";
 import NotificationPrefsSection from "./NotificationPrefsSection";
 import PasswordSection from "./PasswordSection";
+import RecoveryCodesSection from "./RecoveryCodesSection";
 import { SETTINGS_COPY } from "./settingsCopy";
 
 const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10";
 
 /**
  * Board 11 (plan 55-R4b §2), at `/profileSettings` (the nav says "Settings"): Account, Appearance (board 20's
- * groups), Notifications, Password, then FEAT-07's two sections (not drawn), then Delete account. Log out lives
+ * groups), Notifications, Password, FEAT-12's Recovery codes, then FEAT-07's two sections (not drawn), then Delete account. Log out lives
  * in the account menu (R1), not here. `page.tsx` wraps it in `MainLayout`.
  */
 export default function SettingsView() {
@@ -40,6 +41,7 @@ export default function SettingsView() {
         <AppearanceSection />
         <NotificationPrefsSection toast={toast} />
         <PasswordSection toast={toast} />
+        <RecoveryCodesSection toast={toast} />
         <ApiTokensSection toast={toast} />
         <DeleteAccountSection />
       </div>

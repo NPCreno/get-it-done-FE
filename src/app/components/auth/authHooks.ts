@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { resetNoticeText } from "@/lib/recoveryCodes";
 import { currentNext, withNext } from "@/lib/safeNext";
 
 /**
@@ -34,4 +35,17 @@ export function useFocusOnFailure(failures: number) {
     if (failures > 0) ref.current?.focus();
   }, [failures]);
   return ref;
+}
+
+/**
+ * FEAT-12: the login page's success alert after a reset (`/login?reset=1&left=N`), or null. Read after mount,
+ * so the server and the first client render agree.
+ */
+export function useResetNotice(): string | null {
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setNotice(resetNoticeText(params.get("reset"), params.get("left")));
+  }, []);
+  return notice;
 }

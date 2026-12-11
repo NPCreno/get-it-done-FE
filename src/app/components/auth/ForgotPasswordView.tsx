@@ -17,8 +17,9 @@ const schema = yup.object({
 });
 
 /**
- * R2 forgot password (board 06), built as drawn but unreachable: `/forgot-password` redirects to `/login`
- * while `PASSWORD_RESET_ENABLED` is off, and nothing links here. FEAT-02 passes the real `onSend`.
+ * R2 forgot password by email (board 06), built as drawn but unused: since FEAT-12 `/forgot-password` shows
+ * `RecoveryResetView` (recovery codes). Kept for FEAT-02's email reset, which passes the real `onSend`;
+ * `/dev/auth?page=forgot-email` shows it in development.
  * Board 06 draws only the sent state (success alert, secondary "Send the link again"); before the first
  * send the button is primary "Send the link".
  */

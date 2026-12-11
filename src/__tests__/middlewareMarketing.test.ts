@@ -55,3 +55,19 @@ describe("RD-6: the marketing routes in the middleware", () => {
     expect(new URL(res.headers.get("location")!).pathname).toBe("/login");
   });
 });
+
+describe("FEAT-12: password reset with a recovery code is public", () => {
+  it("/forgot-password opens signed out; a signed-in visitor goes to /dashboard", async () => {
+    const out = await middleware(request("/forgot-password", false));
+    expect(isNext(out)).toBe(true);
+    const signedIn = await middleware(request("/forgot-password", true));
+    expect(new URL(signedIn.headers.get("location")!).pathname).toBe("/dashboard");
+  });
+
+  it("/api/auth/recover reaches its handler signed out, with no redirect and no cookie change", async () => {
+    const res = await middleware(new NextRequest(new URL("/api/auth/recover", "https://example.test"), { method: "POST" }));
+    expect(isNext(res)).toBe(true);
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("set-cookie")).toBeNull();
+  });
+});

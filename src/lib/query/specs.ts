@@ -10,7 +10,7 @@ import {
   getToday,
 } from "@/app/api/taskRequests";
 import { getProjectById, getProjectsForUser, getProjectSummary, getProjectsOverview } from "@/app/api/projectsRequests";
-import { getUser } from "@/app/api/userRequests";
+import { getRecoveryCodes, getUser } from "@/app/api/userRequests";
 import { getApiTokens } from "@/app/api/tokensRequests";
 import { checkOAuthAuthorize, getOAuthGrants } from "@/app/api/oauthRequests";
 import type { OAuthAuthorizeParams } from "@/app/contracts/requests";
@@ -135,6 +135,12 @@ export const chatMessagesSpec = (id: string, projectId: string) => ({
 export const apiTokensSpec = (id: string) => ({
   queryKey: qk.apiTokens(id),
   queryFn: async ({ signal }: Ctx) => unwrap(await getApiTokens({ signal })),
+});
+
+/** FEAT-12 the recovery code count. The user is the token; `id` only scopes the cache. */
+export const recoveryCodesSpec = (id: string) => ({
+  queryKey: qk.recoveryCodes(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getRecoveryCodes({ signal })),
 });
 
 /** FEAT-07d connected apps. */

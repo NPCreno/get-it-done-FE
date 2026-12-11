@@ -75,7 +75,7 @@ describe("the one-time 'New: pick a look' card (plan 53b §4)", () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const read = (rel: string) => readFileSync(join(process.cwd(), rel), "utf8");
-    expect(read("src/app/(frontend)/(routes)/dashboard/page.tsx")).toContain("notice={<NewLooksCard />}");
+    expect(read("src/app/(frontend)/(routes)/dashboard/page.tsx")).toContain("<NewLooksCard />");
     expect(read("src/app/components/appearance/NewLooksCard.tsx")).toContain("takeNewLooksTurn(browserStorage(), demo, ENABLED_THEMES.length)");
     expect(read("src/app/components/dashboard/DashboardView.tsx")).not.toContain("NewLooksCard");
     expect(read("src/app/(frontend)/demo/DemoBody.tsx")).not.toContain("NewLooksCard");

@@ -15,7 +15,7 @@ import WakeHint from "./WakeHint";
 import { PasswordField } from "./PasswordField";
 import { AUTH_INLINE_LINK, AUTH_TEXT_LINK, AuthAltLine, AuthTitle } from "./AuthLayout";
 import { LOGIN_COPY, loginAlertFor, loginRequestBody, wrongCredentialsParts, type LoginAlert } from "./authCopy";
-import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
+import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref, useResetNotice } from "./authHooks";
 
 interface LoginFormValues {
   usernameOrEmail: string;
@@ -51,9 +51,12 @@ export default function LoginForm({
   preview,
 }: {
   resetEnabled?: boolean;
-  /** `/dev/auth` only: start in a drawn state. */
-  preview?: { values?: LoginFormValues; alert?: LoginAlert };
+  /** `/dev/auth` only: start in a drawn state (`notice`: FEAT-12's success alert after a reset). */
+  preview?: { values?: LoginFormValues; alert?: LoginAlert; notice?: string };
 }) {
+  // FEAT-12: "Password changed. …" after `/forgot-password` (`?reset=1&left=N`). An error alert replaces it.
+  const resetNotice = useResetNotice();
+  const notice = preview?.notice ?? resetNotice;
   const [pending, setPending] = useState(false);
   const [alert, setAlert] = useState<LoginAlert | null>(preview?.alert ?? null);
   const [failures, setFailures] = useState(0);
@@ -104,6 +107,8 @@ export default function LoginForm({
         <InlineAlert ref={alertRef} tabIndex={-1} tone="error">
           <AlertText alert={alert} resetEnabled={resetEnabled} />
         </InlineAlert>
+      ) : notice ? (
+        <InlineAlert tone="success">{notice}</InlineAlert>
       ) : null}
       <form ref={formRef} noValidate className="flex flex-col gap-4" onSubmit={formik.handleSubmit}>
         <TextField
