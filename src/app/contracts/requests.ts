@@ -71,7 +71,7 @@ export type CreateRecoveryCodesRequest = z.infer<typeof CreateRecoveryCodesReque
  * spaces, dashes, ambiguous letters).
  */
 export const RecoverRequestSchema = z.object({
-  identifier: z.string().trim().min(1).max(254),
+  identifier: z.string().trim().min(1).max(200),
   code: z.string().trim().min(1).max(32),
   newPassword: CreateUserRequestSchema.shape.password,
 });
