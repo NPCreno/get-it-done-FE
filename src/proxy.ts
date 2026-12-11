@@ -18,7 +18,8 @@ const secretKey = new TextEncoder().encode(JWT_SECRET);
 const publicRoutes = ["/login", "/signup", "/forgot-password"];
 // Auth route handlers: they must work without a valid session. /api/auth/refresh
 // MUST be here, or the proxy would rotate the cookie before the handler runs.
-const authApiRoutes = ["/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/auth/refresh"];
+// FEAT-12: /api/auth/recover resets a forgotten password with a recovery code, signed out.
+const authApiRoutes = ["/api/auth/login", "/api/auth/signup", "/api/auth/logout", "/api/auth/refresh", "/api/auth/recover"];
 // Every other route is protected by default.
 
 const REFRESH_WINDOW_SECONDS = 60;

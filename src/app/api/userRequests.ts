@@ -1,20 +1,30 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
-import { NotificationPreferencesSchema, UserSchema } from "../contracts/responses";
+import {
+  CreatedRecoveryCodesSchema,
+  NotificationPreferencesSchema,
+  RecoverResultSchema,
+  RecoveryCodesStatusSchema,
+  UserSchema,
+} from "../contracts/responses";
 import {
   ChangePasswordRequestSchema,
+  CreateRecoveryCodesRequestSchema,
   CreateUserRequestSchema,
   DeleteAccountRequestSchema,
+  RecoverRequestSchema,
   UpdatePreferencesRequestSchema,
   UpdateUserRequestSchema,
 } from "../contracts/requests";
 import type { CreateUserDraft } from "../contracts/mappers";
 import type {
   ChangePasswordRequest,
+  CreateRecoveryCodesRequest,
   DeleteAccountRequest,
+  RecoverRequest,
   UpdatePreferencesRequest,
   UpdateUserRequest,
 } from "../contracts/requests";
-import { changePasswordPath, deleteAccountPath, preferencesPath } from "./paths";
+import { changePasswordPath, deleteAccountPath, preferencesPath, recoveryCodesPath } from "./paths";
 
 export const createUser = (payload: CreateUserDraft) =>
   apiClient("/api/auth/signup", {
@@ -79,4 +89,35 @@ export const deleteAccount = (payload: DeleteAccountRequest) =>
     requestSchema: DeleteAccountRequestSchema,
     expect: "none",
     fallbackError: "Couldn't delete your account",
+  });
+
+// FEAT-12 recovery codes. The created codes are the caller's alone: never cached, stored or logged.
+export const getRecoveryCodes = (opts?: { signal?: AbortSignal }) =>
+  apiClient(recoveryCodesPath(), {
+    schema: RecoveryCodesStatusSchema,
+    signal: opts?.signal,
+    fallbackError: "Couldn't load your recovery codes",
+  });
+
+export const createRecoveryCodes = (payload: CreateRecoveryCodesRequest) =>
+  apiClient(recoveryCodesPath(), {
+    method: "POST",
+    body: payload,
+    requestSchema: CreateRecoveryCodesRequestSchema,
+    schema: CreatedRecoveryCodesSchema,
+    fallbackError: "Couldn't create recovery codes",
+  });
+
+/** Signed out, through the BFF (attested client IP). The BE's 400 and 429 sentences come back as the message. */
+export const recoverPassword = (payload: RecoverRequest) =>
+  apiClient("/api/auth/recover", {
+    method: "POST",
+    body: payload,
+    requestSchema: RecoverRequestSchema,
+    schema: RecoverResultSchema,
+    auth: false,
+    sameOrigin: true,
+    // UX-03: the route waits up to 55 s for a sleeping backend.
+    timeoutMs: 60_000,
+    fallbackError: "Couldn't reset your password. Try again in a minute.",
   });

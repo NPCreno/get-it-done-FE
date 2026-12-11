@@ -371,6 +371,27 @@ export const NotificationPreferencesSchema = z.object({
 });
 export type NotificationPreferences = z.infer<typeof NotificationPreferencesSchema>;
 
+// ------------------------------------------------- recovery codes (FEAT-12, BE 68a §3)
+
+/** `GET /users/me/recovery-codes`: how many codes are left. Never the codes. `createdAt` is null with no set. */
+export const RecoveryCodesStatusSchema = z.object({
+  total: Count,
+  remaining: Count,
+  createdAt: ApiDate.nullable(),
+});
+export type RecoveryCodesStatus = z.infer<typeof RecoveryCodesStatusSchema>;
+
+/** `POST /users/me/recovery-codes`: the only time codes leave the server. Never cached, logged or stored. */
+export const CreatedRecoveryCodesSchema = z.object({
+  codes: z.array(z.string().min(1).max(32)).length(10),
+  createdAt: ApiDate,
+});
+export type CreatedRecoveryCodes = z.infer<typeof CreatedRecoveryCodesSchema>;
+
+/** `POST /auth/recover` (through the BFF): how many unused codes the account still has. */
+export const RecoverResultSchema = z.object({ remaining: Count });
+export type RecoverResult = z.infer<typeof RecoverResultSchema>;
+
 // ------------------------------------------------------------------- chat (FEAT-05)
 
 /** A person in a project's chat: the owner or a member. */

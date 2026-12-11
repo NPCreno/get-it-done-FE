@@ -16,6 +16,7 @@ export type DataEvent =
   | "notification-read" // R4: one row read; the Unread tab keeps it until its next refetch
   | "preferences" // R4: a notification switch, the zone, or the password (its date)
   | "api-tokens" // created or revoked (FEAT-07)
+  | "recovery-codes" // FEAT-12: a new set was created (the count and date; never the codes)
   | "oauth-grants"; // an app connected (consent allowed) or disconnected (FEAT-07d)
 
 export function invalidationsFor(event: DataEvent, userId: string): QueryKey[] {
@@ -43,6 +44,8 @@ export function invalidationsFor(event: DataEvent, userId: string): QueryKey[] {
       return [qk.preferences(userId)];
     case "api-tokens":
       return [qk.apiTokens(userId)];
+    case "recovery-codes":
+      return [qk.recoveryCodes(userId)];
     case "oauth-grants":
       return [qk.oauthGrants(userId)];
   }

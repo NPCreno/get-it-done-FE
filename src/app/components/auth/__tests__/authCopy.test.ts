@@ -101,23 +101,23 @@ describe("the login alert", () => {
 });
 
 describe("hidden until real pages exist", () => {
-  it("password reset (FEAT-02) and the legal links are off", () => {
-    expect(PASSWORD_RESET_ENABLED).toBe(false);
+  it("password reset is on since FEAT-12 (recovery codes); the legal links are off", () => {
+    expect(PASSWORD_RESET_ENABLED).toBe(true);
     expect(LEGAL_LINKS).toBeNull();
     expect(showTermsLine(LEGAL_LINKS)).toBe(false);
     expect(showTermsLine({ terms: "/terms", privacy: "/privacy" })).toBe(true);
   });
 
-  it("log in renders no reset link and no 'Forgot password?' while the flag is off", () => {
-    const html = renderToStaticMarkup(createElement(LoginForm, { preview: { alert: { kind: "credentials" } } }));
+  it("log in renders no reset link and no 'Forgot password?' with the flag off", () => {
+    const html = renderToStaticMarkup(createElement(LoginForm, { resetEnabled: false, preview: { alert: { kind: "credentials" } } }));
     expect(html).not.toContain("Forgot password?");
     expect(html).not.toContain("/forgot-password");
     expect(text(html)).toContain("That email and password don't match. Check for a typo.");
     expect(text(html)).toContain("New here? Create an account");
   });
 
-  it("with the flag on, both links appear as drawn", () => {
-    const html = renderToStaticMarkup(createElement(LoginForm, { resetEnabled: true, preview: { alert: { kind: "credentials" } } }));
+  it("with the flag on (the default since FEAT-12), both links appear as drawn", () => {
+    const html = renderToStaticMarkup(createElement(LoginForm, { preview: { alert: { kind: "credentials" } } }));
     expect(html).toContain("Forgot password?");
     expect(html.match(/href="\/forgot-password"/g)).toHaveLength(2);
   });
