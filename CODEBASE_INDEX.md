@@ -13,7 +13,8 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/robots.ts`, `src/app/sitemap.ts` — RD-6 metadata routes from `src/lib/seoRoutes.ts`; `src/lib/siteUrl.ts` — `siteUrl()` for `metadataBase`; tests in `src/lib/__tests__/seoRoutes.test.ts`, `src/__tests__/middlewareMarketing.test.ts`
 - `src/app/(frontend)/(auth)/login/page.tsx` — login page (R2, board 06): `AuthLayout` + `LoginForm`, `warmUp()`, `resumeConsentIfSignedIn()`
 - `src/app/(frontend)/(auth)/signup/page.tsx` — signup page (R2): `AuthLayout` + `SignupForm`, then today's "Congratulations!" state and the redirect
-- `src/app/(frontend)/(auth)/forgot-password/page.tsx` — FEAT-12: reset with a recovery code (`RecoveryResetView`) in board 06's auth layout; redirects to `/login` only if `PASSWORD_RESET_ENABLED` is off
+- `src/app/(frontend)/(auth)/forgot-password/page.tsx` — FEAT-12 + FEAT-02: server component; reads `emailEnabled` (`readEmailResetEnabled`) and renders `ForgotPasswordTabs` (email link + recovery code, `?method=`), or only `RecoveryResetView` when email is off; redirects to `/login` only if `PASSWORD_RESET_ENABLED` is off
+- `src/app/(frontend)/(auth)/reset-password/page.tsx` — FEAT-02: the email link's page (`ResetPasswordView`), metadata `referrer: no-referrer` and `robots` noindex; an `openRoutes` entry
 - `src/app/(frontend)/(routes)/dashboard/page.tsx` — dashboard: `<MainLayout><DashboardView/></MainLayout>` only
 - `src/app/(frontend)/(routes)/projects/page.tsx` — projects: `<MainLayout><ProjectsView/></MainLayout>` only
 - `src/app/(frontend)/(routes)/notifications/page.tsx` — wraps `components/notifications/NotificationsView` (R4, board 10) in `MainLayout`
@@ -29,6 +30,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/api/auth/session.ts` — edge-safe shared session helpers: `BACKEND_COLD_START_MS` (55 s, UX-03), `refreshWithBackend` (ok / invalid / unavailable; `timeoutMs`, 10 s for the proxy), `setSessionCookies`, `clearSessionCookies`, `revokeWithBackend`, `backendAuthHeaders`, `isSameOrigin`
 - `src/app/api/auth/refresh/route.ts` — `POST /api/auth/refresh`, client-side silent refresh (never clears cookies)
 - `src/app/api/auth/signup/route.ts` (+ `payload.ts`) — BFF signup, forwards the attested client IP to BE `/user/create`
+- `src/app/api/auth/password-reset/` — FEAT-02 BFF: `request/route.ts` (forwards `email`), `confirm/route.ts` (forwards `token`, `newPassword`), shared `forward.ts` (attested client IP, status and `Retry-After` pass through, never logs the body) and `payload.ts`; `status.ts` `readEmailResetEnabled()` for the forgot page (60 s memo, off when the BE is unreachable); tests in `api/auth/__tests__/passwordReset.test.ts`
 - `src/app/api/auth/recover/route.ts` (+ `payload.ts`) — FEAT-12 BFF password reset with a recovery code, forwards the three fields and the attested client IP to BE `/auth/recover`; tests in `api/auth/__tests__/recover.test.ts`
 - `src/app/api/auth/login/route.ts` — BFF login, sets httpOnly refresh cookie and readable access cookie
 - `src/app/api/auth/logout/route.ts` — BFF logout, revokes the token family on the BE, clears cookies
@@ -41,6 +43,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `openRoutes.ts` — `openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image"]`, pure `isOpenRoute(pathname)` used by the proxy
 - `resumeConsent.ts` — FEAT-07d `resumeConsentIfSignedIn()`: the login page continues a signed-in user to the consent page after a cross-site arrival (SameSite=Strict cookies were not sent)
 - `passwordReset.ts` — R2 flags: `PASSWORD_RESET_ENABLED` (on since FEAT-12: recovery codes) and `LEGAL_LINKS` (null until real Terms/Privacy pages)
+- `emailReset.ts` — FEAT-02 pure rules and copy: the forgot page's tab (`resetMethodOf`, `resetMethodHref`), `sendOutcomeOf` (503 → code tab), `/reset-password`'s `resetTokenFromHash` / `consumeResetToken` (read the fragment, then `history.replaceState`), the form's validation, `EMAIL_RESET_SUCCESS_HREF` and `confirmFailureOf`
 - `recoveryCodes.ts` — FEAT-12 pure rules: code normalising (`normalizeRecoveryCode`, `formatRecoveryCode`, `isRecoveryCode`), the reset form's validation and body, `recoverySuccessHref`, log in's `resetNoticeText`, the Settings status line and download text, the dialog reducer (`canCloseRecoveryDialog`), the dashboard nudge (`gid:recovery-nudge-dismissed`), and the copy
 - `query/recoveryCodes.ts` — FEAT-12 `useRecoveryCodes` (the count; disabled while a demo transport is installed) and `useCreateRecoveryCodes` (`gcTime: 0`, writes nothing to the cache)
 - `safeNext.ts` — FEAT-07d `safeNext` (only the consent page may be a post-login target), `loginPathFor` (proxy), `withNext`, `currentNext`
@@ -88,7 +91,9 @@ Auth (`auth/`)
 - `PasswordField.tsx` — the kit input with the show/hide password icon button and an optional label-row link
 - `LoginForm.tsx` — login form ("Email" label, still takes a username), posts to `/api/auth/login`; the alert gets focus on failure
 - `SignupForm.tsx` — signup form (name, today's username, email, password; no confirm field), creates the user then logs in through `/api/auth/login`
-- `ForgotPasswordView.tsx` — board 06's email reset page (sent state: success alert, "Send the link again"); kept unused for FEAT-02 (`/dev/auth?page=forgot-email`)
+- `ForgotPasswordView.tsx` — board 06's email reset form (sent state: success alert, "Send the link again"); FEAT-02's "Email me a link" tab, with `onSend` returning a `SendOutcome` (sent, error sentence, or unavailable)
+- `ForgotPasswordTabs.tsx` — FEAT-02 `/forgot-password` with email on: the tabs "Email me a link" / "Use a recovery code" (`?method=`), the real send (`sendResetEmail`), a 503 → the code tab with "Email reset isn't available right now."; with email off only `RecoveryResetView`
+- `ResetPasswordView.tsx` — FEAT-02 `/reset-password`: reads and clears `#token`, the no-token state, "Set a new password" (new + confirm, signup's rule), success → `/login?reset=1`, a 400 adds "Ask for a new link"
 - `RecoveryResetView.tsx` — FEAT-12 `/forgot-password`: username or email, recovery code, new password (signup's rule and hint), confirmation; posts to `/api/auth/recover`, success goes to `/login?reset=1&left=N`
 
 Modals (`modals/`)
@@ -103,7 +108,7 @@ Layout and navigation
 - `shell/AppShell.tsx` — R1 board 07 shell, presentational (also `/demo`): 248 px sidebar ≥ 1200, 76 px rail 768–1199, top bar with bell and account menu, sheet below 768, content max 1040; `shell/shellNav.ts` — nav entries (Today, Projects, Notifications, Settings), `bellLabel`, `countLabelFor`, `shellLayoutAt`, `SHELL_CLASSES` (scroll box `relative`, BUG-06); `shell/LogoTile.tsx`; `shell/ShellPomodoro.tsx` — the Pomodoro mini and dialog in the top bar; tests in `shell/__tests__/shell.test.ts`, `__tests__/bug05.test.ts`, `__tests__/bug06.test.ts`
 - `ui/` — R1 board 02 kit: `button.tsx`, `field.tsx` (`TextField`, `Input`, `FieldHint`, `controlClasses`), `select.tsx`, `display.tsx` (`InlineAlert`, `Card`, `Badge`, `Avatar`, `ProgressBar`, `DailySegments`, `EmptyState`), `controls.tsx` (`Tabs`, `NavItem`, `isActivePath`, `Switch`, `RadioCards`), `overlay.tsx` (`Dialog`, `ConfirmDialog`, `Sheet`), `toast.tsx` (`ToastView`, `TOAST_REGION_CLASSES`), `DoneCheck.tsx` + `doneMoment.ts` (the done moment); tests in `ui/__tests__/`
 - `src/app/(frontend)/dev/kit/` — `/dev/kit` gallery (`page.dev.tsx`, development only; `KitGallery.tsx`)
-- `src/app/(frontend)/dev/auth/` — `/dev/auth?page=login|signup|forgot|forgot-email` (`page.dev.tsx`, development only; `AuthPreview.tsx`): the auth pages in board 06's drawn states (`forgot` = FEAT-12's recovery-code reset), `&reset=1` shows the reset links, `&left=N` log in's success alert after a reset, `&state=empty`
+- `src/app/(frontend)/dev/auth/` — `/dev/auth?page=login|signup|forgot|forgot-email|reset` (`page.dev.tsx`, development only; `AuthPreview.tsx`): the auth pages in board 06's drawn states (`forgot` = the FEAT-02 tabs, `&method=code`, `&sent=1`, `&unavailable=1`, `&email=off`; `reset` = `/reset-password`, `&state=notoken|error`), `&reset=1` shows the reset links, `&left=N` log in's success alert after a reset, `&state=empty`
 - `src/lib/logOut.ts` — `logOutAndLeave()` (account menu and Settings)
 - `tasks/TaskDeleteConfirm.tsx`, `tasks/deleteConfirmState.ts` — BUG-05 "Delete this task?" (pure request/confirm/cancel and copy); tests in `components/__tests__/bug05.test.ts`
 - `DashboardSearch.tsx` — expandable search box with its own state, so typing does not re-render the dashboard page (it filters nothing yet)
