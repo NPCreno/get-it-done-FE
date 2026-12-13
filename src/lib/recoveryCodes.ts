@@ -45,9 +45,10 @@ export const RECOVERY_COPY = {
   confirm: "Confirm new password",
   submit: "Reset password",
   smallPrint: "No recovery codes? You can't reset your password without them yet.",
-  /** FEAT-02: with the email tab there, the small print points to it instead (a button that switches tabs). */
+  /** FEAT-02: with the email tab there, "No recovery codes? Email me a link instead." ("Email me a link" links to it). */
   smallPrintEmailLead: "No recovery codes?",
-  smallPrintEmailAction: "Get a link by email instead.",
+  smallPrintEmailAction: "Email me a link",
+  smallPrintEmailTail: "instead.",
   back: "Back to log in",
 } as const;
 

@@ -43,11 +43,12 @@ describe("/forgot-password's tabs", () => {
     expect(text(html)).toContain(RECOVERY_COPY.smallPrint);
   });
 
-  it("in the code tab, the small print offers the email tab instead of saying there is no other way", () => {
-    const t = text(render(true, "code"));
+  it("in the code tab, the small print reads 'No recovery codes? Email me a link instead.' with a link to the email tab", () => {
+    const html = render(true, "code");
+    const t = text(html);
     expect(t).not.toContain(RECOVERY_COPY.smallPrint);
-    expect(t).toContain("No recovery codes? Get a link by email instead.");
-    expect(render(true, "code")).toMatch(/<button type="button"[^>]*>Get a link by email instead\.<\/button>/);
+    expect(t).toContain("No recovery codes? Email me a link instead.");
+    expect(html).toMatch(/<a [^>]*href="\/forgot-password\?method=email"[^>]*>Email me a link<\/a>/);
   });
 
   it("after a 503, the code tab says email reset isn't available", () => {
