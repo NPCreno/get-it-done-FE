@@ -12,6 +12,7 @@ import {
   validateRecoveryForm,
   type RecoveryFormValues,
 } from "@/lib/recoveryCodes";
+import { NEW_LINK_HREF } from "@/lib/emailReset";
 import { cn } from "@/lib/utils";
 import { Button } from "@/app/components/ui/button";
 import { TextField } from "@/app/components/ui/field";
@@ -29,8 +30,9 @@ const EMPTY: RecoveryFormValues = { identifier: "", code: "", newPassword: "", c
  * a recovery code (spaces, lowercase and missing dashes are fine), a new password with signup's rule and hint,
  * and the confirmation. Posts to the BFF `/api/auth/recover`; the BE's 400 and 429 sentences show in the alert,
  * which takes focus. Success goes to `/login?reset=1&left=N`. Nothing typed here is stored or logged.
- * FEAT-02: inside `/forgot-password`'s tabs `onUseEmail` is given, and the small print offers the email tab
- * instead of saying there is no other way.
+ * FEAT-02: inside `/forgot-password`'s tabs `onUseEmail` is given, and the small print reads "No recovery codes?
+ * Email me a link instead.", with "Email me a link" a link to `/forgot-password?method=email` (a plain click
+ * switches the tab in place through `onUseEmail`; a modified click opens the link as usual).
  */
 export default function RecoveryResetView({
   preview,
@@ -152,9 +154,18 @@ export default function RecoveryResetView({
         {onUseEmail ? (
           <p className={AUTH_SMALL}>
             {RECOVERY_COPY.smallPrintEmailLead}{" "}
-            <button type="button" onClick={onUseEmail} className={AUTH_INLINE_LINK}>
+            <Link
+              href={NEW_LINK_HREF}
+              className={AUTH_INLINE_LINK}
+              onClick={(e) => {
+                if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                e.preventDefault();
+                onUseEmail();
+              }}
+            >
               {RECOVERY_COPY.smallPrintEmailAction}
-            </button>
+            </Link>{" "}
+            {RECOVERY_COPY.smallPrintEmailTail}
           </p>
         ) : (
           <p className={AUTH_SMALL}>{RECOVERY_COPY.smallPrint}</p>

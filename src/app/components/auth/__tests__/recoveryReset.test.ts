@@ -21,6 +21,10 @@ describe("RecoveryResetView", () => {
     expect(at.every((i) => i >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(RECOVERY_COPY.smallPrint).toBe("No recovery codes? You can't reset your password without them yet.");
+    // FEAT-02: with email reset on, the line inside the tabs instead.
+    expect(`${RECOVERY_COPY.smallPrintEmailLead} ${RECOVERY_COPY.smallPrintEmailAction} ${RECOVERY_COPY.smallPrintEmailTail}`).toBe(
+      "No recovery codes? Email me a link instead."
+    );
   });
 
   it("the small print links nowhere; the only link is back to log in", () => {
