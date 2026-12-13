@@ -35,11 +35,19 @@ describe("/forgot-password's tabs", () => {
     expect(text(html)).not.toContain(FORGOT_COPY.subtitle);
   });
 
-  it("with email off: exactly the recovery-code form, no tabs", () => {
+  it("with email off: exactly the recovery-code form, no tabs, and today's small print", () => {
     const html = render(false, "code");
     expect(html).not.toContain('role="tab');
     expect(text(html)).toContain(RECOVERY_COPY.subtitle);
     expect(text(html)).not.toContain(RESET_TABS_COPY.email);
+    expect(text(html)).toContain(RECOVERY_COPY.smallPrint);
+  });
+
+  it("in the code tab, the small print offers the email tab instead of saying there is no other way", () => {
+    const t = text(render(true, "code"));
+    expect(t).not.toContain(RECOVERY_COPY.smallPrint);
+    expect(t).toContain("No recovery codes? Get a link by email instead.");
+    expect(render(true, "code")).toMatch(/<button type="button"[^>]*>Get a link by email instead\.<\/button>/);
   });
 
   it("after a 503, the code tab says email reset isn't available", () => {

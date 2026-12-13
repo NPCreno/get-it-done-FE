@@ -18,7 +18,7 @@ import { TextField } from "@/app/components/ui/field";
 import { InlineAlert } from "@/app/components/ui/display";
 import WakeHint from "./WakeHint";
 import { PasswordField } from "./PasswordField";
-import { AUTH_SMALL, AUTH_TEXT_LINK, AuthTitle } from "./AuthLayout";
+import { AUTH_INLINE_LINK, AUTH_SMALL, AUTH_TEXT_LINK, AuthTitle } from "./AuthLayout";
 import { passwordHint, signupPasswordError } from "./authCopy";
 import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
 
@@ -29,10 +29,15 @@ const EMPTY: RecoveryFormValues = { identifier: "", code: "", newPassword: "", c
  * a recovery code (spaces, lowercase and missing dashes are fine), a new password with signup's rule and hint,
  * and the confirmation. Posts to the BFF `/api/auth/recover`; the BE's 400 and 429 sentences show in the alert,
  * which takes focus. Success goes to `/login?reset=1&left=N`. Nothing typed here is stored or logged.
+ * FEAT-02: inside `/forgot-password`'s tabs `onUseEmail` is given, and the small print offers the email tab
+ * instead of saying there is no other way.
  */
 export default function RecoveryResetView({
   preview,
+  onUseEmail,
 }: {
+  /** FEAT-02: switches to "Email me a link"; only when that tab exists. */
+  onUseEmail?: () => void;
   /** `/dev/auth` only: start in a drawn state, and never send. */
   preview?: { values: RecoveryFormValues; touched?: FormikTouched<RecoveryFormValues>; error?: string };
 }) {
@@ -144,7 +149,16 @@ export default function RecoveryResetView({
         </Button>
         {/* UX-03: a cold start can take up to a minute; say so after 5 s. */}
         <WakeHint pending={pending} />
-        <p className={AUTH_SMALL}>{RECOVERY_COPY.smallPrint}</p>
+        {onUseEmail ? (
+          <p className={AUTH_SMALL}>
+            {RECOVERY_COPY.smallPrintEmailLead}{" "}
+            <button type="button" onClick={onUseEmail} className={AUTH_INLINE_LINK}>
+              {RECOVERY_COPY.smallPrintEmailAction}
+            </button>
+          </p>
+        ) : (
+          <p className={AUTH_SMALL}>{RECOVERY_COPY.smallPrint}</p>
+        )}
       </form>
       <Link href={loginHref} className={cn("gap-1.5 text-sm leading-5", AUTH_TEXT_LINK)}>
         <ArrowLeft aria-hidden="true" strokeWidth={2} className="size-4" />

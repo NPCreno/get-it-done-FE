@@ -91,6 +91,12 @@ export default function ForgotPasswordTabs({
     go(next, "push");
   };
 
+  // The small print's button unmounts with the code tab; focus moves to the email tab, which stays.
+  const switchToEmail = () => {
+    select("email");
+    document.getElementById(`${ID_BASE}-email`)?.focus();
+  };
+
   return (
     <>
       <Tabs
@@ -120,7 +126,7 @@ export default function ForgotPasswordTabs({
                 {RESET_TABS_COPY.emailUnavailable}
               </InlineAlert>
             ) : null}
-            <RecoveryResetView key="code" preview={preview?.code} />
+            <RecoveryResetView key="code" preview={preview?.code} onUseEmail={switchToEmail} />
           </>
         )}
       </div>
