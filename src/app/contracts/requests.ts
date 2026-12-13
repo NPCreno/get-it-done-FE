@@ -76,6 +76,23 @@ export const RecoverRequestSchema = z.object({
   newPassword: CreateUserRequestSchema.shape.password,
 });
 export type RecoverRequest = z.infer<typeof RecoverRequestSchema>;
+
+/**
+ * FEAT-02 (BE 69a §3) `POST /auth/password-reset/request` (public): the browser posts it to the BFF
+ * `/api/auth/password-reset/request`, which forwards only `email` with the attested client IP.
+ */
+export const PasswordResetRequestSchema = z.object({ email: z.string().trim().max(200).email() });
+export type PasswordResetRequest = z.infer<typeof PasswordResetRequestSchema>;
+
+/** The reset link's token: base64url, at most 64 characters (BE 69a §3). */
+export const PasswordResetToken = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+
+/** FEAT-02 `POST /auth/password-reset/confirm` (public, through the BFF `/api/auth/password-reset/confirm`). */
+export const PasswordResetConfirmSchema = z.object({
+  token: PasswordResetToken,
+  newPassword: CreateUserRequestSchema.shape.password,
+});
+export type PasswordResetConfirm = z.infer<typeof PasswordResetConfirmSchema>;
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequestSchema>;
 
 /** No user_id: the backend takes the owner from the token. */

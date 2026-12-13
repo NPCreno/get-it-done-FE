@@ -81,3 +81,9 @@ export const deleteAccountPath = () => "/users/me/delete";
 export const recoveryCodesPath = () => "/users/me/recovery-codes";
 
 export const recoverPath = () => "/auth/recover";
+
+// FEAT-02 (BE 69a §3): reset by email. The status is read by the forgot page's server component; request and
+// confirm are called only by the BFF routes `/api/auth/password-reset/request` and `/confirm`.
+export const passwordResetPath = () => "/auth/password-reset";
+export const passwordResetRequestPath = () => "/auth/password-reset/request";
+export const passwordResetConfirmPath = () => "/auth/password-reset/confirm";

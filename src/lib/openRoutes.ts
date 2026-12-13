@@ -4,8 +4,10 @@
  * RD-6: `/pricing`, and the metadata routes crawlers and link previews fetch signed out (robots.txt, the
  * sitemap and the OG image), or the middleware would send them to /login.
  * DEV-01c (plan 60): `/developer` and its case studies (a prefix), for recruiters signed in or not.
+ * FEAT-02 (plan 69b): `/reset-password`, the email link's page. Open, not public: a signed-in visitor must not be
+ * redirected, because a redirect keeps the `#token` fragment and would carry it to `/dashboard`.
  */
-export const openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/developer"] as const;
+export const openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/developer", "/reset-password"] as const;
 
 /** `/demo` and `/demo/x` are open; `/demonstration` and `/dashboard` are not. */
 export function isOpenRoute(pathname: string): boolean {

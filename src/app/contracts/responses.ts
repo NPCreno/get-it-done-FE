@@ -392,6 +392,16 @@ export type CreatedRecoveryCodes = z.infer<typeof CreatedRecoveryCodesSchema>;
 export const RecoverResultSchema = z.object({ remaining: Count });
 export type RecoverResult = z.infer<typeof RecoverResultSchema>;
 
+// ------------------------------------------------- email reset (FEAT-02, BE 69a §3)
+
+/** `GET /auth/password-reset`: whether the BE can send reset emails (Brevo key and sender both set). */
+export const PasswordResetStatusSchema = z.object({ emailEnabled: z.boolean() });
+export type PasswordResetStatus = z.infer<typeof PasswordResetStatusSchema>;
+
+/** `POST /auth/password-reset/confirm` (through the BFF): `data` is an empty object. */
+export const PasswordResetConfirmedSchema = z.object({});
+export type PasswordResetConfirmed = z.infer<typeof PasswordResetConfirmedSchema>;
+
 // ------------------------------------------------------------------- chat (FEAT-05)
 
 /** A person in a project's chat: the owner or a member. */

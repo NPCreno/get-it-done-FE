@@ -56,6 +56,26 @@ describe("RD-6: the marketing routes in the middleware", () => {
   });
 });
 
+describe("FEAT-02: password reset by email link", () => {
+  it("/reset-password opens signed out and signed in, with no redirect and no cookie change", async () => {
+    for (const signedIn of [false, true]) {
+      const res = await middleware(request("/reset-password", signedIn));
+      expect(isNext(res)).toBe(true);
+      expect(res.headers.get("location")).toBeNull();
+      expect(res.headers.get("set-cookie")).toBeNull();
+    }
+  });
+
+  it("/api/auth/password-reset/request and /confirm reach their handlers signed out", async () => {
+    for (const path of ["/api/auth/password-reset/request", "/api/auth/password-reset/confirm"]) {
+      const res = await middleware(new NextRequest(new URL(path, "https://example.test"), { method: "POST" }));
+      expect(isNext(res)).toBe(true);
+      expect(res.headers.get("location")).toBeNull();
+      expect(res.headers.get("set-cookie")).toBeNull();
+    }
+  });
+});
+
 describe("FEAT-12: password reset with a recovery code is public", () => {
   it("/forgot-password opens signed out; a signed-in visitor goes to /dashboard", async () => {
     const out = await middleware(request("/forgot-password", false));

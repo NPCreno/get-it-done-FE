@@ -43,13 +43,13 @@ export function AuthAltLine({ alt, className }: { alt: AuthAlt; className?: stri
 }
 
 /** The title block: Poppins 600 28/34, 34/40 from 768 (the theme's head font), and the muted subtitle. */
-export function AuthTitle({ title, subtitle }: { title: string; subtitle: string }) {
+export function AuthTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="flex flex-col gap-2">
       <h1 className="font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10">
         {title}
       </h1>
-      <p className="text-secondary">{subtitle}</p>
+      {subtitle ? <p className="text-secondary">{subtitle}</p> : null}
     </div>
   );
 }

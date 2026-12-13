@@ -2,6 +2,7 @@ import { apiClient, apiPath } from "@/lib/apiClient";
 import {
   CreatedRecoveryCodesSchema,
   NotificationPreferencesSchema,
+  PasswordResetConfirmedSchema,
   RecoverResultSchema,
   RecoveryCodesStatusSchema,
   UserSchema,
@@ -11,6 +12,8 @@ import {
   CreateRecoveryCodesRequestSchema,
   CreateUserRequestSchema,
   DeleteAccountRequestSchema,
+  PasswordResetConfirmSchema,
+  PasswordResetRequestSchema,
   RecoverRequestSchema,
   UpdatePreferencesRequestSchema,
   UpdateUserRequestSchema,
@@ -20,6 +23,8 @@ import type {
   ChangePasswordRequest,
   CreateRecoveryCodesRequest,
   DeleteAccountRequest,
+  PasswordResetConfirm,
+  PasswordResetRequest,
   RecoverRequest,
   UpdatePreferencesRequest,
   UpdateUserRequest,
@@ -120,4 +125,34 @@ export const recoverPassword = (payload: RecoverRequest) =>
     // UX-03: the route waits up to 55 s for a sleeping backend.
     timeoutMs: 60_000,
     fallbackError: "Couldn't reset your password. Try again in a minute.",
+  });
+
+/**
+ * FEAT-02: ask for a reset link, signed out, through the BFF (attested client IP). Success is the BE's 202 for
+ * any email; a 503 means email reset is off; a 429 brings the BE's wait message.
+ */
+export const requestPasswordResetEmail = (payload: PasswordResetRequest) =>
+  apiClient("/api/auth/password-reset/request", {
+    method: "POST",
+    body: payload,
+    requestSchema: PasswordResetRequestSchema,
+    expect: "none",
+    auth: false,
+    sameOrigin: true,
+    // UX-03: the route waits up to 55 s for a sleeping backend.
+    timeoutMs: 60_000,
+    fallbackError: "Couldn't send the link. Try again in a minute.",
+  });
+
+/** FEAT-02: set a new password with the email link's token, through the BFF. The token is never logged or stored. */
+export const confirmPasswordReset = (payload: PasswordResetConfirm) =>
+  apiClient("/api/auth/password-reset/confirm", {
+    method: "POST",
+    body: payload,
+    requestSchema: PasswordResetConfirmSchema,
+    schema: PasswordResetConfirmedSchema,
+    auth: false,
+    sameOrigin: true,
+    timeoutMs: 60_000,
+    fallbackError: "Couldn't save your password. Try again in a minute.",
   });

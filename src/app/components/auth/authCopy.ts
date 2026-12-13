@@ -124,6 +124,12 @@ export function passwordHint(value: string, showErrors: boolean): PasswordHint {
   }
 }
 
+/** The signup rule's error text for a new password, or null (R2's live hint, shown as an error). */
+export function signupPasswordError(password: string): string | null {
+  const hint = passwordHint(password, true);
+  return hint && hint.tone === "error" ? hint.text : null;
+}
+
 /** Board 06's small print shows only with real Terms and Privacy links (plan 54 §0.3). */
 export function showTermsLine(links: { terms: string; privacy: string } | null): boolean {
   return links !== null;
