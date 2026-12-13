@@ -7,6 +7,8 @@ vi.mock("@/app/api/userRequests", () => ({
 }));
 
 import * as userApi from "@/app/api/userRequests";
+import contract from "@/app/contracts/api-contract.json";
+import { passwordResetConfirmPath, passwordResetPath, passwordResetRequestPath } from "@/app/api/paths";
 import { PasswordResetConfirmSchema, PasswordResetRequestSchema } from "@/app/contracts/requests";
 import { PasswordResetConfirmedSchema, PasswordResetStatusSchema } from "@/app/contracts/responses";
 import { signupPasswordError } from "@/app/components/auth/authCopy";
@@ -16,6 +18,7 @@ import {
   EMAIL_RESET_SUCCESS_HREF,
   NEW_LINK_HREF,
   RESET_PAGE_ERRORS,
+  RESET_TABS_COPY,
   confirmFailureOf,
   consumeResetToken,
   resetMethodHref,
@@ -156,5 +159,32 @@ describe("transport schemas (BE 69a §3)", () => {
     expect(PasswordResetStatusSchema.parse({ emailEnabled: true, brevo: "x" })).toEqual({ emailEnabled: true });
     expect(PasswordResetStatusSchema.safeParse({}).success).toBe(false);
     expect(PasswordResetConfirmedSchema.parse({ userId: "x" })).toEqual({});
+  });
+});
+
+describe("contract (BE 69a §3, synced)", () => {
+  const c = contract.passwordReset;
+
+  it("the paths, fields and limits match the vendored BE contract", () => {
+    expect(passwordResetPath()).toBe(contract.routes.authPasswordReset);
+    expect(passwordResetRequestPath()).toBe(contract.routes.authPasswordResetRequest);
+    expect(passwordResetConfirmPath()).toBe(contract.routes.authPasswordResetConfirm);
+    expect(Object.keys(PasswordResetStatusSchema.shape)).toEqual(c.fields.status);
+    expect(Object.keys(PasswordResetRequestSchema.shape)).toEqual(c.fields.requestBody);
+    expect(Object.keys(PasswordResetConfirmSchema.shape)).toEqual(c.fields.confirmBody);
+    const at = "@example.test";
+    expect(PasswordResetRequestSchema.safeParse({ email: "a".repeat(c.emailMax - at.length) + at }).success).toBe(true);
+    expect(PasswordResetRequestSchema.safeParse({ email: "a".repeat(c.emailMax - at.length + 1) + at }).success).toBe(false);
+    expect(PasswordResetConfirmSchema.safeParse({ token: "a".repeat(c.tokenMax), newPassword: "lemontree42" }).success).toBe(true);
+    expect(PasswordResetConfirmSchema.safeParse({ token: "a".repeat(c.tokenMax + 1), newPassword: "lemontree42" }).success).toBe(false);
+  });
+
+  it("the link lands on /reset-password with the token in the fragment, which the page reads", () => {
+    expect(c.linkPath).toBe("/reset-password");
+    expect(resetTokenFromHash(`#token=${TOKEN}`)).toBe(TOKEN);
+  });
+
+  it("the FE's fixed copy matches the BE's 503 sentence", () => {
+    expect(RESET_TABS_COPY.emailUnavailable).toBe(c.messages.unavailable);
   });
 });
