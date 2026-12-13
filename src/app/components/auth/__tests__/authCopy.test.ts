@@ -173,7 +173,7 @@ describe("the live password hint", () => {
 describe("forgot password", () => {
   it("the drawn state: the success alert and the secondary 'Send the link again'", () => {
     const html = renderToStaticMarkup(
-      createElement(ForgotPasswordView, { preview: { email: "rence@gmail.com", sentTo: "rence@gmail.com" } })
+      createElement(ForgotPasswordView, { onSend: async () => ({ kind: "sent" as const }), preview: { email: "rence@gmail.com", sentTo: "rence@gmail.com" } })
     );
     expect(text(html)).toContain("Sent. If rence@gmail.com has an account");
     expect(html).toContain('role="status"');

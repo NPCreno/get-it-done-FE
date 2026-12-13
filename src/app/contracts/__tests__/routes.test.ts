@@ -33,6 +33,9 @@ import {
   reviewMonthPath,
   recoveryCodesPath,
   recoverPath,
+  passwordResetConfirmPath,
+  passwordResetPath,
+  passwordResetRequestPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -93,6 +96,9 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   accountRecoveryCodes: { build: () => recoveryCodesPath(), values: {} },
   accountRecoveryCodesCreate: { build: () => recoveryCodesPath(), values: {} },
   authRecover: { build: () => recoverPath(), values: {} },
+  authPasswordReset: { build: () => passwordResetPath(), values: {} },
+  authPasswordResetRequest: { build: () => passwordResetRequestPath(), values: {} },
+  authPasswordResetConfirm: { build: () => passwordResetConfirmPath(), values: {} },
 };
 
 describe("request path builders match the vendored contract routes", () => {

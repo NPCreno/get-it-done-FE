@@ -86,6 +86,8 @@ const ALLOW: Record<string, string> = {
   getRecoveryCodes: "account settings are not in the demo; the query is disabled while a transport is installed",
   createRecoveryCodes: "account settings are not in the demo (the Settings button is disabled there)",
   recoverPassword: "the signed-out reset goes to the same-origin BFF route, never the transport",
+  requestPasswordResetEmail: "FEAT-02: the signed-out reset email goes to the same-origin BFF route, never the transport",
+  confirmPasswordReset: "FEAT-02: the email link's reset goes to the same-origin BFF route, never the transport",
 };
 
 const NOW = Date.parse("2026-11-16T12:00:00Z");

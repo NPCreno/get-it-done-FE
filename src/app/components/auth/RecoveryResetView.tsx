@@ -19,16 +19,10 @@ import { InlineAlert } from "@/app/components/ui/display";
 import WakeHint from "./WakeHint";
 import { PasswordField } from "./PasswordField";
 import { AUTH_SMALL, AUTH_TEXT_LINK, AuthTitle } from "./AuthLayout";
-import { passwordHint } from "./authCopy";
+import { passwordHint, signupPasswordError } from "./authCopy";
 import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
 
 const EMPTY: RecoveryFormValues = { identifier: "", code: "", newPassword: "", confirmPassword: "" };
-
-/** The signup rule's error text for the new password, or null (R2's live hint, shown as an error). */
-function signupPasswordError(password: string): string | null {
-  const hint = passwordHint(password, true);
-  return hint && hint.tone === "error" ? hint.text : null;
-}
 
 /**
  * FEAT-12 (plan 68b §2): `/forgot-password` with a recovery code, in board 06's auth layout. Username or email,
