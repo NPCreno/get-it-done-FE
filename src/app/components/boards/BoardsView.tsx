@@ -24,6 +24,7 @@ import { Button } from "@/app/components/ui/button";
 import { Dialog } from "@/app/components/ui/overlay";
 import { controlClasses, Input } from "@/app/components/ui/field";
 import type { BoardFilters, ProjectTask, ProjectsOverview } from "@/app/contracts/responses";
+import type { TaskStatus } from "@/app/contracts/enums";
 import type { useToastController } from "@/hooks/useToastController";
 import { isUserFacing } from "@/lib/apiClient";
 import {
@@ -150,21 +151,22 @@ export default function BoardsView({
   const [dragId, setDragId] = useState<string | null>(null);
 
   // A just-ticked card stays among the open ones for the done moment, then moves down to Completed.
-  const [settling, setSettling] = useState<ReadonlySet<string>>(new Set());
+  // It keeps the status it had before the tick for filtering.
+  const [settling, setSettling] = useState<ReadonlyMap<string, TaskStatus>>(new Map());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   useEffect(() => {
     const map = timers.current;
     return () => map.forEach((t) => clearTimeout(t));
   }, []);
-  const hold = useCallback((taskId: string) => {
-    setSettling((s) => new Set(s).add(taskId));
+  const hold = useCallback((taskId: string, before: TaskStatus) => {
+    setSettling((s) => new Map(s).set(taskId, before));
     clearTimeout(timers.current.get(taskId));
     timers.current.set(
       taskId,
       setTimeout(() => {
         timers.current.delete(taskId);
         setSettling((s) => {
-          const next = new Set(s);
+          const next = new Map(s);
           next.delete(taskId);
           return next;
         });

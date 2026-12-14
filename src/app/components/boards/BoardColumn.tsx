@@ -57,7 +57,7 @@ export interface ColumnProps {
   phone: boolean;
   dragEnabledFor: (task: ProjectTask) => boolean;
   actionsFor: (task: ProjectTask) => CardActions;
-  onTicked: (taskId: string) => void;
+  onTicked: (taskId: string, before: ProjectTask["status"]) => void;
   toast: ToastLike;
 }
 
@@ -70,9 +70,18 @@ const COLUMN_H = "font-heading text-base leading-[22px] text-primary [font-weigh
 export function BoardColumn(p: ColumnProps) {
   const { board, view, filters, ctx, phone } = p;
   const drop = useDroppable({ id: `col:${board.project_id}`, data: { boardId: board.project_id }, disabled: p.archived });
-  const [showDoneChoice, setShowDone] = useState(false);
-  // Filtering left no open card but some completed ones match: show them, or the column reads as empty.
-  const showDone = showDoneChoice || (!!view?.filtered && view.open.length === 0 && view.done.length > 0);
+  // The person's open/closed choice for Completed; null follows the automatic state. Filtering that
+  // leaves no open card but some completed ones opens it, or the column reads as empty.
+  const [showDoneChoice, setShowDone] = useState<boolean | null>(null);
+  const autoOpen = !!view?.filtered && view.open.length === 0 && view.done.length > 0;
+  const showDone = showDoneChoice ?? autoOpen;
+  // A new filter goes back to the automatic state.
+  const filterKey = JSON.stringify(filters.filters);
+  const [seenFilters, setSeenFilters] = useState(filterKey);
+  if (seenFilters !== filterKey) {
+    setSeenFilters(filterKey);
+    setShowDone(null);
+  }
   const [filterOpen, setFilterOpen] = useState(false);
   const count = activeFilterCount(filters.filters);
   const chips = filterChips(filters.filters);
@@ -204,7 +213,7 @@ export function BoardColumn(p: ColumnProps) {
                 view.total === 0 ? (
                   <li className="flex flex-col gap-1 rounded-card border border-dashed border-border-strong p-4 text-sm leading-5">
                     <span className="font-bold text-primary">{BOARD_COPY.emptyTitle}</span>
-                    <span className="text-secondary">{BOARD_COPY.emptyBody}</span>
+                    <span className="text-secondary">{p.archived ? BOARD_COPY.emptyArchivedBody : BOARD_COPY.emptyBody}</span>
                   </li>
                 ) : view.filtered && view.shown === 0 ? (
                   <li className="p-2 text-sm leading-5 text-secondary">{BOARD_COPY.noMatch}</li>

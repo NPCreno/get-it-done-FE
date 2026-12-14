@@ -47,6 +47,7 @@ export const BOARD_COPY = {
   newBoard: "New board",
   emptyTitle: "Nothing on this board yet",
   emptyBody: "Add the first task, or drag one here from another board.",
+  emptyArchivedBody: "This board is archived, so it stays as it is.",
   noMatch: "No tasks match these filters.",
   clear: "Clear",
   clearAll: "Clear all",
@@ -200,18 +201,21 @@ export interface BoardView<T extends BoardTask> {
 
 /**
  * One board's cards. `holdOpen` keeps a just-ticked card in the open list for the done moment before it
- * moves down to Completed.
+ * moves down to Completed; it maps the card to the status it had before the tick.
  */
 export function boardView<T extends BoardTask>(
   tasks: readonly T[],
   saved: BoardFilters,
   ctx: BoardCtx,
-  holdOpen: ReadonlySet<string> = new Set()
+  holdOpen: ReadonlyMap<string, TaskStatus> = new Map()
 ): BoardView<T> {
   const isOpen = (t: T) => t.status !== "Complete" || holdOpen.has(t.task_id);
-  // A card held for its done moment is filtered as it was before the tick, so the animation plays.
-  const pass = (t: T) =>
-    matchesFilters(holdOpen.has(t.task_id) && t.status === "Complete" ? { ...t, status: "Pending" } : t, saved.filters, ctx);
+  // A card held for its done moment is filtered with the status it had before the tick (an explicit
+  // Overdue stays Overdue), so the animation plays.
+  const pass = (t: T) => {
+    const before = holdOpen.get(t.task_id);
+    return matchesFilters(before && t.status === "Complete" ? { ...t, status: before } : t, saved.filters, ctx);
+  };
   const openAll = tasks.filter(isOpen);
   const open = sortCards(openAll.filter(pass), saved.sort);
   const done = tasks.filter((t) => !isOpen(t) && pass(t));

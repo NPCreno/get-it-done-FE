@@ -90,10 +90,11 @@ export const getBoardFilters = (projectId: string, opts?: { signal?: AbortSignal
   });
 
 /** FEAT-15 boards: replace my saved filters and sort for one board. */
-export const putBoardFilters = (projectId: string, body: PutBoardFiltersRequest) =>
+export const putBoardFilters = (projectId: string, body: PutBoardFiltersRequest, asUser?: string) =>
   apiClient(boardFiltersPath(projectId), {
     method: "PUT",
     body,
+    asUser,
     requestSchema: PutBoardFiltersRequestSchema,
     schema: BoardFiltersSchema,
     fallbackError: "Failed to save the board's filters",

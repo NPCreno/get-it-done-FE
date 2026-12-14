@@ -93,16 +93,26 @@ describe("filters", () => {
     expect(high.open.map((t) => t.task_id)).toEqual(["late"]);
     expect(high.openTotal).toBe(3);
     expect(shownText(high.shown, high.total)).toBe("1 of 4 shown");
-    expect(boardView(tasks, DEFAULT_BOARD_FILTERS, ctx, new Set(["done"])).open.map((t) => t.task_id)).toContain("done");
+    expect(boardView(tasks, DEFAULT_BOARD_FILTERS, ctx, new Map([["done", "Pending" as const]])).open.map((t) => t.task_id)).toContain("done");
   });
 
   it("a just-ticked card held open still passes the status filter it matched before the tick", () => {
     const pending = { filters: { ...DEFAULT_FILTER_SET, status: ["Pending" as const] }, sort: "manual" as const };
     const ticked = task({ task_id: "tick", status: "Complete" });
-    expect(boardView([today, ticked], pending, ctx, new Set(["tick"])).open.map((t) => t.task_id)).toEqual(["today", "tick"]);
+    expect(boardView([today, ticked], pending, ctx, new Map([["tick", "Pending" as const]])).open.map((t) => t.task_id)).toEqual([
+      "today",
+      "tick",
+    ]);
     // An overdue card ticked under the Overdue filter stays too, until it settles.
     const overdueOnly = { filters: { ...DEFAULT_FILTER_SET, status: ["Overdue" as const] }, sort: "manual" as const };
-    expect(boardView([overdue, done], overdueOnly, ctx, new Set(["done"])).open.map((t) => t.task_id)).toEqual(["late", "done"]);
+    expect(boardView([overdue, done], overdueOnly, ctx, new Map([["done", "Pending" as const]])).open.map((t) => t.task_id)).toEqual([
+      "late",
+      "done",
+    ]);
+    // Marked Overdue with no due date: it keeps matching the Overdue status filter while held.
+    const flagged = task({ task_id: "flag", status: "Complete", due_date: null });
+    const held = new Map([["flag", "Overdue" as const]]);
+    expect(boardView([flagged], overdueOnly, ctx, held).open.map((t) => t.task_id)).toEqual(["flag"]);
   });
 });
 

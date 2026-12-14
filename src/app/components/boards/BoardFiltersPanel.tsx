@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/field";
@@ -107,20 +107,20 @@ export function BoardFiltersPanel({
   const latest = useRef({ value, onChange });
   latest.current = { value, onChange };
 
-  const flush = () => {
+  // Saves the search still waiting. It reads only refs, so the unmount effect below has no stale closure.
+  const flush = useCallback(() => {
     clearTimeout(timer.current);
     const next = pending.current;
     pending.current = null;
     if (next === null) return;
     const cur = latest.current.value;
     if (cur.filters.q !== next) latest.current.onChange({ ...cur, filters: { ...cur.filters, q: next } });
-  };
+  }, []);
 
   // A saved search that changes elsewhere (Clear, a chip) shows here too.
   useEffect(() => setQ(f.q), [f.q]);
   // Closing the panel (popover, sheet, "Show n tasks", another board) saves a search still waiting.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => () => flush(), []);
+  useEffect(() => flush, [flush]);
 
   const typeQ = (next: string) => {
     setQ(next);

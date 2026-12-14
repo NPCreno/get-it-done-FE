@@ -3,6 +3,7 @@ import { getAccessToken } from "@/app/utils/utils";
 import { expireSession, refreshSession } from "./clientSession";
 import { getActiveApiTransport, type ApiTransport } from "./apiTransport";
 import { SLOW_MS, serverWake } from "./serverWake";
+import { tokenUserId } from "./sessionUser";
 
 export type ApiFailureKind =
   | "network"
@@ -41,11 +42,17 @@ export interface ApiRequestOptions<T = unknown> {
   requestSchema?: ZodType;
   /** Validates the unwrapped response data; failure is `invalid_response`. */
   schema?: ZodType<T>;
+  /**
+   * Send only as this signed-in user: if the session now belongs to someone else (another tab signed in
+   * as them, or a restore brought their token), nothing is sent and the call fails as forbidden.
+   */
+  asUser?: string;
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 const REFRESH_FAILED_MESSAGE = "Could not refresh your session. Check your connection and try again.";
 const SESSION_UNVERIFIED_MESSAGE = "Your session could not be verified. Please sign in again.";
+export const SESSION_CHANGED_MESSAGE = "You're signed in as someone else now. Reload the page to continue.";
 
 /** Tagged template: encodeURIComponent on every interpolated value. */
 export function apiPath(strings: TemplateStringsArray, ...values: (string | number)[]): string {
@@ -310,6 +317,7 @@ async function execute<T>(path: string, opts: ApiRequestOptions<T>, isRetry: boo
       token = getAccessToken();
       if (!token) return fail(401, "unauthorized", "Session expired");
     }
+    if (opts.asUser !== undefined && tokenUserId(token) !== opts.asUser) return fail(403, "forbidden", SESSION_CHANGED_MESSAGE);
   }
 
   const params = new URLSearchParams();

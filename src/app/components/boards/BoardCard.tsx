@@ -109,7 +109,8 @@ export function BoardCard({
   shared: boolean;
   dragEnabled: boolean;
   actions: CardActions;
-  onTicked: (taskId: string) => void;
+  /** A card was ticked done; `before` is its status until then. */
+  onTicked: (taskId: string, before: ProjectTask["status"]) => void;
   onStatusError: (message: string) => void;
 }) {
   const done = useTaskDone(task, { onError: onStatusError });
@@ -167,7 +168,7 @@ export function BoardCard({
           title={task.title}
           disabled={done.pending}
           onToggle={() => {
-            if (!done.done) onTicked(task.task_id);
+            if (!done.done) onTicked(task.task_id, task.status);
             done.toggle();
           }}
         />
