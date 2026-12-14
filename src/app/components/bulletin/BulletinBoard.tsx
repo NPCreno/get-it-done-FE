@@ -178,8 +178,8 @@ export default function BulletinBoard(p: BulletinBoardProps) {
   return (
     <div
       ref={boardRef}
-      className="relative w-full overflow-hidden rounded-[var(--dash-r-card)]"
-      style={{ height }}
+      className="relative max-w-full overflow-hidden rounded-[var(--dash-r-card)]"
+      style={{ height, width }}
       onPointerDown={(e) => {
         if (editing && p.stickerMode && e.target === e.currentTarget) p.onSelectSticker(null);
       }}
