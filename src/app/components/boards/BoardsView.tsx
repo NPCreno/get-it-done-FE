@@ -434,7 +434,8 @@ function MoveToBoardDialog({
         </Button>
       }
     >
-      <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
+      {/* UX-06c: the dialog's body scrolls; the list has no scroll of its own. */}
+      <ul className="flex flex-col gap-2">
         {boards.map((b) => (
           <li key={b.project_id}>
             <Button variant="secondary" className="w-full justify-start" onClick={() => onPick(b.project_id)}>

@@ -2,11 +2,15 @@
 import { useEffect, useId, useRef } from "react";
 import { FieldSelect } from "@/app/components/dropdown";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
+import LoadError from "@/app/components/LoadError";
+import { Button } from "@/app/components/ui/button";
 import { FieldHint } from "@/app/components/ui/field";
+import { failureOf } from "@/lib/query/unwrap";
 import { useChatMembers } from "@/lib/query/chat";
 import { useSessionUserId } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
 import {
+  assigneeDefaultPending,
   assigneeFieldMode,
   assigneeOptions,
   autoAssignee,
@@ -14,6 +18,7 @@ import {
   RECURRING_ASSIGNEE_HINT,
   showAssigneeSelect,
   showRecurringAssigneeHint,
+  UNASSIGNED,
 } from "./assignee";
 
 interface AssigneeSelectProps {
@@ -26,6 +31,11 @@ interface AssigneeSelectProps {
   /** UX-06: a new task; in a team project it starts assigned to me. */
   creating?: boolean;
   disabled?: boolean;
+  /**
+   * UX-06c: true while a new task's default assignee is still being worked out (the members are loading),
+   * so the editor holds Create until it is known. A failed load ends the wait (the field shows the error).
+   */
+  onPendingChange?: (pending: boolean) => void;
 }
 
 /**
@@ -34,7 +44,15 @@ interface AssigneeSelectProps {
  * (`useChatMembers`), with "(you)" marked. A new task in a team project starts assigned to me. A
  * recurring task in a team project shows a hint instead: each repeat starts unassigned.
  */
-export default function AssigneeSelect({ projectId, value, onChange, isRecurring, creating = false, disabled }: AssigneeSelectProps) {
+export default function AssigneeSelect({
+  projectId,
+  value,
+  onChange,
+  isRecurring,
+  creating = false,
+  disabled,
+  onPendingChange,
+}: AssigneeSelectProps) {
   const sharingEnabled = useSharingEnabled();
   const eligible =
     showAssigneeSelect({ projectId, isRecurring, sharingEnabled }) || showRecurringAssigneeHint({ projectId, isRecurring, sharingEnabled });
@@ -46,17 +64,57 @@ export default function AssigneeSelect({ projectId, value, onChange, isRecurring
 
   // UX-06: once the members say it's a team project, a new task is assigned to me (once per project).
   const autoAssignedFor = useRef<string | undefined>(undefined);
+  // Worked out while rendering, so Create is held in the same commit that finds a default due.
+  const defaultDue =
+    team !== undefined &&
+    !!projectId &&
+    autoAssignee({ creating, team, isRecurring, projectId, value, meId: me, autoAssignedFor: autoAssignedFor.current }) !== null;
   useEffect(() => {
     if (team === undefined || !projectId) return;
     const target = autoAssignee({ creating, team, isRecurring, projectId, value, meId: me, autoAssignedFor: autoAssignedFor.current });
-    if (!isRecurring) autoAssignedFor.current = projectId;
+    // UX-06c: the project counts as decided only once my id is known, so a late session id still assigns me.
+    if (!isRecurring && me) autoAssignedFor.current = projectId;
     if (target) onChange(target);
   }, [creating, team, isRecurring, projectId, value, me, onChange]);
+
+  const pending = assigneeDefaultPending({ creating, isRecurring, eligible, membersLoading: members.isLoading, defaultDue });
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange]);
 
   if (mode === "hint") {
     return <p className="font-body text-sm leading-5 text-secondary">{RECURRING_ASSIGNEE_HINT}</p>;
   }
-  if (mode === "none") return null;
+  if (mode === "none") {
+    // UX-06c: a failed member load is not a solo project; the app's one retry block says so. Recurring
+    // tasks never get a picker, so they don't get this either.
+    if (eligible && !isRecurring && members.isError && team === undefined) {
+      return (
+        <LoadError
+          widget="the project's members"
+          failure={failureOf(members.error)}
+          onRetry={() => void members.refetch()}
+          retrying={members.isFetching}
+          variant="compact"
+        />
+      );
+    }
+    return null;
+  }
+
+  if (mode === "clear") {
+    // UX-06c: a solo project's task that still has someone (say, a member who left) can be cleared, nothing more.
+    const who = assigneeOptions(members.data, me).find((o) => o.value === value)?.label ?? "someone";
+    return (
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-body text-sm leading-5 text-secondary">
+        <span>Assigned to {who}.</span>
+        <Button variant="text" size="sm" disabled={disabled} onClick={() => onChange(UNASSIGNED)}>
+          Unassign
+        </Button>
+      </div>
+    );
+  }
 
   const options = assigneeOptions(members.data, me);
   // Keep a chosen person selectable while the list loads, so the value never jumps.

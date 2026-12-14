@@ -1,5 +1,5 @@
 "use client";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import TaskModal, { type SharedProjectOption } from "@/app/components/modals/taskModal";
 import type { IProject } from "@/app/interface/IProject";
 import { useSharedProjects } from "@/lib/query/chat";
@@ -23,6 +23,8 @@ export default function TaskEditorDialog({
   preselectedProject?: IProject | null;
 }) {
   const sharingEnabled = useSharingEnabled();
+  // UX-06c: Create waits while the new task's default assignee is being worked out.
+  const [assigneePending, setAssigneePending] = useState(false);
   const shared = useSharedProjects({ enabled: sharingEnabled && editor.isOpen });
   // R3: archived projects (own and shared) are not offered for a new task.
   const overview = useProjectsOverview({ enabled: editor.isOpen });
@@ -66,11 +68,13 @@ export default function TaskEditorDialog({
           isRecurring={editor.mode === "create" && values.isRecurring === true}
           creating={editor.mode === "create"}
           disabled={editor.isLoading}
+          onPendingChange={setAssigneePending}
         />
       }
       preselectedProject={preselectedProject}
       isUpdate={editor.mode === "update"}
       isLoading={editor.isLoading}
+      submitWaiting={editor.mode === "create" && assigneePending}
     />
   );
 }

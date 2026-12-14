@@ -11,6 +11,24 @@ import { Button } from "./button";
  * (320 ms), and reduced motion keeps only the fade.
  */
 
+/*
+ * UX-06c: the scrolling middle of a dialog. It keeps the card's gap between its children, and pads 4 px so
+ * focus rings are not clipped by the scroll box.
+ */
+const SCROLL_BODY =
+  "-mx-1 -my-1 flex min-h-0 flex-col overflow-y-auto px-1 py-1 [gap:inherit] [@media(max-height:480px)]:min-h-fit [@media(max-height:480px)]:overflow-visible";
+/*
+ * UX-06c: the card is capped at the screen's height. Normally only its middle scrolls; on a screen 480 px tall
+ * or less the middle keeps its full height and the whole card scrolls instead, so nothing is squeezed away.
+ */
+const SCROLL_CARD = "max-h-[calc(100dvh-2rem)] overflow-y-auto";
+
+/*
+ * UX-06c: a confirm sits above every panel that can open one (the chat panel and its dialogs use z-[60],
+ * toasts too), so it is never drawn behind its opener.
+ */
+const CONFIRM_LAYER = "z-[70]";
+
 const OVERLAY_MOTION =
   "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-slow";
 
@@ -41,17 +59,19 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
         className={cn(
           "flex w-full max-w-md flex-col gap-3 rounded-card border border-border bg-surface-raised p-6 text-primary shadow-overlay",
           "data-[state=open]:animate-in data-[state=open]:zoom-in-[.98] motion-reduce:data-[state=open]:zoom-in-100 duration-slow",
+          SCROLL_CARD,
           className
         )}
       >
-        <DialogTitle className="font-heading text-xl leading-[26px] tracking-[-.01em] [font-weight:var(--w-heading)]">{title}</DialogTitle>
+        <DialogTitle className="shrink-0 font-heading text-xl leading-[26px] tracking-[-.01em] [font-weight:var(--w-heading)]">{title}</DialogTitle>
         {description ? (
           <DialogDescription className="font-body text-sm leading-5 text-secondary">{description}</DialogDescription>
         ) : (
           <DialogDescription className="sr-only">{title}</DialogDescription>
         )}
-        {children}
-        {footer ? <div className="mt-2 flex flex-wrap justify-end gap-2">{footer}</div> : null}
+        {/* UX-06c: on a short screen the body scrolls and the title and buttons stay in view. */}
+        {children ? <div className={SCROLL_BODY}>{children}</div> : null}
+        {footer ? <div className="mt-2 flex shrink-0 flex-wrap justify-end gap-2">{footer}</div> : null}
       </DialogContent>
     </Root>
   );
@@ -98,9 +118,14 @@ export interface ConfirmDialogProps {
 export const CANNOT_UNDO = "You can't undo this.";
 const SUBJECT_MAX = 80;
 
-/** UX-06: the subject card's name, cut at 80 characters. */
+/** UX-06c: the subject's whole name (what a screen reader hears), "Untitled" when blank. */
+export function subjectFullName(name: string): string {
+  return name.trim() || "Untitled";
+}
+
+/** UX-06: the subject card's name, cut at 80 characters (the card only; the description reads it whole). */
 export function subjectName(name: string): string {
-  const t = name.trim() || "Untitled";
+  const t = subjectFullName(name);
   return t.length > SUBJECT_MAX ? `${t.slice(0, SUBJECT_MAX)}…` : t;
 }
 
@@ -136,19 +161,20 @@ export function ConfirmDialog({
   return (
     <Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        overlayClassName={cn("fixed inset-0 z-50 grid place-items-center bg-scrim p-4", OVERLAY_MOTION)}
+        overlayClassName={cn("fixed inset-0 grid place-items-center bg-scrim p-4", CONFIRM_LAYER, OVERLAY_MOTION)}
         onOpenAutoFocus={(e) => {
           if (!keep.current) return;
           e.preventDefault();
           keep.current.focus();
         }}
         className={cn(
-          "relative flex w-full max-w-[440px] flex-col gap-4 overflow-hidden rounded-card border border-border bg-surface-raised p-6 text-primary shadow-overlay",
-          "data-[state=open]:animate-in data-[state=open]:zoom-in-[.98] motion-reduce:data-[state=open]:zoom-in-100 duration-slow"
+          "relative flex w-full max-w-[440px] flex-col gap-4 rounded-card border border-border bg-surface-raised p-6 text-primary shadow-overlay",
+          "data-[state=open]:animate-in data-[state=open]:zoom-in-[.98] motion-reduce:data-[state=open]:zoom-in-100 duration-slow",
+          SCROLL_CARD
         )}
       >
         {destructive ? <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-error" /> : null}
-        <div className="flex items-start gap-4">
+        <div className="flex shrink-0 items-start gap-4">
           {mark !== "none" ? (
             <span aria-hidden="true" className={DANGER_DISC}>
               {mark === "leave" ? <LogOut className="size-6" strokeWidth={2} /> : <Trash2 className="size-6" strokeWidth={2} />}
@@ -156,66 +182,74 @@ export function ConfirmDialog({
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col gap-1.5 pt-0.5">
             <DialogTitle className="font-heading text-xl leading-[26px] tracking-[-.01em] [font-weight:var(--w-heading)]">{title}</DialogTitle>
-            <DialogDescription className="font-body text-sm leading-5 text-secondary">{body}</DialogDescription>
+            <DialogDescription className="font-body text-sm leading-5 text-secondary">
+              {body}
+              {/* UX-06c: the item's name is part of what's announced on open (the card below is visual). */}
+              {subject ? <span className="sr-only"> {`${subject.kind}: ${subjectFullName(subject.name)}`}</span> : null}
+            </DialogDescription>
           </div>
         </div>
 
-        {subject ? (
-          <div className="flex min-w-0 flex-col gap-0.5 rounded-field border border-border bg-surface-sunken py-2.5 pl-3.5 pr-3 [border-left:3px_solid_var(--error)]">
-            <span className="font-body text-xs font-bold uppercase leading-4 tracking-[.06em] text-secondary">{subject.kind}</span>
-            <span className="line-clamp-2 break-words font-body text-sm font-bold leading-5 text-primary">{subjectName(subject.name)}</span>
+        {subject || choices || smallPrint ? (
+          <div className={SCROLL_BODY}>
+            {subject ? (
+              <div aria-hidden="true" className="flex min-w-0 flex-col gap-0.5 rounded-field border border-border bg-surface-sunken py-2.5 pl-3.5 pr-3 [border-left:3px_solid_var(--error)]">
+                <span className="font-body text-xs font-bold uppercase leading-4 tracking-[.06em] text-secondary">{subject.kind}</span>
+                <span className="line-clamp-2 break-words font-body text-sm font-bold leading-5 text-primary">{subjectName(subject.name)}</span>
+              </div>
+            ) : null}
+
+            {choices ? (
+              <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+                <legend className="sr-only">{choices.legend}</legend>
+                {choices.options.map((o) => {
+                  const on = o.value === choices.value;
+                  return (
+                    <label
+                      key={o.value}
+                      className={cn(
+                        "flex cursor-pointer items-start gap-3 rounded-field border p-3 transition-colors duration-fast",
+                        "has-[:focus-visible]:[outline-style:solid] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring",
+                        on ? "border-error [background:color-mix(in_srgb,var(--error)_8%,var(--surface-raised))]" : "border-border-strong hover:bg-surface-sunken"
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name={choiceName}
+                        value={o.value}
+                        checked={on}
+                        onChange={() => choices.onValueChange(o.value)}
+                        className="peer sr-only"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2",
+                          on ? "border-error" : "border-border-strong"
+                        )}
+                      >
+                        {on ? <span className="size-2.5 rounded-full bg-error" /> : null}
+                      </span>
+                      <span className="flex min-w-0 flex-col gap-0.5">
+                        <span className="font-body text-sm font-bold leading-5 text-primary">{o.label}</span>
+                        {o.detail ? <span className="font-body text-sm leading-5 text-secondary">{o.detail}</span> : null}
+                      </span>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            ) : null}
+
+            {smallPrint ? (
+              <p className="flex items-center gap-1.5 font-body text-xs leading-4 text-secondary">
+                <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={2} />
+                {smallPrint}
+              </p>
+            ) : null}
           </div>
         ) : null}
 
-        {choices ? (
-          <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-            <legend className="sr-only">{choices.legend}</legend>
-            {choices.options.map((o) => {
-              const on = o.value === choices.value;
-              return (
-                <label
-                  key={o.value}
-                  className={cn(
-                    "flex cursor-pointer items-start gap-3 rounded-field border p-3 transition-colors duration-fast",
-                    "has-[:focus-visible]:[outline-style:solid] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring",
-                    on ? "border-error [background:color-mix(in_srgb,var(--error)_8%,var(--surface-raised))]" : "border-border-strong hover:bg-surface-sunken"
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name={choiceName}
-                    value={o.value}
-                    checked={on}
-                    onChange={() => choices.onValueChange(o.value)}
-                    className="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2",
-                      on ? "border-error" : "border-border-strong"
-                    )}
-                  >
-                    {on ? <span className="size-2.5 rounded-full bg-error" /> : null}
-                  </span>
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="font-body text-sm font-bold leading-5 text-primary">{o.label}</span>
-                    {o.detail ? <span className="font-body text-sm leading-5 text-secondary">{o.detail}</span> : null}
-                  </span>
-                </label>
-              );
-            })}
-          </fieldset>
-        ) : null}
-
-        {smallPrint ? (
-          <p className="flex items-center gap-1.5 font-body text-xs leading-4 text-secondary">
-            <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={2} />
-            {smallPrint}
-          </p>
-        ) : null}
-
-        <div className="mt-1 flex flex-col-reverse gap-2 min-[480px]:flex-row min-[480px]:justify-end">
+        <div className="mt-1 flex shrink-0 flex-col-reverse gap-2 min-[480px]:flex-row min-[480px]:justify-end">
           <DialogClose asChild>
             <Button ref={keep} variant="ghost" className="w-full min-[480px]:w-auto">
               {cancelLabel}
