@@ -9,14 +9,17 @@ import sharp from "sharp";
 import { CmsUsers } from "./cms/collections/cmsUsers";
 import { DevExperiences, DevProjects } from "./cms/collections/developer";
 import { Media } from "./cms/collections/media";
+import { Releases } from "./cms/collections/releases";
 import { blobEnabled, cmsEnabled } from "./cms/enabled";
 import { DeveloperProfileGlobal } from "./cms/globals/developerProfile";
 import { Footer, Header, Home } from "./cms/globals/home";
+import { UpdatesPageGlobal } from "./cms/globals/updatesPage";
 import { siteUrl } from "./lib/siteUrl";
 import { migrations } from "./payload-migrations";
 
 /**
- * CMS-01 (plan 62 §1): Payload 3 for the homepage and the `/developer` portfolio. It has its own database
+ * CMS-01 (plan 62 §1): Payload 3 for the homepage and the `/developer` portfolio (UPD-01: and the `/updates` release
+ * history). It has its own database
  * (`DATABASE_URI_CMS`), its own editors and its own cookie. With the CMS off (`cmsEnabled()` false) this config
  * still builds, but nothing ever initialises Payload: the routes answer 404 and the pages use the code content.
  */
@@ -76,8 +79,8 @@ export default buildConfig({
     importMap: { baseDir: dirname, importMapFile: path.resolve(dirname, "app/(payload)/admin/importMap.js") },
     meta: { titleSuffix: " · Get It Done CMS" },
   },
-  collections: [CmsUsers, Media, DevProjects, DevExperiences],
-  globals: [Home, Header, Footer, DeveloperProfileGlobal],
+  collections: [CmsUsers, Media, DevProjects, DevExperiences, Releases],
+  globals: [Home, Header, Footer, DeveloperProfileGlobal, UpdatesPageGlobal],
   editor: lexicalEditor(),
   sharp,
   db,

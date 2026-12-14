@@ -71,6 +71,7 @@ export interface Config {
     media: Media;
     'dev-projects': DevProject;
     'dev-experiences': DevExperience;
+    releases: Release;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -82,6 +83,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     'dev-projects': DevProjectsSelect<false> | DevProjectsSelect<true>;
     'dev-experiences': DevExperiencesSelect<false> | DevExperiencesSelect<true>;
+    releases: ReleasesSelect<false> | ReleasesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -96,12 +98,14 @@ export interface Config {
     header: Header;
     footer: Footer;
     'developer-profile': DeveloperProfile;
+    'updates-page': UpdatesPage;
   };
   globalsSelect: {
     home: HomeSelect<false> | HomeSelect<true>;
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
     'developer-profile': DeveloperProfileSelect<false> | DeveloperProfileSelect<true>;
+    'updates-page': UpdatesPageSelect<false> | UpdatesPageSelect<true>;
   };
   locale: null;
   widgets: {
@@ -167,7 +171,6 @@ export interface Media {
   id: number;
   alt: string;
   caption?: string | null;
-  _objectKey?: string | null;
   updatedAt: string;
   createdAt: string;
   url?: string | null;
@@ -357,6 +360,75 @@ export interface DevExperience {
   createdAt: string;
 }
 /**
+ * The release history on /updates. Only published releases show; keep each one to a few changes.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "releases".
+ */
+export interface Release {
+  id: number;
+  /**
+   * Becomes /updates/x.y.z
+   */
+  version: string;
+  releaseDate: string;
+  releaseType: 'major' | 'minor' | 'patch' | 'hotfix';
+  headline: string;
+  summary?: string | null;
+  /**
+   * Optional. Its alt text comes from Media.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Optional, up to 3.
+   */
+  highlights?:
+    | {
+        title: string;
+        text: string;
+        /**
+         * Optional. Its alt text comes from Media.
+         */
+        image?: (number | null) | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Shown grouped by type (New, Improved, Fixed, Security, Removed), in this order inside a group.
+   */
+  changes: {
+    type: 'new' | 'improved' | 'fixed' | 'security' | 'removed';
+    area: 'tasks' | 'projects' | 'today' | 'my-month' | 'chat' | 'account' | 'settings' | 'homepage' | 'other';
+    side?: ('app' | 'server' | 'both') | null;
+    /**
+     * One line.
+     */
+    text: string;
+    /**
+     * Optional, plain text. Line breaks are kept.
+     */
+    details?: string | null;
+    /**
+     * Optional. Its alt text comes from Media.
+     */
+    image?: (number | null) | Media;
+    link?: {
+      url?: string | null;
+      label?: string | null;
+    };
+    id?: string | null;
+  }[];
+  knownIssues?:
+    | {
+        text: string;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -395,6 +467,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'dev-experiences';
         value: number | DevExperience;
+      } | null)
+    | ({
+        relationTo: 'releases';
+        value: number | Release;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -468,7 +544,6 @@ export interface CmsUsersSelect<T extends boolean = true> {
 export interface MediaSelect<T extends boolean = true> {
   alt?: T;
   caption?: T;
-  _objectKey?: T;
   updatedAt?: T;
   createdAt?: T;
   url?: T;
@@ -656,6 +731,52 @@ export interface DevExperiencesSelect<T extends boolean = true> {
   order?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "releases_select".
+ */
+export interface ReleasesSelect<T extends boolean = true> {
+  version?: T;
+  releaseDate?: T;
+  releaseType?: T;
+  headline?: T;
+  summary?: T;
+  cover?: T;
+  highlights?:
+    | T
+    | {
+        title?: T;
+        text?: T;
+        image?: T;
+        id?: T;
+      };
+  changes?:
+    | T
+    | {
+        type?: T;
+        area?: T;
+        side?: T;
+        text?: T;
+        details?: T;
+        image?: T;
+        link?:
+          | T
+          | {
+              url?: T;
+              label?: T;
+            };
+        id?: T;
+      };
+  knownIssues?:
+    | T
+    | {
+        text?: T;
+        id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -965,6 +1086,33 @@ export interface DeveloperProfile {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "updates-page".
+ */
+export interface UpdatesPage {
+  id: number;
+  title?: string | null;
+  intro?: string | null;
+  showTypeFilter?: boolean | null;
+  /**
+   * Releases shown before Show older releases.
+   */
+  initialCount?: number | null;
+  /**
+   * Releases each Show older releases adds.
+   */
+  olderStep?: number | null;
+  /**
+   * Empty = the title and intro above.
+   */
+  seo?: {
+    title?: string | null;
+    description?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home_select".
  */
 export interface HomeSelect<T extends boolean = true> {
@@ -1237,6 +1385,26 @@ export interface DeveloperProfileSelect<T extends boolean = true> {
         rows?: T;
         tone?: T;
         id?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "updates-page_select".
+ */
+export interface UpdatesPageSelect<T extends boolean = true> {
+  title?: T;
+  intro?: T;
+  showTypeFilter?: T;
+  initialCount?: T;
+  olderStep?: T;
+  seo?:
+    | T
+    | {
+        title?: T;
+        description?: T;
       };
   updatedAt?: T;
   createdAt?: T;
