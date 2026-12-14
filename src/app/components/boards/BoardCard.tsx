@@ -1,0 +1,226 @@
+"use client";
+import { forwardRef } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { Clock, Ellipsis, ListChecks } from "lucide-react";
+import { canDeleteTask } from "@/app/components/tasks/assignee";
+import { useTaskDone } from "@/app/components/tasks/useTaskDone";
+import { Button } from "@/app/components/ui/button";
+import { DoneCheck } from "@/app/components/ui/DoneCheck";
+import { doneTitleClasses } from "@/app/components/ui/doneMoment";
+import { Avatar } from "@/app/components/ui/display";
+import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import type { ProjectTask } from "@/app/contracts/responses";
+import { BOARD_COPY, cardDueText, isOverdue, subtaskText, type BoardCtx } from "@/lib/boards";
+import { cn } from "@/lib/utils";
+
+export interface CardActions {
+  /** Null when the card can't go that way (top or bottom, or a sort other than Manual). */
+  onMoveUp: (() => void) | null;
+  onMoveDown: (() => void) | null;
+  /** Null when this card can't leave its board (only its creator can move it). */
+  onMoveTo: (() => void) | null;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+const META = "flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 text-secondary";
+const PRIORITY_TEXT: Record<ProjectTask["priority"], string> = { High: "High", Medium: "Medium", Low: "Low" };
+export const KEY_HINT_ID = "board-card-keys";
+
+/** The face of a card, shared by the list and the drag picture. */
+export const CardFace = forwardRef<
+  HTMLLIElement,
+  {
+    task: ProjectTask;
+    ctx: BoardCtx;
+    shared: boolean;
+    done: boolean;
+    check: React.ReactNode;
+    menu?: React.ReactNode;
+    className?: string;
+    style?: React.CSSProperties;
+  } & Omit<React.HTMLAttributes<HTMLLIElement>, "style">
+>(({ task, ctx, shared, done, check, menu, className, style, ...rest }, ref) => {
+  const due = cardDueText(task, ctx);
+  const late = isOverdue(task, ctx.now);
+  const subs = subtaskText(task);
+  return (
+    <li
+      ref={ref}
+      style={style}
+      className={cn(
+        "flex items-start gap-1 rounded-card border border-border bg-surface-raised py-1.5 pl-1 pr-1 text-primary",
+        "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+        className
+      )}
+      {...rest}
+    >
+      {check}
+      <div className="min-w-0 flex-1 py-2">
+        <p className={cn("break-words leading-6", doneTitleClasses(done))}>{task.title}</p>
+        <div className={META}>
+          <span className={cn(task.priority === "High" && "font-bold text-primary")}>{PRIORITY_TEXT[task.priority]}</span>
+          {due ? (
+            <span className="inline-flex items-center gap-1">
+              {late ? <Clock aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" /> : null}
+              {due}
+            </span>
+          ) : null}
+          {subs ? (
+            <span className="inline-flex items-center gap-1" aria-label={`Subtasks ${subs} done`}>
+              <ListChecks aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" />
+              {subs}
+            </span>
+          ) : null}
+          {shared && task.assignee_id ? (
+            <Avatar
+              size="sm"
+              name={task.assignee_username ?? "?"}
+              label={task.assignee_id === ctx.userId ? "Assigned to you" : `Assigned to ${task.assignee_username ?? "a member"}`}
+            />
+          ) : null}
+        </div>
+      </div>
+      {menu}
+    </li>
+  );
+});
+CardFace.displayName = "CardFace";
+
+/**
+ * A board card (handover): check, title, priority, due ("Overdue · Mon", "Today", "Fri"), subtasks "1/4" and the
+ * assignee's initial. Pointer drag moves it (dnd-kit). Focused, it takes Alt ↑ / Alt ↓ (move), M (move to
+ * board), E (edit) and Delete; the options menu has the same.
+ */
+export function BoardCard({
+  task,
+  boardId,
+  ctx,
+  shared,
+  dragEnabled,
+  actions,
+  onTicked,
+  onStatusError,
+}: {
+  task: ProjectTask;
+  boardId: string;
+  ctx: BoardCtx;
+  shared: boolean;
+  dragEnabled: boolean;
+  actions: CardActions;
+  onTicked: (taskId: string) => void;
+  onStatusError: (message: string) => void;
+}) {
+  const done = useTaskDone(task, { onError: onStatusError });
+  const sortable = useSortable({ id: task.task_id, data: { boardId }, disabled: !dragEnabled });
+  const style: React.CSSProperties = {
+    transform: CSS.Translate.toString(sortable.transform),
+    transition: sortable.transition,
+  };
+  const canDelete = canDeleteTask(task);
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLLIElement>) => {
+    if (e.altKey && e.key === "ArrowUp" && actions.onMoveUp) {
+      e.preventDefault();
+      actions.onMoveUp();
+      return;
+    }
+    if (e.altKey && e.key === "ArrowDown" && actions.onMoveDown) {
+      e.preventDefault();
+      actions.onMoveDown();
+      return;
+    }
+    // Letter keys only on the card itself, never while a button inside it has focus.
+    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key.toLowerCase();
+    if (k === "m" && actions.onMoveTo) {
+      e.preventDefault();
+      actions.onMoveTo();
+    } else if (k === "e") {
+      e.preventDefault();
+      actions.onEdit();
+    } else if ((e.key === "Delete" || e.key === "Backspace") && canDelete) {
+      e.preventDefault();
+      actions.onDelete();
+    }
+  };
+
+  return (
+    <CardFace
+      ref={sortable.setNodeRef}
+      task={task}
+      ctx={ctx}
+      shared={shared}
+      done={done.done}
+      style={style}
+      tabIndex={0}
+      aria-label={task.title}
+      aria-describedby={KEY_HINT_ID}
+      data-task-id={task.task_id}
+      onKeyDown={onKeyDown}
+      className={cn(dragEnabled && "touch-manipulation", sortable.isDragging && "opacity-40")}
+      {...(dragEnabled ? sortable.listeners : {})}
+      check={
+        <DoneCheck
+          done={done.done}
+          title={task.title}
+          disabled={done.pending}
+          onToggle={() => {
+            if (!done.done) onTicked(task.task_id);
+            done.toggle();
+          }}
+        />
+      }
+      menu={
+        <Menu
+          trigger={
+            <Button variant="ghost" size="icon" aria-label={`Options for ${task.title}`} className="text-secondary">
+              <Ellipsis aria-hidden="true" strokeWidth={2} />
+            </Button>
+          }
+        >
+          <MenuItem disabled={!actions.onMoveUp} onSelect={() => actions.onMoveUp?.()}>
+            <span className="flex-1">{BOARD_COPY.moveUp}</span>
+            <kbd className="text-xs text-secondary">Alt ↑</kbd>
+          </MenuItem>
+          <MenuItem disabled={!actions.onMoveDown} onSelect={() => actions.onMoveDown?.()}>
+            <span className="flex-1">{BOARD_COPY.moveDown}</span>
+            <kbd className="text-xs text-secondary">Alt ↓</kbd>
+          </MenuItem>
+          <MenuItem disabled={!actions.onMoveTo} onSelect={() => actions.onMoveTo?.()}>
+            <span className="flex-1">{BOARD_COPY.moveTo}</span>
+            <kbd className="text-xs text-secondary">M</kbd>
+          </MenuItem>
+          <MenuItem onSelect={actions.onEdit}>
+            <span className="flex-1">{BOARD_COPY.edit}</span>
+            <kbd className="text-xs text-secondary">E</kbd>
+          </MenuItem>
+          {canDelete ? (
+            <>
+              <MenuSeparator />
+              <MenuItem destructive onSelect={actions.onDelete}>
+                <span className="flex-1">{BOARD_COPY.delete}</span>
+                <kbd className="text-xs">Del</kbd>
+              </MenuItem>
+            </>
+          ) : null}
+        </Menu>
+      }
+    />
+  );
+}
+
+/** A completed card under "Completed (n)": the filled check sets it back to Pending. */
+export function DoneCard({ task, ctx, shared, onStatusError }: { task: ProjectTask; ctx: BoardCtx; shared: boolean; onStatusError: (m: string) => void }) {
+  const done = useTaskDone(task, { onError: onStatusError });
+  return (
+    <CardFace
+      task={task}
+      ctx={ctx}
+      shared={shared}
+      done={done.done}
+      check={<DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={done.toggle} />}
+    />
+  );
+}

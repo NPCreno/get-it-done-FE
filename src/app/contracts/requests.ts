@@ -7,6 +7,12 @@ import {
   POMODORO_STYLES,
   PROJECT_STATUSES,
   APP_THEMES,
+  BOARD_ASSIGNEE_FILTERS,
+  BOARD_DUE_FILTERS,
+  BOARD_QUERY_MAX,
+  BOARD_SORTS,
+  BOARD_STATUS_FILTERS,
+  DASHBOARD_MODES,
   REPEAT_EVERY,
   TASK_PRIORITIES,
   TASK_STATUSES,
@@ -48,6 +54,8 @@ export const UpdatePreferencesRequestSchema = z.object({
   timeZone: z.string().min(1).max(64).optional(),
   /** RD-5 (BE RD-5a §3): never after the current month in the stored zone (the BE says 400). */
   monthReviewSeen: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
+  /** FEAT-15: the Legacy/Bulletin switch. Switching keeps the saved bulletin layout. */
+  dashboardMode: z.enum(DASHBOARD_MODES).optional(),
 });
 export type UpdatePreferencesRequest = z.infer<typeof UpdatePreferencesRequestSchema>;
 
@@ -179,6 +187,30 @@ export const SetTaskAssigneeRequestSchema = z.object({
   assignee_id: z.string().min(1).nullable(),
 });
 export type SetTaskAssigneeRequest = z.infer<typeof SetTaskAssigneeRequestSchema>;
+
+/**
+ * FEAT-15 `PATCH /tasks/:task_id/position`: land the task on `projectId`. `beforeId` = the card that ends up
+ * just above it (wins when both are sent), `afterId` = the card just below; neither = the top of the board.
+ */
+export const MoveTaskRequestSchema = z.object({
+  projectId: z.string().min(1).max(100),
+  beforeId: z.string().min(1).max(100).optional(),
+  afterId: z.string().min(1).max(100).optional(),
+});
+export type MoveTaskRequest = z.infer<typeof MoveTaskRequestSchema>;
+
+/** FEAT-15 `PUT /projects/:project_id/filters`: the whole set replaces what was saved. */
+export const PutBoardFiltersRequestSchema = z.object({
+  filters: z.object({
+    status: z.array(z.enum(BOARD_STATUS_FILTERS)),
+    priority: z.array(z.enum(TASK_PRIORITIES)),
+    due: z.array(z.enum(BOARD_DUE_FILTERS)),
+    assignee: z.enum(BOARD_ASSIGNEE_FILTERS),
+    q: z.string().max(BOARD_QUERY_MAX),
+  }),
+  sort: z.enum(BOARD_SORTS),
+});
+export type PutBoardFiltersRequest = z.infer<typeof PutBoardFiltersRequestSchema>;
 
 export const CreateSubTaskRequestSchema = z.object({
   task_id: z.string().min(1),

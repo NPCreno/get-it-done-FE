@@ -2,6 +2,11 @@ import { z } from "zod";
 import { API_TOKEN_RULES, ApiDate, Count, DateOnly, NullableText, OptionalText } from "./common";
 import {
   API_TOKEN_STATUSES,
+  BOARD_ASSIGNEE_FILTERS,
+  BOARD_DUE_FILTERS,
+  BOARD_SORTS,
+  BOARD_STATUS_FILTERS,
+  DASHBOARD_MODES,
   NOTIFICATION_ACTION_TYPES,
   NOTIFICATION_TYPES,
   PROJECT_ROLES,
@@ -83,6 +88,10 @@ export const ProjectTaskSchema = z.object({
   /** The creator (FEAT-09); members see other people's tasks here. */
   user_id: z.string().optional(),
   ...sharedTaskFields,
+  /** FEAT-15 boards: the manual order key (base-62, compare as plain strings); null = not ordered yet (top, newest first). */
+  position: z.string().nullable().default(null),
+  /** FEAT-15 boards: the subtasks, for the card's "1/4". Defaulted for an older backend. */
+  subInstances: z.array(SubTaskSchema).default([]),
 });
 export type ProjectTask = z.infer<typeof ProjectTaskSchema>;
 
@@ -368,6 +377,8 @@ export const NotificationPreferencesSchema = z.object({
   createdAt: ApiDate,
   /** RD-5 (BE RD-5a §3): the month ("YYYY-MM", user's zone) the month card was last opened or dismissed in. */
   monthReviewSeen: MonthKey.nullable().default(null),
+  /** FEAT-15: "legacy" or "bulletin"; null = never chosen (Legacy). The bulletin layout is kept when switching back. */
+  dashboardMode: z.enum(DASHBOARD_MODES).nullable().default(null),
 });
 export type NotificationPreferences = z.infer<typeof NotificationPreferencesSchema>;
 
@@ -552,3 +563,31 @@ export type OAuthGrant = z.infer<typeof OAuthGrantSchema>;
 
 export const OAuthGrantListSchema = OAuthGrantSchema.array();
 export type OAuthGrantList = z.infer<typeof OAuthGrantListSchema>;
+
+// ------------------------------------------------------- FEAT-15 boards
+
+/** `PATCH /tasks/:task_id/position`: the moved task's new place. */
+export const MovedTaskSchema = z.object({
+  task_id: z.string(),
+  project_id: z.string(),
+  position: z.string(),
+  assignee_id: z.string().nullable(),
+});
+export type MovedTask = z.infer<typeof MovedTaskSchema>;
+
+/** One board's saved filter set (per user). Every list empty and q "" means no filter. */
+export const BoardFilterSetSchema = z.object({
+  status: z.array(z.enum(BOARD_STATUS_FILTERS)).default([]),
+  priority: z.array(z.enum(TASK_PRIORITIES)).default([]),
+  due: z.array(z.enum(BOARD_DUE_FILTERS)).default([]),
+  assignee: z.enum(BOARD_ASSIGNEE_FILTERS).default("anyone"),
+  q: z.string().default(""),
+});
+export type BoardFilterSet = z.infer<typeof BoardFilterSetSchema>;
+
+/** `GET|PUT /projects/:project_id/filters`. */
+export const BoardFiltersSchema = z.object({
+  filters: BoardFilterSetSchema,
+  sort: z.enum(BOARD_SORTS).default("manual"),
+});
+export type BoardFilters = z.infer<typeof BoardFiltersSchema>;

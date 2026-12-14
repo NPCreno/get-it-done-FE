@@ -20,6 +20,8 @@ import {
   oauthGrantPath,
   oauthGrantsPath,
   taskAssigneePath,
+  taskPositionPath,
+  boardFiltersPath,
   projectPath,
   projectsOverviewPath,
   projectSummaryPath,
@@ -76,6 +78,10 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   oauthGrantRevoke: { build: () => oauthGrantPath(ID), values: { id: ID } },
   // FEAT-09 shared tasks
   taskAssignee: { build: () => taskAssigneePath(ID), values: { task_id: ID } },
+  // FEAT-15 boards
+  taskPosition: { build: () => taskPositionPath(ID), values: { task_id: ID } },
+  boardFilters: { build: () => boardFiltersPath(ID), values: { project_id: ID } },
+  boardFiltersUpdate: { build: () => boardFiltersPath(ID), values: { project_id: ID } },
   // R3 (RB-1)
   projectUpdate: { build: () => projectPath(ID), values: { project_id: ID } },
   projectsOverview: { build: () => projectsOverviewPath(), values: {} },

@@ -20,6 +20,9 @@
     "cms:portfolio-media": "node scripts/cms-setup-guard.mjs cms:portfolio-media && payload cms-portfolio-media"
   },
   "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@lottiefiles/dotlottie-web": "^0.46.0",
     "@payloadcms/db-postgres": "3.94.2",
     "@payloadcms/next": "3.94.2",

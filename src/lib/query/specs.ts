@@ -9,7 +9,13 @@ import {
   getTasksByUser,
   getToday,
 } from "@/app/api/taskRequests";
-import { getProjectById, getProjectsForUser, getProjectSummary, getProjectsOverview } from "@/app/api/projectsRequests";
+import {
+  getBoardFilters,
+  getProjectById,
+  getProjectsForUser,
+  getProjectSummary,
+  getProjectsOverview,
+} from "@/app/api/projectsRequests";
 import { getRecoveryCodes, getUser } from "@/app/api/userRequests";
 import { getApiTokens } from "@/app/api/tokensRequests";
 import { checkOAuthAuthorize, getOAuthGrants } from "@/app/api/oauthRequests";
@@ -51,6 +57,12 @@ export const projectsOverviewSpec = (id: string, tz: string) => ({
 export const projectSummarySpec = (id: string, projectId: string, tz: string) => ({
   queryKey: qk.projectSummary(id, projectId, tz),
   queryFn: async ({ signal }: Ctx) => unwrap(await getProjectSummary(projectId, tz, { signal })),
+});
+
+/** FEAT-15 my saved filters and sort for one board. */
+export const boardFiltersSpec = (id: string, projectId: string) => ({
+  queryKey: qk.boardFilters(id, projectId),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getBoardFilters(projectId, { signal })),
 });
 
 export const upcomingSpec = (id: string, w: TaskWindow) => ({

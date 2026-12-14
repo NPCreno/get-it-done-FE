@@ -4,6 +4,7 @@ import { selectableProjects } from "@/app/components/tasks/assignee";
 import {
   EMPTY_COPY,
   focusText,
+  layoutFromParam,
   numberWord,
   percentDone,
   projectsHref,
@@ -67,6 +68,15 @@ describe("tabs", () => {
     expect(tabFromParam("whatever")).toBe("active");
     expect(projectsHref("active")).toBe("/projects");
     expect(projectsHref("finished")).toBe("/projects?tab=finished");
+  });
+
+  it("FEAT-15b: ?view=boards picks the Boards layout and the href keeps both", () => {
+    expect(layoutFromParam("boards")).toBe("boards");
+    expect(layoutFromParam(null)).toBe("list");
+    expect(layoutFromParam("grid")).toBe("list");
+    expect(projectsHref("active", "boards")).toBe("/projects?view=boards");
+    expect(projectsHref("archived", "boards")).toBe("/projects?tab=archived&view=boards");
+    expect(projectsHref("finished", "list")).toBe("/projects?tab=finished");
   });
 
   it("labels as drawn: counts on Active and Finished only", () => {
