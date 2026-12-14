@@ -3,7 +3,7 @@ import { formatReleaseDate, releaseId } from "@/features/updates/select";
 import type { Release } from "@/features/updates/types";
 import { ChangeGroups } from "./ChangeRow";
 import { CopyLinkButton } from "./CopyLinkButton";
-import { FOCUS, ReleaseTypeBadge } from "./parts";
+import { ReleaseTypeBadge } from "./parts";
 
 /**
  * UPD-01 (handover §6–§7, §9): one release. `<article aria-labelledby>` with the headline as its h2; the version is
@@ -33,7 +33,7 @@ export function ReleaseEntry({ release, flash }: { release: Release; flash?: boo
         <ReleaseTypeBadge type={release.releaseType} />
       </header>
       <div className="flex min-w-0 flex-col gap-[18px]">
-        <h2 id={titleId} tabIndex={-1} className={`rounded-[4px] font-body text-[21px] font-semibold leading-[1.25] md:text-[24px] ${FOCUS}`}>
+        <h2 id={titleId} tabIndex={-1} className="font-body text-[21px] font-semibold leading-[1.25] outline-none md:text-[24px]">
           {release.headline}
         </h2>
         {release.summary ? <p className="max-w-[680px] text-[16px] leading-[26px] text-secondary">{release.summary}</p> : null}

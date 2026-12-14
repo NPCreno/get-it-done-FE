@@ -124,9 +124,19 @@ describe("UPD-01 filter and paging", () => {
   });
 
   it("loads the next step after a version", () => {
-    expect(olderThan(list, "1.4.0", 2)).toEqual({ releases: [list[2], list[3]], hasMore: true });
-    expect(olderThan(list, "1.2.0", 2)).toEqual({ releases: [list[4]], hasMore: false });
-    expect(olderThan(list, "9.9.9", 2)).toEqual({ releases: [], hasMore: false });
+    const at = (v: string) => stubsOf(list).find((r) => r.version === v)!;
+    expect(olderThan(list, at("1.4.0"), 2)).toEqual({ releases: [list[2], list[3]], hasMore: true });
+    expect(olderThan(list, at("1.2.0"), 2)).toEqual({ releases: [list[4]], hasMore: false });
+    expect(olderThan(list, at("1.1.0"), 2)).toEqual({ releases: [], hasMore: false });
+  });
+
+  it("keeps paging when the cursor release is gone (unpublished, or a draft seen only in preview)", () => {
+    const cursor = { version: list[1].version, releaseDate: list[1].releaseDate };
+    const without = list.filter((r) => r.version !== cursor.version);
+    expect(olderThan(without, cursor, 2)).toEqual({ releases: [list[2], list[3]], hasMore: true });
+    // A draft-only release between two published ones: paging starts after its position.
+    const draft = { version: "1.3.5", releaseDate: list[2].releaseDate };
+    expect(olderThan(list, draft, 5).releases.map((r) => r.version)).toEqual(list.slice(2).map((r) => r.version));
   });
 
   it("builds paths, dates and descriptions", () => {

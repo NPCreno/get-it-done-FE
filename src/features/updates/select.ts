@@ -95,12 +95,16 @@ export function initialView(releases: Release[], all: ReleaseStub[], { initialCo
   return { releases: releases.slice(0, count), hasMore: releases.length > count };
 }
 
-/** "Show older": the next `step` releases after `afterVersion` (already filtered, newest first). */
-export function olderThan(releases: Release[], afterVersion: string, step: number): InitialView {
-  const idx = releases.findIndex((r) => r.version === afterVersion);
-  if (idx < 0) return { releases: [], hasMore: false };
-  const next = releases.slice(idx + 1, idx + 1 + step);
-  return { releases: next, hasMore: releases.length > idx + 1 + step };
+export const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * "Show older": the next `step` releases that sort after `after` (already filtered, newest first). The cursor is a
+ * position (release date, then version), not a lookup, so paging carries on when the cursor release itself has been
+ * unpublished or filtered out since the page loaded.
+ */
+export function olderThan(releases: Release[], after: ReleaseStub, step: number): InitialView {
+  const rest = releases.filter((r) => newestFirst(r, after) > 0);
+  return { releases: rest.slice(0, step), hasMore: rest.length > step };
 }
 
 /** `/updates/1.8.0`, keeping `?type=`. */

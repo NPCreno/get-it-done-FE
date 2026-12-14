@@ -183,6 +183,7 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   ALTER TABLE "_releases_v_version_known_issues" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "_releases_v" DISABLE ROW LEVEL SECURITY;
   ALTER TABLE "updates_page" DISABLE ROW LEVEL SECURITY;
+  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_releases_fk";
   DROP TABLE "releases_highlights" CASCADE;
   DROP TABLE "releases_changes" CASCADE;
   DROP TABLE "releases_known_issues" CASCADE;
@@ -192,8 +193,6 @@ export async function down({ db }: MigrateDownArgs): Promise<void> {
   DROP TABLE "_releases_v_version_known_issues" CASCADE;
   DROP TABLE "_releases_v" CASCADE;
   DROP TABLE "updates_page" CASCADE;
-  ALTER TABLE "payload_locked_documents_rels" DROP CONSTRAINT "payload_locked_documents_rels_releases_fk";
-  
   DROP INDEX "payload_locked_documents_rels_releases_id_idx";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "releases_id";
   DROP TYPE "public"."enum_releases_changes_type";

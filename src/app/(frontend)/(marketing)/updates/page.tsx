@@ -26,7 +26,7 @@ export default async function Updates({ searchParams }: Props) {
   const [content, home, draft, params] = await Promise.all([getUpdatesContent(), getHomeContent(), draftMode(), searchParams]);
   return (
     <>
-      <UpdatesPage content={content} header={home.header} type={parseTypeParam(params.type)} />
+      <UpdatesPage content={content} header={home.header} type={parseTypeParam(params.type)} showAll={draft.isEnabled} />
       {draft.isEnabled && <PreviewRefresh />}
     </>
   );

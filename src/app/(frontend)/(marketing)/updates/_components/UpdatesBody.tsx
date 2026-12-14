@@ -1,13 +1,17 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import LoadError from "@/app/components/LoadError";
+import ToastHost from "@/app/components/ToastHost";
+import { useToastController } from "@/hooks/useToastController";
+import type { ApiFailure } from "@/lib/apiClient";
 import { CHANGE_TYPE_LABELS } from "@/features/updates/labels";
 import { releaseId, updatesPath } from "@/features/updates/select";
 import type { ChangeType, Release, ReleaseStub } from "@/features/updates/types";
 import { cn } from "@/lib/utils";
 import { loadOlderReleases } from "../actions";
-import { AnnounceContext, UpdatesAnnouncer } from "./CopyLinkButton";
+import { AnnounceContext } from "./CopyLinkButton";
 import { ReleaseEntry } from "./ReleaseEntry";
 import { FOCUS } from "./parts";
 
@@ -28,29 +32,39 @@ type Props = {
 
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/** A thrown server action carries no status: offline reads as a network failure, anything else as a server one. */
+const olderFailure = (): ApiFailure =>
+  typeof navigator !== "undefined" && navigator.onLine === false
+    ? { ok: false, status: 0, kind: "network", message: "" }
+    : { ok: false, status: 500, kind: "http", message: "" };
+
 /**
  * UPD-01 (handover §4–§8): everything on `/updates` that reacts to the reader: the type filter, the version rail and
- * its scroll-spy, "Show older releases", the deep-link scroll and flash, and the "Link copied" announcer. The page
- * keys it by type and focus version, so a filter change starts from the server's first render again.
+ * its scroll-spy, "Show older releases", the deep-link scroll and flash, and "Link copied" (the page's one shared
+ * toast). It stays mounted across filter changes and refreshes, so the filter keeps keyboard focus; a new server
+ * snapshot (another filter, another version, or an editor's saved preview) replaces the client's release list.
  */
 export function UpdatesBody({ initial, hasMore: initialHasMore, all, matching, types, type, focusVersion, showTypeFilter }: Props) {
   const router = useRouter();
-  const pathname = usePathname();
+  const toast = useToastController();
   const [releases, setReleases] = useState(initial);
   const [hasMore, setHasMore] = useState(initialHasMore);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState<ApiFailure | null>(null);
   const [loading, startLoading] = useTransition();
   const [active, setActive] = useState<string | undefined>(focusVersion ?? initial[0]?.version);
   const [flash, setFlash] = useState<string | undefined>();
-  const [message, setMessage] = useState("");
-  const messageTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const announce = useCallback((text: string) => {
-    clearTimeout(messageTimer.current);
-    setMessage(text);
-    messageTimer.current = setTimeout(() => setMessage(""), 1500);
-  }, []);
-  useEffect(() => () => clearTimeout(messageTimer.current), []);
+  // A new server snapshot (filter, version, or a preview refresh after an editor saves): start again from it.
+  const [snapshot, setSnapshot] = useState(initial);
+  if (snapshot !== initial) {
+    setSnapshot(initial);
+    setReleases(initial);
+    setHasMore(initialHasMore);
+    setLoadError(null);
+    setActive(focusVersion ?? initial[0]?.version);
+  }
+
+  const announce = useCallback((text: string) => toast.success(text), [toast]);
 
   const loaded = useMemo(() => new Set(releases.map((r) => r.version)), [releases]);
   const matches = useMemo(() => new Set(matching), [matching]);
@@ -72,7 +86,8 @@ export function UpdatesBody({ initial, hasMore: initialHasMore, all, matching, t
     [releases, type],
   );
 
-  // Deep link (`/updates/1.8.0`): scroll to the release once, focus its title and flash its outline for 2 s.
+  // Deep link (`/updates/1.8.0`): scroll to the release, focus its title and flash its outline for 2 s. Once per
+  // focus version: a preview refresh or a filter change does not jump the reader back.
   useEffect(() => {
     if (!focusVersion) return;
     if (goTo(focusVersion, { updateUrl: false })) {
@@ -80,25 +95,34 @@ export function UpdatesBody({ initial, hasMore: initialHasMore, all, matching, t
       const t = setTimeout(() => setFlash(undefined), 2000);
       return () => clearTimeout(t);
     }
-    // Runs once per mount; the page remounts this component when the focus changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [focusVersion]);
 
-  // Scroll-spy: the release crossing the line 30% down the viewport is "in view".
+  // Scroll-spy: the release crossing the line 30% down the viewport is "in view". The band is set in pixels from
+  // the viewport's height (a percentage rootMargin is not reliable across browsers), and rebuilt on resize.
+  const [viewportHeight, setViewportHeight] = useState(0);
+  useEffect(() => {
+    const read = () => setViewportHeight(window.innerHeight);
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
   useEffect(() => {
     const articles = Array.from(document.querySelectorAll<HTMLElement>("[data-release]"));
-    if (!articles.length || typeof IntersectionObserver === "undefined") return;
+    if (!viewportHeight || !articles.length || typeof IntersectionObserver === "undefined") return;
+    const top = Math.round(viewportHeight * 0.3);
+    const bottom = Math.max(0, viewportHeight - top - 1);
     const observer = new IntersectionObserver(
       (entries) => {
         const hit = entries.find((e) => e.isIntersecting);
         const version = hit?.target.getAttribute("data-release");
         if (version) setActive(version);
       },
-      { rootMargin: "-30% 0px -69% 0px" },
+      { rootMargin: `-${top}px 0px -${bottom}px 0px` },
     );
     articles.forEach((a) => observer.observe(a));
     return () => observer.disconnect();
-  }, [releases]);
+  }, [releases, viewportHeight]);
 
   function pick(version: string) {
     if (loaded.has(version)) {
@@ -110,21 +134,23 @@ export function UpdatesBody({ initial, hasMore: initialHasMore, all, matching, t
     router.push(matches.has(version) ? updatesPath(version, type) : updatesPath(version), { scroll: false });
   }
 
+  // A filter change keeps the reader's place: always `/updates?type=…`, never a version page (which would scroll
+  // back to that version and flash it).
   function setType(next: ChangeType | undefined) {
-    router.replace(next ? `${pathname}?type=${next}` : pathname, { scroll: false });
+    router.replace(updatesPath(undefined, next), { scroll: false });
   }
 
   function showOlder() {
     const last = releases[releases.length - 1];
     if (!last) return;
-    setLoadError(false);
+    setLoadError(null);
     startLoading(async () => {
       try {
-        const next = await loadOlderReleases({ afterVersion: last.version, type });
+        const next = await loadOlderReleases({ afterVersion: last.version, afterDate: last.releaseDate, type });
         setReleases((current) => [...current, ...next.releases.filter((r) => !current.some((c) => c.version === r.version))]);
         setHasMore(next.hasMore);
       } catch {
-        setLoadError(true);
+        setLoadError(olderFailure());
       }
     });
   }
@@ -151,10 +177,16 @@ export function UpdatesBody({ initial, hasMore: initialHasMore, all, matching, t
               ) : null}
             </div>
           )}
-          {hasMore || loading || loadError ? <ShowOlder loading={loading} error={loadError} onClick={showOlder} /> : null}
+          {loadError ? (
+            <div className="border-t border-border pt-8">
+              <LoadError widget="older releases" failure={loadError} onRetry={showOlder} retrying={loading} variant="compact" />
+            </div>
+          ) : hasMore || loading ? (
+            <ShowOlder loading={loading} onClick={showOlder} />
+          ) : null}
         </div>
       </div>
-      <UpdatesAnnouncer message={message} />
+      <ToastHost controller={toast} />
     </AnnounceContext.Provider>
   );
 }
@@ -210,7 +242,9 @@ type RailProps = {
 
 /**
  * The version rail. From 768 px a sticky column (160 px, 200 px from 1100 px); below, a sticky strip of chips that
- * scrolls sideways. A version the type filter hides is greyed and opens without the filter.
+ * scrolls sideways. With a type filter on, versions that have rows of that type are strong (primary text) and the rest
+ * stay secondary (a dashed chip on phones), both AA; a hidden version opens without the filter. No opacity: it would
+ * take the link text below 4.5:1.
  */
 function VersionRail({ all, active, loaded, matches, type, onPick }: RailProps) {
   const stripRef = useRef<HTMLUListElement>(null);
@@ -245,8 +279,11 @@ function VersionRail({ all, active, loaded, matches, type, onPick }: RailProps) 
                   className={cn(
                     "flex min-h-11 items-center justify-between gap-2 px-3 text-[15px] leading-5 md:min-h-9",
                     FOCUS,
-                    on ? "bg-accent-subtle font-semibold text-primary shadow-[inset_-2px_0_0_var(--accent-fill)]" : "text-secondary hover:text-primary",
-                    dim && "opacity-50",
+                    on
+                      ? "bg-accent-subtle font-semibold text-primary shadow-[inset_-2px_0_0_var(--accent-fill)]"
+                      : type && !dim
+                        ? "font-semibold text-primary"
+                        : "text-secondary hover:text-primary",
                   )}
                 >
                   <span>{r.version}</span>
@@ -257,7 +294,7 @@ function VersionRail({ all, active, loaded, matches, type, onPick }: RailProps) 
         </ul>
       </nav>
       <nav aria-label="Versions" className="sticky top-0 z-20 -mx-5 border-b border-border bg-surface px-5 py-2 md:hidden">
-        <ul ref={stripRef} className="flex gap-2 overflow-x-auto">
+        <ul ref={stripRef} className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {all.map((r) => {
             const on = r.version === active;
             const dim = !matches.has(r.version);
@@ -268,7 +305,11 @@ function VersionRail({ all, active, loaded, matches, type, onPick }: RailProps) 
                   onClick={click(r.version)}
                   aria-current={on ? "true" : undefined}
                   aria-label={dim ? label(r.version) : undefined}
-                  className={cn(CHIP, on ? "border-transparent bg-accent-subtle text-primary" : "border-border text-secondary", dim && "opacity-50")}
+                  className={cn(
+                    CHIP,
+                    on ? "border-transparent bg-accent-subtle text-primary" : type && !dim ? "border-border-strong text-primary" : "border-border text-secondary",
+                    type && dim && "border-dashed",
+                  )}
                 >
                   {r.version}
                 </a>
@@ -281,7 +322,7 @@ function VersionRail({ all, active, loaded, matches, type, onPick }: RailProps) 
   );
 }
 
-function ShowOlder({ loading, error, onClick }: { loading: boolean; error: boolean; onClick: () => void }) {
+function ShowOlder({ loading, onClick }: { loading: boolean; onClick: () => void }) {
   return (
     <div className="flex flex-col items-start gap-4 border-t border-border pt-8">
       {loading ? (
@@ -291,18 +332,13 @@ function ShowOlder({ loading, error, onClick }: { loading: boolean; error: boole
           <div className="h-5 w-2/3 animate-pulse rounded-md bg-surface-sunken motion-reduce:animate-none" />
         </div>
       ) : null}
-      {error ? (
-        <p role="alert" className="text-[15px] leading-6">
-          Older releases didn&apos;t load.
-        </p>
-      ) : null}
       <button
         type="button"
         onClick={onClick}
         disabled={loading}
         className={`inline-flex h-11 items-center rounded-full border border-border-strong bg-surface-raised px-5 text-[15px] font-semibold text-primary hover:bg-surface-sunken disabled:opacity-60 ${FOCUS}`}
       >
-        {loading ? "Loading…" : error ? "Try again" : "Show older releases"}
+        {loading ? "Loading…" : "Show older releases"}
       </button>
     </div>
   );

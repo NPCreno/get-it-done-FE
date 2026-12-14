@@ -50,7 +50,7 @@ export default async function UpdatesRelease({ params, searchParams }: Props) {
   const [home, draft] = await Promise.all([getHomeContent(), draftMode()]);
   return (
     <>
-      <UpdatesPage content={found.content} header={home.header} type={parseTypeParam(query.type)} focusVersion={found.release.version} />
+      <UpdatesPage content={found.content} header={home.header} type={parseTypeParam(query.type)} focusVersion={found.release.version} showAll={draft.isEnabled} />
       {draft.isEnabled && <PreviewRefresh />}
     </>
   );
