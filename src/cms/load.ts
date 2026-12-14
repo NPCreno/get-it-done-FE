@@ -2,11 +2,15 @@ import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
 import { cache } from "react";
 import type { Payload } from "payload";
+import { CODE_RELEASES, CODE_UPDATES_SETTINGS } from "../features/updates/content/releases";
+import { sortReleases } from "../features/updates/select";
+import type { UpdatesContent } from "../features/updates/types";
 import { CODE_DEVELOPER, CODE_HOME } from "./codeContent";
 import { CmsEmptyError, CmsTimeoutError, describeCmsError } from "./errors";
 import { cmsEnabled } from "./enabled";
 import { toDeveloperContent } from "./map/developer";
 import { toHomeContent } from "./map/home";
+import { toReleases, toUpdatesSettings } from "./map/updates";
 import { CMS_TAGS } from "./revalidate";
 import type { DeveloperSource, HomeContent } from "./types";
 
@@ -94,8 +98,35 @@ async function fetchDeveloper(draft: boolean): Promise<DeveloperSource> {
   return source;
 }
 
+/**
+ * UPD-01: the `updates-page` global and every published release in one call. Releases are few and light (a few
+ * change rows each), so the page, the rail, "Show older" and the sitemap all slice this one cached list instead of
+ * paging the database. `depth: 1` brings each image's URL and alt text.
+ */
+async function fetchUpdates(draft: boolean): Promise<UpdatesContent> {
+  const payload = await payloadClient();
+  const [page, releases] = await Promise.all([
+    payload.findGlobal({ slug: "updates-page", overrideAccess: true, depth: 0 }),
+    payload.find({
+      collection: "releases",
+      draft,
+      overrideAccess: true,
+      depth: 1,
+      limit: 500,
+      sort: "-releaseDate",
+      pagination: false,
+      ...(draft ? {} : { where: { _status: { equals: "published" } } }),
+    }),
+  ]);
+  return { settings: toUpdatesSettings(page), releases: toReleases(releases.docs) };
+}
+
 const cachedHome = unstable_cache(() => fetchHome(false), ["cms-home"], { tags: [CMS_TAGS.home], revalidate: false });
 const cachedDeveloper = unstable_cache(() => fetchDeveloper(false), ["cms-developer"], { tags: [CMS_TAGS.developer], revalidate: false });
+const cachedUpdates = unstable_cache(() => fetchUpdates(false), ["cms-updates"], { tags: [CMS_TAGS.releases, CMS_TAGS.updatesPage], revalidate: false });
+
+/** UPD-01: the code release history (the fallback), newest first. */
+export const CODE_UPDATES: UpdatesContent = { settings: CODE_UPDATES_SETTINGS, releases: sortReleases(CODE_RELEASES) };
 
 async function isDraft(allowDraft: boolean): Promise<boolean> {
   if (!allowDraft) return false;
@@ -118,4 +149,15 @@ export const getDeveloperContent = cache(async (allowDraft: boolean = true): Pro
   const enabled = cmsEnabled() && !isBuild();
   const draft = enabled && (await isDraft(allowDraft));
   return loadWithFallback({ label: "developer", enabled, fetch: () => (draft ? fetchDeveloper(true) : cachedDeveloper()), fallback: CODE_DEVELOPER });
+});
+
+/**
+ * UPD-01: the `/updates` settings and published releases, newest first. With the CMS off or failing, the code
+ * history. An empty CMS list is a real answer (no releases published yet), not a failure. `allowDraft: false` for
+ * the sitemap and the "Show older" action, which never show drafts.
+ */
+export const getUpdatesContent = cache(async (allowDraft: boolean = true): Promise<UpdatesContent> => {
+  const enabled = cmsEnabled() && !isBuild();
+  const draft = enabled && (await isDraft(allowDraft));
+  return loadWithFallback({ label: "updates", enabled, fetch: () => (draft ? fetchUpdates(true) : cachedUpdates()), fallback: CODE_UPDATES });
 });

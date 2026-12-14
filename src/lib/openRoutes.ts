@@ -6,8 +6,9 @@
  * DEV-01c (plan 60): `/developer` and its case studies (a prefix), for recruiters signed in or not.
  * FEAT-02 (plan 69b): `/reset-password`, the email link's page. Open, not public: a signed-in visitor must not be
  * redirected, because a redirect keeps the `#token` fragment and would carry it to `/dashboard`.
+ * UPD-01: `/updates` and each `/updates/x.y.z` (a prefix), the public release history.
  */
-export const openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/developer", "/reset-password"] as const;
+export const openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/developer", "/reset-password", "/updates"] as const;
 
 /** `/demo` and `/demo/x` are open; `/demonstration` and `/dashboard` are not. */
 export function isOpenRoute(pathname: string): boolean {

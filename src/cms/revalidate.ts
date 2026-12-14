@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 
-/** CMS-01 (plan 62 §3): the cache tags of the two loaders. */
-export const CMS_TAGS = { home: "cms:home", developer: "cms:developer" } as const;
+/** CMS-01 (plan 62 §3): the cache tags of the loaders. UPD-01 adds the release history and its page settings. */
+export const CMS_TAGS = { home: "cms:home", developer: "cms:developer", releases: "cms:releases", updatesPage: "cms:updates-page" } as const;
 export type CmsTag = (typeof CMS_TAGS)[keyof typeof CMS_TAGS];
 
 type Doc = { _status?: string | null } | null | undefined;
@@ -38,14 +38,14 @@ export const cacheApi = {
 };
 
 /**
- * Expires `tag` (and the sitemap, for projects) when published content changed. `{ expire: 0 }`: the next
+ * Expires `tag` (one or several; and the sitemap, for projects and releases) when published content changed. `{ expire: 0 }`: the next
  * request reads fresh content, not a stale copy (Next 16's `revalidateTag` needs a profile). Outside a Next
  * request (a CLI script) there is no cache to expire, so a failure is ignored.
  */
-export function revalidateCms(tag: CmsTag, args: RevalidateArgs, { sitemap = false }: { sitemap?: boolean } = {}): boolean {
+export function revalidateCms(tag: CmsTag | CmsTag[], args: RevalidateArgs, { sitemap = false }: { sitemap?: boolean } = {}): boolean {
   if (!shouldRevalidate(args)) return false;
   try {
-    cacheApi.revalidateTag(tag);
+    for (const t of Array.isArray(tag) ? tag : [tag]) cacheApi.revalidateTag(t);
     if (sitemap) cacheApi.revalidatePath("/sitemap.xml");
   } catch {
     /* not inside a Next request: nothing is cached */
@@ -54,7 +54,7 @@ export function revalidateCms(tag: CmsTag, args: RevalidateArgs, { sitemap = fal
 }
 
 /** Payload hooks for a collection or global whose content `tag` caches. */
-export function revalidateHooks(tag: CmsTag, opts: { sitemap?: boolean } = {}) {
+export function revalidateHooks(tag: CmsTag | CmsTag[], opts: { sitemap?: boolean } = {}) {
   const run = (args: RevalidateArgs) => {
     revalidateCms(tag, args, opts);
   };

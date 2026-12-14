@@ -24,8 +24,8 @@ export const Media: CollectionConfig = {
   slug: "media",
   admin: { description: MEDIA_UPLOAD_HINT },
   access: { ...editorsOnly, create: createAccess },
-  // A changed alt text or caption changes the portfolio tiles that show the image.
-  hooks: revalidateHooks(CMS_TAGS.developer),
+  // A changed alt text or caption changes the portfolio tiles and the release entries (UPD-01) that show the image.
+  hooks: revalidateHooks([CMS_TAGS.developer, CMS_TAGS.releases]),
   upload: {
     staticDir: "media",
     mimeTypes: ["image/png", "image/jpeg", "image/webp", "image/avif"],
