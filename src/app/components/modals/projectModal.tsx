@@ -82,7 +82,7 @@ export default function ProjectModal({ isOpen, onClose, formik, errors, submitFo
       }
     >
       <form
-        className="flex flex-col gap-4"
+        className="flex min-w-0 flex-col gap-4"
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
@@ -124,7 +124,7 @@ export default function ProjectModal({ isOpen, onClose, formik, errors, submitFo
           }}
           error={errors.color}
         />
-        <div className="flex flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <div className="flex min-h-5 items-center justify-between gap-2">
             <label htmlFor={dueId} className={fieldLabelClasses}>
               Due Date

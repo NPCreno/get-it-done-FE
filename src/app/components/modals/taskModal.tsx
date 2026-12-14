@@ -6,6 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { Button } from "@/app/components/ui/button";
 import { Switch } from "@/app/components/ui/controls";
 import { assigneeAfterProjectChange } from "@/app/components/tasks/assignee";
+import { showProjectField } from "@/app/components/tasks/projectFieldRules";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
 import {
   firstInvalidField,
@@ -131,6 +132,13 @@ export default function TaskModal({
     })),
   ];
 
+  // UX-06b: no projects yet, no Project field.
+  const hasProjectField = showProjectField({
+    optionCount: projectOptions.length,
+    preselected: Boolean(preselectedProject),
+    projectId: formik.values.project_id,
+  });
+
   const clearAllData = () => {
     formik.setFieldValue("title", "");
     formik.setFieldValue("description", "");
@@ -224,7 +232,7 @@ export default function TaskModal({
             />
           </div>
 
-          <div className={C.two}>
+          <div className={hasProjectField ? C.two : undefined}>
             <div data-field="priority" className="min-w-0">
               <InputBox
                 type="dropdown"
@@ -236,6 +244,7 @@ export default function TaskModal({
                 error={formik.errors.priority}
               />
             </div>
+            {hasProjectField ? (
             <div data-field="project" className="min-w-0">
               <InputBox
                 type="dropdown"
@@ -261,6 +270,7 @@ export default function TaskModal({
                 disabled={preselectedProject ? true : false}
               />
             </div>
+            ) : null}
           </div>
 
           {/* FEAT-09 (not drawn on board 14): the Assignee field on its own row. */}
