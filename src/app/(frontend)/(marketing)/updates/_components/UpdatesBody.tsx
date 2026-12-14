@@ -257,7 +257,7 @@ function VersionRail({ all, active, loaded, matches, type, onPick }: RailProps) 
         </ul>
       </nav>
       <nav aria-label="Versions" className="sticky top-0 z-20 -mx-5 border-b border-border bg-surface px-5 py-2 md:hidden">
-        <ul ref={stripRef} className="flex gap-2 overflow-x-auto">
+        <ul ref={stripRef} className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {all.map((r) => {
             const on = r.version === active;
             const dim = !matches.has(r.version);
