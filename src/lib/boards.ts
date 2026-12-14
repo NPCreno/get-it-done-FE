@@ -47,6 +47,7 @@ export const BOARD_COPY = {
   newBoard: "New board",
   emptyTitle: "Nothing on this board yet",
   emptyBody: "Add the first task, or drag one here from another board.",
+  emptyArchivedBody: "This board is archived, so it stays as it is.",
   noMatch: "No tasks match these filters.",
   clear: "Clear",
   clearAll: "Clear all",
@@ -96,8 +97,12 @@ export function inDueBucket(t: Pick<BoardTask, "status" | "due_date">, bucket: B
   if (bucket === "overdue") return isOverdue(t, ctx.now);
   const off = dayOffset(t.due_date, ctx.now, ctx.tz);
   if (bucket === "today") return off === 0;
-  const daysLeftInWeek = 6 - ((localParts(ctx.now, ctx.tz).weekday + 6) % 7);
-  return off >= 0 && off <= daysLeftInWeek;
+  return off >= 0 && off <= daysLeftInWeek(ctx);
+}
+
+/** Days from today to Sunday in the user's zone (0 on a Sunday): the rest of this calendar week. */
+function daysLeftInWeek(ctx: Pick<BoardCtx, "now" | "tz">): number {
+  return 6 - ((localParts(ctx.now, ctx.tz).weekday + 6) % 7);
 }
 
 /** Does a card pass the board's filters? Lists are OR within a group, AND across groups. */
@@ -196,16 +201,21 @@ export interface BoardView<T extends BoardTask> {
 
 /**
  * One board's cards. `holdOpen` keeps a just-ticked card in the open list for the done moment before it
- * moves down to Completed.
+ * moves down to Completed; it maps the card to the status it had before the tick.
  */
 export function boardView<T extends BoardTask>(
   tasks: readonly T[],
   saved: BoardFilters,
   ctx: BoardCtx,
-  holdOpen: ReadonlySet<string> = new Set()
+  holdOpen: ReadonlyMap<string, TaskStatus> = new Map()
 ): BoardView<T> {
   const isOpen = (t: T) => t.status !== "Complete" || holdOpen.has(t.task_id);
-  const pass = (t: T) => matchesFilters(t, saved.filters, ctx);
+  // A card held for its done moment is filtered with the status it had before the tick (an explicit
+  // Overdue stays Overdue), so the animation plays.
+  const pass = (t: T) => {
+    const before = holdOpen.get(t.task_id);
+    return matchesFilters(before && t.status === "Complete" ? { ...t, status: before } : t, saved.filters, ctx);
+  };
   const openAll = tasks.filter(isOpen);
   const open = sortCards(openAll.filter(pass), saved.sort);
   const done = tasks.filter((t) => !isOpen(t) && pass(t));
@@ -225,8 +235,8 @@ export function subtaskText(t: Pick<BoardTask, "subInstances">): string | null {
 }
 
 /**
- * The card's due words (handover): "Overdue · Mon", "Today", "Tomorrow", a weekday this week ("Fri"),
- * else "12 Nov". Null without a date.
+ * The card's due words (handover): "Overdue · Mon", "Today", "Tomorrow", a weekday for the rest of this
+ * calendar week ("Fri"; the week ends Sunday), else "12 Nov". Null without a date.
  */
 export function cardDueText(t: Pick<BoardTask, "status" | "due_date">, ctx: Pick<BoardCtx, "now" | "tz">): string | null {
   if (!t.due_date || time(t.due_date) === null) return null;
@@ -234,7 +244,9 @@ export function cardDueText(t: Pick<BoardTask, "status" | "due_date">, ctx: Pick
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const p = localParts(new Date(t.due_date), ctx.tz);
   const off = dayOffset(t.due_date, ctx.now, ctx.tz);
-  const short = off >= -6 && off <= 6 ? WEEKDAYS[p.weekday] : `${p.day} ${MONTHS[p.month - 1]}`;
+  // A bare weekday only for the past six days or the rest of this calendar week (as "This week").
+  const weekday = (off >= -6 && off < 0) || (off >= 0 && off <= daysLeftInWeek(ctx));
+  const short = weekday ? WEEKDAYS[p.weekday] : `${p.day} ${MONTHS[p.month - 1]}`;
   if (isOverdue(t, ctx.now)) return off === 0 ? "Overdue · Today" : `Overdue · ${short}`;
   if (off === 0) return "Today";
   if (off === 1) return "Tomorrow";
@@ -256,6 +268,29 @@ export function keyboardSlot(order: readonly { task_id: string }[], taskId: stri
   if (i < 0) return null;
   if (dir === "up") return i > 0 ? { afterId: order[i - 1].task_id } : null;
   return i < order.length - 1 ? { beforeId: order[i + 1].task_id } : null;
+}
+
+/**
+ * Archived boards are read-only, as in the task editor (archived projects aren't selectable): no new tasks,
+ * no card moves into, out of or within them.
+ */
+export function boardReadOnly(status: string): boolean {
+  return status === "archived";
+}
+
+/**
+ * Every card's keyboard moves at once (one pass per board, not one per card): the same slots as
+ * `keyboardSlot`, keyed by task id.
+ */
+export function keyboardSlots(order: readonly { task_id: string }[]): Map<string, { up: MoveSlot | null; down: MoveSlot | null }> {
+  const out = new Map<string, { up: MoveSlot | null; down: MoveSlot | null }>();
+  order.forEach((t, i) =>
+    out.set(t.task_id, {
+      up: i > 0 ? { afterId: order[i - 1].task_id } : null,
+      down: i < order.length - 1 ? { beforeId: order[i + 1].task_id } : null,
+    })
+  );
+  return out;
 }
 
 /**

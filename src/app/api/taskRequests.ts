@@ -206,10 +206,11 @@ export const setTaskAssignee = (taskId: string, assigneeId: string | null) =>
  * right before `afterId`, else at the top. Moving to another board is the same call (creator only; the BE
  * clears the assignee then).
  */
-export const moveTask = (taskId: string, body: MoveTaskRequest) =>
+export const moveTask = (taskId: string, body: MoveTaskRequest, asUser?: string) =>
   apiClient(taskPositionPath(taskId), {
     method: "PATCH",
     body,
+    asUser,
     requestSchema: MoveTaskRequestSchema,
     schema: MovedTaskSchema,
     fallbackError: "Failed to move the task",

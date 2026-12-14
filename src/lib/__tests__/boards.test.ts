@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   activeFilterCount,
+  boardReadOnly,
   boardView,
   cardDueText,
   DEFAULT_BOARD_FILTERS,
@@ -9,6 +10,7 @@ import {
   filterChips,
   inDueBucket,
   keyboardSlot,
+  keyboardSlots,
   landedPosition,
   matchesFilters,
   moveAnnouncement,
@@ -91,7 +93,26 @@ describe("filters", () => {
     expect(high.open.map((t) => t.task_id)).toEqual(["late"]);
     expect(high.openTotal).toBe(3);
     expect(shownText(high.shown, high.total)).toBe("1 of 4 shown");
-    expect(boardView(tasks, DEFAULT_BOARD_FILTERS, ctx, new Set(["done"])).open.map((t) => t.task_id)).toContain("done");
+    expect(boardView(tasks, DEFAULT_BOARD_FILTERS, ctx, new Map([["done", "Pending" as const]])).open.map((t) => t.task_id)).toContain("done");
+  });
+
+  it("a just-ticked card held open still passes the status filter it matched before the tick", () => {
+    const pending = { filters: { ...DEFAULT_FILTER_SET, status: ["Pending" as const] }, sort: "manual" as const };
+    const ticked = task({ task_id: "tick", status: "Complete" });
+    expect(boardView([today, ticked], pending, ctx, new Map([["tick", "Pending" as const]])).open.map((t) => t.task_id)).toEqual([
+      "today",
+      "tick",
+    ]);
+    // An overdue card ticked under the Overdue filter stays too, until it settles.
+    const overdueOnly = { filters: { ...DEFAULT_FILTER_SET, status: ["Overdue" as const] }, sort: "manual" as const };
+    expect(boardView([overdue, done], overdueOnly, ctx, new Map([["done", "Pending" as const]])).open.map((t) => t.task_id)).toEqual([
+      "late",
+      "done",
+    ]);
+    // Marked Overdue with no due date: it keeps matching the Overdue status filter while held.
+    const flagged = task({ task_id: "flag", status: "Complete", due_date: null });
+    const held = new Map([["flag", "Overdue" as const]]);
+    expect(boardView([flagged], overdueOnly, ctx, held).open.map((t) => t.task_id)).toEqual(["flag"]);
   });
 });
 
@@ -113,6 +134,9 @@ describe("card words", () => {
     expect(cardDueText(task({ task_id: "x", due_date: at("2026-12-17T09:00:00Z") }), ctx)).toBe("Tomorrow");
     expect(cardDueText(task({ task_id: "x", due_date: at("2026-12-18T09:00:00Z") }), ctx)).toBe("Fri");
     expect(cardDueText(task({ task_id: "x", due_date: at("2027-01-12T09:00:00Z") }), ctx)).toBe("12 Jan");
+    // A weekday name only within this calendar week (through Sunday): next Monday gets its date.
+    expect(cardDueText(task({ task_id: "x", due_date: at("2026-12-20T09:00:00Z") }), ctx)).toBe("Sun");
+    expect(cardDueText(task({ task_id: "x", due_date: at("2026-12-21T09:00:00Z") }), ctx)).toBe("21 Dec");
     expect(cardDueText(task({ task_id: "x" }), ctx)).toBeNull();
   });
   it("subtasks", () => {
@@ -122,12 +146,22 @@ describe("card words", () => {
 });
 
 describe("moving", () => {
+  it("archived boards are read-only; active and finished ones aren't", () => {
+    expect(boardReadOnly("archived")).toBe(true);
+    expect(boardReadOnly("active")).toBe(false);
+    expect(boardReadOnly("finished")).toBe(false);
+  });
+
   const order = [{ task_id: "a" }, { task_id: "b" }, { task_id: "c" }];
   it("keyboard slots", () => {
     expect(keyboardSlot(order, "b", "up")).toEqual({ afterId: "a" });
     expect(keyboardSlot(order, "b", "down")).toEqual({ beforeId: "c" });
     expect(keyboardSlot(order, "a", "up")).toBeNull();
     expect(keyboardSlot(order, "c", "down")).toBeNull();
+    const all = keyboardSlots(order);
+    for (const { task_id } of order) {
+      expect(all.get(task_id)).toEqual({ up: keyboardSlot(order, task_id, "up"), down: keyboardSlot(order, task_id, "down") });
+    }
   });
 
   it("drop slots and the landed position agree", () => {

@@ -24,14 +24,16 @@ import { Button } from "@/app/components/ui/button";
 import { Dialog } from "@/app/components/ui/overlay";
 import { controlClasses, Input } from "@/app/components/ui/field";
 import type { BoardFilters, ProjectTask, ProjectsOverview } from "@/app/contracts/responses";
+import type { TaskStatus } from "@/app/contracts/enums";
 import type { useToastController } from "@/hooks/useToastController";
 import { isUserFacing } from "@/lib/apiClient";
 import {
   BOARD_COPY,
   DEFAULT_BOARD_FILTERS,
+  boardReadOnly,
   boardView,
   dropSlot,
-  keyboardSlot,
+  keyboardSlots,
   landedPosition,
   moveAnnouncement,
   type BoardCtx,
@@ -67,8 +69,44 @@ function useMediaQuery(query: string): boolean {
 const never = () => false;
 const titleOf = (t: string | null | undefined) => t?.trim() || "Untitled project";
 
+/**
+ * The time the cards are judged against (overdue, "due this week", due text): ticks each minute and when the
+ * tab comes back into view, so a board left open overnight doesn't keep yesterday's labels.
+ */
+function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const id = setInterval(tick, 60_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  return now;
+}
+
 /** The open cards of a board in manual order, filters off (what keyboard moves and positions count). */
 const manualOpen = (tasks: readonly ProjectTask[]) => tasks.filter((t) => t.status !== "Complete");
+
+/**
+ * A board's manual order and every card's Alt ↑ / Alt ↓ slot, worked out once per loaded task list (the query
+ * keeps the same array until the tasks change), so typing in search doesn't redo it.
+ */
+const orderCache = new WeakMap<readonly ProjectTask[], { order: ProjectTask[]; slots: ReturnType<typeof keyboardSlots> }>();
+function boardOrder(tasks: readonly ProjectTask[]) {
+  let hit = orderCache.get(tasks);
+  if (!hit) {
+    const order = manualOpen(tasks);
+    hit = { order, slots: keyboardSlots(order) };
+    orderCache.set(tasks, hit);
+  }
+  return hit;
+}
 
 /**
  * FEAT-15b Boards (Bulletin phase 1): every project of the chosen tab is a column of cards, in the order the
@@ -113,21 +151,22 @@ export default function BoardsView({
   const [dragId, setDragId] = useState<string | null>(null);
 
   // A just-ticked card stays among the open ones for the done moment, then moves down to Completed.
-  const [settling, setSettling] = useState<ReadonlySet<string>>(new Set());
+  // It keeps the status it had before the tick for filtering.
+  const [settling, setSettling] = useState<ReadonlyMap<string, TaskStatus>>(new Map());
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   useEffect(() => {
     const map = timers.current;
     return () => map.forEach((t) => clearTimeout(t));
   }, []);
-  const hold = useCallback((taskId: string) => {
-    setSettling((s) => new Set(s).add(taskId));
+  const hold = useCallback((taskId: string, before: TaskStatus) => {
+    setSettling((s) => new Map(s).set(taskId, before));
     clearTimeout(timers.current.get(taskId));
     timers.current.set(
       taskId,
       setTimeout(() => {
         timers.current.delete(taskId);
         setSettling((s) => {
-          const next = new Set(s);
+          const next = new Map(s);
           next.delete(taskId);
           return next;
         });
@@ -135,9 +174,9 @@ export default function BoardsView({
     );
   }, []);
 
-  const updatedAt = taskQueries.reduce((m, q) => Math.max(m, q.dataUpdatedAt), 0);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const now = useMemo(() => new Date(), [updatedAt]);
+  // Archived boards are read-only: no moves into, out of or within them, and no adding.
+  const archived = boardReadOnly(tab);
+  const now = useNow();
   const ctx: BoardCtx = useMemo(() => ({ now, tz: browserTimeZone(), userId: me }), [now, me]);
 
   const columns = boards.map((board, i) => {
@@ -154,11 +193,18 @@ export default function BoardsView({
       const done = view.done.filter(pass);
       view = { ...view, open, done, shown: open.length + done.length, filtered: true };
     }
+    const fq = filterQueries[i];
+    const { order, slots } = tasks ? boardOrder(tasks) : { order: [], slots: new Map() as ReturnType<typeof keyboardSlots> };
     return {
       board: { ...board, shared },
       tasks: tasks ?? [],
+      order,
+      slots,
       view,
       filters,
+      filtersReady: !!fq?.data,
+      filtersFailed: !!fq?.isError && !fq.data,
+      retryFilters: () => void fq?.refetch(),
       failure: state.status === "error" ? state.failure : null,
       retry: () => void q?.refetch(),
       retrying: !!q?.isFetching,
@@ -171,8 +217,8 @@ export default function BoardsView({
 
   const runMove = async (task: ProjectTask, toId: string, slot: MoveSlot) => {
     const to = byId.get(toId);
-    if (!to) return;
-    const position = landedPosition(manualOpen(to.tasks).filter((t) => t.task_id !== task.task_id), slot);
+    if (!to || archived) return;
+    const position = landedPosition(to.order.filter((t) => t.task_id !== task.task_id), slot);
     setAnnounce("");
     const result = await settled(move.mutateAsync({ task, toProjectId: toId, slot }));
     if (result.ok) {
@@ -184,22 +230,22 @@ export default function BoardsView({
 
   const actionsFor = (task: ProjectTask) => {
     const col = byId.get(task.project_id);
-    const manual = col?.filters.sort === "manual";
-    const order = col ? manualOpen(col.tasks) : [];
-    const up = manual ? keyboardSlot(order, task.task_id, "up") : null;
-    const down = manual ? keyboardSlot(order, task.task_id, "down") : null;
+    const manual = !archived && col?.filters.sort === "manual";
+    const slot = manual ? col?.slots.get(task.task_id) : undefined;
+    const up = slot?.up ?? null;
+    const down = slot?.down ?? null;
     const keepFocus = () =>
       setTimeout(() => document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(task.task_id)}"]`)?.focus(), 0);
     return {
       onMoveUp: up ? () => void runMove(task, task.project_id, up).then(keepFocus) : null,
       onMoveDown: down ? () => void runMove(task, task.project_id, down).then(keepFocus) : null,
-      onMoveTo: isCreator(task) && boards.length > 1 ? () => setMoveFor(task) : null,
+      onMoveTo: !archived && isCreator(task) && boards.length > 1 ? () => setMoveFor(task) : null,
       onEdit: () => editor.open({ mode: "update", task }),
       onDelete: () => taskDelete.requestDelete(task.task_id, task.title),
     };
   };
 
-  const dragEnabledFor = (task: ProjectTask) => !phone && byId.get(task.project_id)?.filters.sort === "manual";
+  const dragEnabledFor = (task: ProjectTask) => !phone && !archived && byId.get(task.project_id)?.filters.sort === "manual";
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -214,6 +260,10 @@ export default function BoardsView({
     const task = allTasks.get(String(e.active.id));
     const toId = e.over?.data.current?.boardId as string | undefined;
     if (!task || !e.over || !toId) return;
+    if (archived) {
+      setAnnounce("Archived boards can't change.");
+      return;
+    }
     const target = byId.get(toId);
     if (!target?.view) return;
     const drawn = target.view.open;
@@ -311,6 +361,10 @@ export default function BoardsView({
                   onRetry={c.retry}
                   retrying={c.retrying}
                   filters={c.filters}
+                  filtersReady={c.filtersReady}
+                  filtersFailed={c.filtersFailed}
+                  onRetryFilters={c.retryFilters}
+                  archived={archived}
                   onFilters={saveFor(c.board.project_id)}
                   ctx={ctx}
                   phone={phone}
@@ -342,7 +396,7 @@ export default function BoardsView({
 
       <MoveToBoardDialog
         task={moveFor}
-        boards={boards.filter((b) => b.project_id !== moveFor?.project_id)}
+        boards={archived ? [] : boards.filter((b) => b.project_id !== moveFor?.project_id)}
         onClose={() => setMoveFor(null)}
         onPick={(toId) => {
           const task = moveFor;

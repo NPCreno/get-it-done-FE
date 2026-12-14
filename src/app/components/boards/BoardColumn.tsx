@@ -45,12 +45,19 @@ export interface ColumnProps {
   onRetry: () => void;
   retrying: boolean;
   filters: BoardFilters;
+  /** The saved filters have loaded: until then the controls are off (a change would overwrite them). */
+  filtersReady: boolean;
+  /** Loading the saved filters failed: the header offers a retry. */
+  filtersFailed: boolean;
+  onRetryFilters: () => void;
   onFilters: (next: BoardFilters) => void;
+  /** An archived board: read-only (no adding, no dropping onto it). */
+  archived: boolean;
   ctx: BoardCtx;
   phone: boolean;
   dragEnabledFor: (task: ProjectTask) => boolean;
   actionsFor: (task: ProjectTask) => CardActions;
-  onTicked: (taskId: string) => void;
+  onTicked: (taskId: string, before: ProjectTask["status"]) => void;
   toast: ToastLike;
 }
 
@@ -62,8 +69,19 @@ const COLUMN_H = "font-heading text-base leading-[22px] text-primary [font-weigh
  */
 export function BoardColumn(p: ColumnProps) {
   const { board, view, filters, ctx, phone } = p;
-  const drop = useDroppable({ id: `col:${board.project_id}`, data: { boardId: board.project_id } });
-  const [showDone, setShowDone] = useState(false);
+  const drop = useDroppable({ id: `col:${board.project_id}`, data: { boardId: board.project_id }, disabled: p.archived });
+  // The person's open/closed choice for Completed; null follows the automatic state. Filtering that
+  // leaves no open card but some completed ones opens it, or the column reads as empty.
+  const [showDoneChoice, setShowDone] = useState<boolean | null>(null);
+  const autoOpen = !!view?.filtered && view.open.length === 0 && view.done.length > 0;
+  const showDone = showDoneChoice ?? autoOpen;
+  // A new filter goes back to the automatic state.
+  const filterKey = JSON.stringify(filters.filters);
+  const [seenFilters, setSeenFilters] = useState(filterKey);
+  if (seenFilters !== filterKey) {
+    setSeenFilters(filterKey);
+    setShowDone(null);
+  }
   const [filterOpen, setFilterOpen] = useState(false);
   const count = activeFilterCount(filters.filters);
   const chips = filterChips(filters.filters);
@@ -76,13 +94,14 @@ export function BoardColumn(p: ColumnProps) {
       variant={count ? "secondary" : "ghost"}
       size={phone ? "sm" : "icon"}
       aria-label={phone ? undefined : filterLabel}
+      disabled={!p.filtersReady}
       onClick={phone ? () => setFilterOpen(true) : undefined}
     >
       <SlidersHorizontal aria-hidden="true" strokeWidth={2} />
       {phone ? filterLabel : count ? <span className="sr-only">{count}</span> : null}
     </Button>
   );
-  const panel = <BoardFiltersPanel boardTitle={board.title} value={filters} shared={board.shared} onChange={p.onFilters} />;
+  const panel = <BoardFiltersPanel boardTitle={board.title} value={filters} shared={board.shared} onChange={p.onFilters} disabled={!p.filtersReady} />;
 
   return (
     <section
@@ -101,6 +120,14 @@ export function BoardColumn(p: ColumnProps) {
             </Link>
           </h2>
           {view ? <span className="text-sm leading-5 text-secondary">{openCountText(view.openTotal)}</span> : null}
+          {p.filtersFailed ? (
+            <span className="text-sm leading-5 text-secondary">
+              {"Filters didn't load. "}
+              <Button variant="text" onClick={p.onRetryFilters}>
+                Retry
+              </Button>
+            </span>
+          ) : null}
         </div>
         {phone ? (
           <>
@@ -161,7 +188,7 @@ export function BoardColumn(p: ColumnProps) {
         </div>
       ) : null}
 
-      <AddTask projectId={board.project_id} title={board.title} toast={p.toast} />
+      {p.archived ? null : <AddTask projectId={board.project_id} title={board.title} toast={p.toast} />}
 
       {p.loadFailure ? (
         <LoadError widget={`${board.title}'s tasks`} failure={p.loadFailure} onRetry={p.onRetry} retrying={p.retrying} variant="compact" />
@@ -186,9 +213,9 @@ export function BoardColumn(p: ColumnProps) {
                 view.total === 0 ? (
                   <li className="flex flex-col gap-1 rounded-card border border-dashed border-border-strong p-4 text-sm leading-5">
                     <span className="font-bold text-primary">{BOARD_COPY.emptyTitle}</span>
-                    <span className="text-secondary">{BOARD_COPY.emptyBody}</span>
+                    <span className="text-secondary">{p.archived ? BOARD_COPY.emptyArchivedBody : BOARD_COPY.emptyBody}</span>
                   </li>
-                ) : view.filtered ? (
+                ) : view.filtered && view.shown === 0 ? (
                   <li className="p-2 text-sm leading-5 text-secondary">{BOARD_COPY.noMatch}</li>
                 ) : (
                   <li className="min-h-12 rounded-card border border-dashed border-border" aria-hidden="true" />
@@ -204,7 +231,7 @@ export function BoardColumn(p: ColumnProps) {
                 size="sm"
                 className="self-start"
                 aria-expanded={showDone}
-                onClick={() => setShowDone((s) => !s)}
+                onClick={() => setShowDone(!showDone)}
               >
                 {showDone ? <ChevronDown aria-hidden="true" strokeWidth={2} /> : <ChevronRight aria-hidden="true" strokeWidth={2} />}
                 {completedText(view.done.length)}
@@ -242,12 +269,15 @@ function AddTask({ projectId, title, toast }: { projectId: string; title: string
     setTimeout(() => buttonRef.current?.focus(), 0);
   };
   const submit = async () => {
-    const draft = quickAddDraft(projectId, value);
+    const sent = value;
+    const draft = quickAddDraft(projectId, sent);
     if (!draft || create.isPending) return;
     const result = await settled(create.mutateAsync(draft));
     if (result.ok) {
-      setValue("");
-      inputRef.current?.focus();
+      // Only clear what was sent: text typed while it saved stays. Focus returns only if it's still here.
+      setValue((cur) => (cur === sent ? "" : cur));
+      const input = inputRef.current;
+      if (input && document.activeElement === input) input.focus();
     } else if (isUserFacing(result.failure)) {
       toast.failure(result.failure);
     }
