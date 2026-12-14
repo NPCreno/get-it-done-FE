@@ -2,11 +2,13 @@
 import { useEffect, useId, useRef } from "react";
 import { FieldSelect } from "@/app/components/dropdown";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
+import { Button } from "@/app/components/ui/button";
 import { FieldHint } from "@/app/components/ui/field";
 import { useChatMembers } from "@/lib/query/chat";
 import { useSessionUserId } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
 import {
+  assigneeDefaultPending,
   assigneeFieldMode,
   assigneeOptions,
   autoAssignee,
@@ -26,6 +28,11 @@ interface AssigneeSelectProps {
   /** UX-06: a new task; in a team project it starts assigned to me. */
   creating?: boolean;
   disabled?: boolean;
+  /**
+   * UX-06c: true while a new task's default assignee is still being worked out (the members are loading),
+   * so the editor holds Create until it is known. A failed load ends the wait (the field shows the error).
+   */
+  onPendingChange?: (pending: boolean) => void;
 }
 
 /**
@@ -34,7 +41,15 @@ interface AssigneeSelectProps {
  * (`useChatMembers`), with "(you)" marked. A new task in a team project starts assigned to me. A
  * recurring task in a team project shows a hint instead: each repeat starts unassigned.
  */
-export default function AssigneeSelect({ projectId, value, onChange, isRecurring, creating = false, disabled }: AssigneeSelectProps) {
+export default function AssigneeSelect({
+  projectId,
+  value,
+  onChange,
+  isRecurring,
+  creating = false,
+  disabled,
+  onPendingChange,
+}: AssigneeSelectProps) {
   const sharingEnabled = useSharingEnabled();
   const eligible =
     showAssigneeSelect({ projectId, isRecurring, sharingEnabled }) || showRecurringAssigneeHint({ projectId, isRecurring, sharingEnabled });
@@ -49,14 +64,34 @@ export default function AssigneeSelect({ projectId, value, onChange, isRecurring
   useEffect(() => {
     if (team === undefined || !projectId) return;
     const target = autoAssignee({ creating, team, isRecurring, projectId, value, meId: me, autoAssignedFor: autoAssignedFor.current });
-    if (!isRecurring) autoAssignedFor.current = projectId;
+    // UX-06c: the project counts as decided only once my id is known, so a late session id still assigns me.
+    if (!isRecurring && me) autoAssignedFor.current = projectId;
     if (target) onChange(target);
   }, [creating, team, isRecurring, projectId, value, me, onChange]);
+
+  const pending = assigneeDefaultPending({ creating, isRecurring, eligible, membersPending: members.isPending });
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange]);
 
   if (mode === "hint") {
     return <p className="font-body text-sm leading-5 text-secondary">{RECURRING_ASSIGNEE_HINT}</p>;
   }
-  if (mode === "none") return null;
+  if (mode === "none") {
+    // UX-06c: a failed member load is not a solo project; say so, with a way to try again.
+    if (eligible && members.isError && team === undefined) {
+      return (
+        <div className="flex flex-wrap items-center gap-2">
+          <FieldHint tone="error">Couldn&apos;t load the project&apos;s members, so you can&apos;t pick an assignee yet.</FieldHint>
+          <Button variant="text" size="sm" onClick={() => void members.refetch()}>
+            Try again
+          </Button>
+        </div>
+      );
+    }
+    return null;
+  }
 
   const options = assigneeOptions(members.data, me);
   // Keep a chosen person selectable while the list loads, so the value never jumps.

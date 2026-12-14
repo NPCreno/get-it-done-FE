@@ -10,9 +10,14 @@ import type { TaskDeleteFlow } from "./useTaskDelete";
  * Mounted only while open, so every opening starts on "Only this task".
  */
 export default function RecurringDeleteConfirm({ flow }: { flow: Pick<TaskDeleteFlow, "confirmation"> }) {
-  const c = flow.confirmation;
+  // UX-06c: the choice lives in the inner component, which unmounts on close, so the next opening
+  // (for this task or another) starts on "Only this task" again.
+  if (!flow.confirmation.open) return null;
+  return <OpenRecurringDeleteConfirm c={flow.confirmation} />;
+}
+
+function OpenRecurringDeleteConfirm({ c }: { c: TaskDeleteFlow["confirmation"] }) {
   const [scope, setScope] = useState<RecurringScope>("one");
-  if (!c.open) return null;
   return (
     <ConfirmDialog
       open

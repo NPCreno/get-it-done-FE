@@ -36,6 +36,8 @@ interface taskModalProps {
   isUpdate?: boolean;
   handleUpdateTask: (values: FormValues) => void;
   isLoading?: boolean;
+  /** UX-06c: Create waits (shows the spinner) while the new task's default assignee is being worked out. */
+  submitWaiting?: boolean;
 }
 
 interface FormValues {
@@ -110,7 +112,9 @@ export default function TaskModal({
   preselectedProject,
   isUpdate,
   isLoading,
+  submitWaiting = false,
 }: taskModalProps) {
+  const busy = Boolean(isLoading) || submitWaiting;
   const formId = useId();
   const repeatId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -207,7 +211,7 @@ export default function TaskModal({
           className={C.body}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!isLoading) submit();
+            if (!busy) submit();
           }}
         >
           <div data-field="title">
@@ -391,12 +395,12 @@ export default function TaskModal({
             form={formId}
             variant="primary"
             className={C.footerButton}
-            disabled={isLoading}
-            aria-busy={isLoading || undefined}
+            disabled={busy}
+            aria-busy={busy || undefined}
           >
             {/* Pending keeps the label's width: the label stays (transparent) under the spinner. */}
-            <span className={isLoading ? "opacity-0" : undefined}>{copy.submit}</span>
-            {isLoading ? <Loader2 aria-hidden="true" className="absolute animate-spin" /> : null}
+            <span className={busy ? "opacity-0" : undefined}>{copy.submit}</span>
+            {busy ? <Loader2 aria-hidden="true" className="absolute animate-spin" /> : null}
           </Button>
         </div>
       </DialogContent>

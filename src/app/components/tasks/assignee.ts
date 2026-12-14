@@ -47,8 +47,9 @@ export function isTeamProject(people: ChatMembers | undefined): boolean {
 /**
  * UX-06: what the editor shows for the assignee. Members load only when `showAssigneeSelect` or
  * `showRecurringAssigneeHint` says so; then the field (or the recurring hint) shows only for a team
- * project. A solo project shows nothing, unless the task already has someone assigned (so it can be
- * cleared). While the members load (`team` undefined) nothing shows, so the field never flickers in.
+ * project. A solo project shows nothing, even when an older task still carries an assignee (UX-06c: the
+ * value is kept as is). While the members load (`team` undefined) nothing shows, so the field never
+ * flickers in.
  */
 export function assigneeFieldMode(v: {
   projectId: string | undefined;
@@ -59,8 +60,7 @@ export function assigneeFieldMode(v: {
 }): "select" | "hint" | "none" {
   if (showRecurringAssigneeHint(v)) return v.team ? "hint" : "none";
   if (!showAssigneeSelect(v)) return "none";
-  if (v.team || v.value !== UNASSIGNED) return "select";
-  return "none";
+  return v.team ? "select" : "none";
 }
 
 /**
@@ -79,6 +79,20 @@ export function autoAssignee(v: {
   if (!v.creating || !v.team || v.isRecurring || !v.projectId || !v.meId) return null;
   if (v.autoAssignedFor === v.projectId || v.value !== UNASSIGNED) return null;
   return v.meId;
+}
+
+/**
+ * UX-06c: a new, non-recurring task in a project that may be a team project waits for the members before it
+ * can be created, so it never goes out unassigned while "assign to me" is still being decided. `eligible` is
+ * whether the members load at all; a failed load is not pending.
+ */
+export function assigneeDefaultPending(v: {
+  creating: boolean;
+  isRecurring: boolean;
+  eligible: boolean;
+  membersPending: boolean;
+}): boolean {
+  return v.creating && !v.isRecurring && v.eligible && v.membersPending;
 }
 
 /**
