@@ -1,0 +1,105 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { pickedColorName } from "@/app/components/projects/colorTileRules";
+import { assigneeFieldMode, autoAssignee, isTeamProject, UNASSIGNED } from "@/app/components/tasks/assignee";
+import { RECURRING_DELETE_COPY, recurringConfirmLabel } from "@/app/components/tasks/deleteConfirmState";
+import { CANNOT_UNDO, subjectName } from "@/app/components/ui/overlay";
+
+/** UX-06 (Dec 14 feedback batch): colour tiles, due date clear, assignee and status on create, delete UI. */
+
+const src = (rel: string) => readFileSync(join(__dirname, "..", "..", "..", rel), "utf8");
+const owner = { user_id: "o", username: "olive", fullname: "Olive" };
+const ana = { user_id: "a", username: "ana", fullname: "Ana" };
+
+describe("UX-06 colour tiles", () => {
+  it("matches the saved label without case; unknown or empty is none", () => {
+    expect(pickedColorName("mint")).toBe("Mint");
+    expect(pickedColorName("Baby Blue")).toBe("Baby Blue");
+    expect(pickedColorName("")).toBeNull();
+    expect(pickedColorName(null)).toBeNull();
+    expect(pickedColorName("Teal")).toBeNull();
+  });
+
+  it("the project form uses the tiles, not the dropdown, and can clear its due date", () => {
+    const modal = src("app/components/modals/projectModal.tsx");
+    expect(modal).toContain("<ColorTiles");
+    expect(modal).not.toContain("<Select");
+    expect(modal).toContain('aria-label="Clear due date"');
+    expect(modal).toContain('formik.setFieldValue("due_date", null)');
+  });
+});
+
+describe("UX-06 assignee on a task", () => {
+  const base = { projectId: "p", isRecurring: false, sharingEnabled: true, value: UNASSIGNED };
+
+  it("a team project has someone besides the owner", () => {
+    expect(isTeamProject(undefined)).toBe(false);
+    expect(isTeamProject({ owner, members: [] })).toBe(false);
+    expect(isTeamProject({ owner, members: [owner] })).toBe(false);
+    expect(isTeamProject({ owner, members: [ana] })).toBe(true);
+  });
+
+  it("the field shows only for a team project (or a task that already has someone)", () => {
+    expect(assigneeFieldMode({ ...base, team: true })).toBe("select");
+    expect(assigneeFieldMode({ ...base, team: false })).toBe("none");
+    expect(assigneeFieldMode({ ...base, team: undefined })).toBe("none");
+    expect(assigneeFieldMode({ ...base, team: false, value: "a" })).toBe("select");
+    expect(assigneeFieldMode({ ...base, projectId: undefined, team: true })).toBe("none");
+    expect(assigneeFieldMode({ ...base, sharingEnabled: false, team: true })).toBe("none");
+    expect(assigneeFieldMode({ ...base, isRecurring: true, team: true })).toBe("hint");
+    expect(assigneeFieldMode({ ...base, isRecurring: true, team: false })).toBe("none");
+  });
+
+  it("a new task in a team project starts assigned to me, once per project", () => {
+    const v = { creating: true, team: true, isRecurring: false, projectId: "p", value: UNASSIGNED, meId: "me", autoAssignedFor: undefined };
+    expect(autoAssignee(v)).toBe("me");
+    expect(autoAssignee({ ...v, autoAssignedFor: "p" })).toBeNull(); // chose Unassigned afterwards: it sticks
+    expect(autoAssignee({ ...v, autoAssignedFor: "q" })).toBe("me"); // another project starts over
+    expect(autoAssignee({ ...v, creating: false })).toBeNull();
+    expect(autoAssignee({ ...v, team: false })).toBeNull();
+    expect(autoAssignee({ ...v, team: undefined })).toBeNull();
+    expect(autoAssignee({ ...v, isRecurring: true })).toBeNull();
+    expect(autoAssignee({ ...v, value: "a" })).toBeNull();
+    expect(autoAssignee({ ...v, meId: undefined })).toBeNull();
+  });
+});
+
+describe("UX-06 status on create", () => {
+  it("a new task is Pending and the create form has no Status field", () => {
+    expect(src("app/components/tasks/useTaskEditor.ts")).toContain('export const NEW_TASK_STATUS = "Pending";');
+    expect(src("app/components/tasks/useTaskEditor.ts")).toContain("status: NEW_TASK_STATUS }");
+    expect(src("app/components/modals/taskModal.tsx")).toMatch(/\{isUpdate \? \(\s*<div data-field="status"/);
+  });
+});
+
+describe("UX-06 delete", () => {
+  it("the task's Delete button always shows on a device without hover", () => {
+    const item = src("app/components/taskItem.tsx");
+    expect(item).toContain('export const TOUCH_SHOWS = "[@media(hover:none)]:opacity-100";');
+    expect(item).toMatch(/opacity-0 focus-visible:opacity-100 \$\{TOUCH_SHOWS\}/);
+  });
+
+  it("the subject card cuts long names at 80 characters", () => {
+    expect(subjectName("Buy milk")).toBe("Buy milk");
+    expect(subjectName("   ")).toBe("Untitled");
+    expect(subjectName("x".repeat(90))).toBe(`${"x".repeat(80)}…`);
+    expect(CANNOT_UNDO).toBe("You can't undo this.");
+  });
+
+  it("the recurring confirm's red button says what it deletes", () => {
+    expect(recurringConfirmLabel("one")).toBe("Delete this task");
+    expect(recurringConfirmLabel("all")).toBe("Delete all repeats");
+    expect(RECURRING_DELETE_COPY.oneLabel).toBe("Only this task");
+  });
+
+  it("no delete uses the old generic modal", () => {
+    for (const f of [
+      "app/components/tasks/TaskDeleteConfirm.tsx",
+      "app/components/dashboard/DashboardView.tsx",
+      "app/components/chat/ChatPanel.tsx",
+    ]) {
+      expect(src(f)).not.toContain("ConfirmationModal");
+    }
+  });
+});

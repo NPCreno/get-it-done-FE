@@ -393,10 +393,10 @@ function ProjectBody(p: BodyProps) {
       <ConfirmDialog
         open={dialog === "delete"}
         onOpenChange={(o) => !o && setDialog(null)}
-        title="Delete Project"
-        body={`Are you sure you want to delete "${title}"? This action cannot be undone.`}
-        cancelLabel="Cancel"
-        confirmLabel="Delete"
+        title="Delete this project?"
+        body="Its tasks go with it."
+        subject={{ kind: "Project", name: title }}
+        confirmLabel="Delete project"
         pending={deleteProject.isPending}
         onConfirm={() => void confirmDelete()}
       />
@@ -405,8 +405,10 @@ function ProjectBody(p: BodyProps) {
         onOpenChange={(o) => !o && setDialog(null)}
         title="Leave this project?"
         body="You will lose access to its tasks and chat until the owner adds you again. Tasks you were responsible for go back to the owner."
-        cancelLabel="Cancel"
-        confirmLabel="Leave"
+        subject={{ kind: "Project", name: title }}
+        icon="leave"
+        note={null}
+        confirmLabel="Leave project"
         pending={leave.isPending}
         onConfirm={() => void confirmLeave()}
       />

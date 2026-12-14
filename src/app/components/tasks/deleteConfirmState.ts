@@ -9,14 +9,8 @@ export interface PendingDelete {
 }
 
 export const DELETE_TASK_TITLE = "Delete this task?";
-const TITLE_MAX = 60;
-
-/** "\"<title>\" and its subtasks will be removed from your lists." The title is cut at 60 characters. */
-export function deleteTaskDescription(title: string): string {
-  const t = title.trim() || "This task";
-  const shown = t.length > TITLE_MAX ? `${t.slice(0, TITLE_MAX)}…` : t;
-  return `"${shown}" and its subtasks will be removed from your lists.`;
-}
+/** UX-06: the task's title shows in the dialog's own card, so the body only says what happens. */
+export const DELETE_TASK_BODY = "It comes off your lists, with its subtasks.";
 
 /** Opening the confirm replaces any earlier request (one dialog at a time). */
 export function requestDelete(_current: PendingDelete | null, taskId: string, title: string): PendingDelete {
@@ -31,4 +25,22 @@ export function confirmDelete(current: PendingDelete | null): { next: null; dele
 /** Cancel (button, Esc or a click outside): closes the dialog, deletes nothing. */
 export function cancelDelete(): { next: null; deleteTaskId: null } {
   return { next: null, deleteTaskId: null };
+}
+
+/** UX-06: a repeating task's delete, "this one or all", picked inside one dialog. */
+export type RecurringScope = "one" | "all";
+
+export const RECURRING_DELETE_COPY = {
+  title: "Delete a repeating task?",
+  body: "Pick what goes.",
+  legend: "What to delete",
+  oneLabel: "Only this task",
+  oneDetail: "The other repeats stay on your lists.",
+  allLabel: "This and every repeat",
+  allDetail: "Every task from this repeat is removed.",
+} as const;
+
+/** The red button says what it will do. */
+export function recurringConfirmLabel(scope: RecurringScope): string {
+  return scope === "all" ? "Delete all repeats" : "Delete this task";
 }

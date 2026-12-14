@@ -2,9 +2,8 @@
 import React, { useId } from "react";
 import { Dialog } from "@/app/components/ui/overlay";
 import { Button } from "@/app/components/ui/button";
-import { FieldHint, TextField, controlClasses, fieldLabelClasses } from "@/app/components/ui/field";
-import { Select } from "@/app/components/ui/select";
-import { PROJECT_COLORS } from "@/lib/projectColors";
+import { FieldHint, Input, TextField, controlClasses, fieldLabelClasses } from "@/app/components/ui/field";
+import { ColorTiles } from "@/app/components/projects/ColorTiles";
 import { cn } from "@/lib/utils";
 import { toIso } from "@/app/contracts/mappers";
 
@@ -60,6 +59,8 @@ function isoFromInput(value: string): string | null {
 export default function ProjectModal({ isOpen, onClose, formik, errors, submitForm, isEdit }: ProjectModalProps) {
   const descriptionId = useId();
   const descriptionHint = `${descriptionId}-hint`;
+  const dueId = useId();
+  const dueHint = `${dueId}-hint`;
   if (!isOpen) return null;
 
   return (
@@ -115,26 +116,45 @@ export default function ProjectModal({ isOpen, onClose, formik, errors, submitFo
             </FieldHint>
           ) : null}
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Select
-            label="Color"
-            placeholder="Select color"
-            options={PROJECT_COLORS.map(({ name }) => ({ value: name, label: name }))}
-            value={formik.values.colorLabel || undefined}
-            onValueChange={(name) => {
-              const picked = PROJECT_COLORS.find((c) => c.name === name);
-              formik.setFieldValue("color", picked?.color ?? "");
-              formik.setFieldValue("colorLabel", name);
-            }}
-            error={errors.color}
-          />
-          <TextField
+        <ColorTiles
+          value={formik.values.colorLabel}
+          onPick={(picked) => {
+            formik.setFieldValue("color", picked.color);
+            formik.setFieldValue("colorLabel", picked.name);
+          }}
+          error={errors.color}
+        />
+        <div className="flex flex-col gap-1.5">
+          <div className="flex min-h-5 items-center justify-between gap-2">
+            <label htmlFor={dueId} className={fieldLabelClasses}>
+              Due Date
+            </label>
+            {/* UX-06: phones' date pickers (iOS) have no way to empty the field, so clearing is a button. */}
+            {formik.values.due_date ? (
+              <Button
+                variant="text"
+                size="sm"
+                className="min-h-5 text-sm"
+                aria-label="Clear due date"
+                onClick={() => formik.setFieldValue("due_date", null)}
+              >
+                Clear
+              </Button>
+            ) : null}
+          </div>
+          <Input
+            id={dueId}
             type="date"
-            label="Due Date"
             value={localInputValue(formik.values.due_date)}
             onChange={(e) => formik.setFieldValue("due_date", isoFromInput(e.target.value))}
-            error={errors.due_date}
+            invalid={Boolean(errors.due_date)}
+            aria-describedby={errors.due_date ? dueHint : undefined}
           />
+          {errors.due_date ? (
+            <FieldHint tone="error" id={dueHint}>
+              {errors.due_date}
+            </FieldHint>
+          ) : null}
         </div>
         {/* Enter in a field submits, as the buttons below do. */}
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />

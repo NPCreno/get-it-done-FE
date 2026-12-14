@@ -4,11 +4,11 @@ import ToastHost from "@/app/components/ToastHost";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import LoadingPage from "@/app/components/loader";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
-import ConfirmationModal from "@/app/components/modals/confirmation";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
+import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
 import { useToastController } from "@/hooks/useToastController";
 import type { ToastController } from "@/hooks/toastController";
 import type { Today } from "@/app/contracts/responses";
@@ -60,7 +60,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref }: Dashb
   // Where focus goes if a delete removes the button that opened the dialog.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const taskDelete = useTaskDelete(toast, editor, headingRef);
-  const { requestDelete, requestRecurringDelete, confirmation } = taskDelete;
+  const { requestDelete, requestRecurringDelete } = taskDelete;
   // UX-04: the loader is for the first load only; it plays its exit while the page rises in.
   const firstLoad = useFirstLoad(data.pageLoading);
   const loader = usePresence(firstLoad);
@@ -161,18 +161,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref }: Dashb
 
       <TaskDeleteConfirm flow={taskDelete} />
 
-      {confirmation.open && (
-        <ConfirmationModal
-          onClose={confirmation.close}
-          title="Delete Recurring Tasks"
-          description="How would you like to delete these tasks?"
-          actions={[
-            { label: "Delete This Task Only", onClick: confirmation.deleteThisOnly, variant: "primary" },
-            { label: "Delete All Recurring Tasks", onClick: confirmation.deleteAll, variant: "danger" },
-            { label: "Cancel", onClick: confirmation.close },
-          ]}
-        />
-      )}
+      <RecurringDeleteConfirm flow={taskDelete} />
     </TaskToastContext.Provider>
   );
 }

@@ -13,7 +13,7 @@ import {
   cancelDelete,
   confirmDelete,
   DELETE_TASK_TITLE,
-  deleteTaskDescription,
+  DELETE_TASK_BODY,
   requestDelete,
 } from "../tasks/deleteConfirmState";
 import { ProjectTaskSchema, TaskListItemSchema } from "@/app/contracts/responses";
@@ -36,12 +36,9 @@ describe("BUG-05 §1: deleting a task asks first", () => {
     expect(confirmDelete(requestDelete(first, "task-2", "B")).deleteTaskId).toBe("task-2");
   });
 
-  it("copy: the title, cut at 60 characters", () => {
+  it("copy: the question and what happens (UX-06: the title shows in the subject card)", () => {
     expect(DELETE_TASK_TITLE).toBe("Delete this task?");
-    expect(deleteTaskDescription("Write the brief")).toBe('"Write the brief" and its subtasks will be removed from your lists.');
-    const long = "x".repeat(80);
-    expect(deleteTaskDescription(long)).toBe(`"${"x".repeat(60)}…" and its subtasks will be removed from your lists.`);
-    expect(deleteTaskDescription("   ")).toContain('"This task"');
+    expect(DELETE_TASK_BODY).toBe("It comes off your lists, with its subtasks.");
   });
 
   it("no call site can delete without the confirm: useTaskDelete does not hand out deleteTask", () => {

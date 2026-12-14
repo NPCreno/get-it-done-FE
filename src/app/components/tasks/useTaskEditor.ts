@@ -13,6 +13,9 @@ import { settled } from "@/lib/query/unwrap";
 import { assigneeChange, UNASSIGNED } from "./assignee";
 import { outcomeOf, outcomeOfException, outcomeWithAssignee, showToast, type SaveMode } from "./taskSaveOutcome";
 
+/** UX-06: the status every new task starts with (the create form doesn't ask). */
+export const NEW_TASK_STATUS = "Pending";
+
 const INITIAL_VALUES: ITaskFormValues = {
   title: "",
   description: "",
@@ -82,8 +85,9 @@ export function useTaskEditor(toast: ToastController) {
               isRecurring: false,
               assignee_id: edited.assignee_id ?? UNASSIGNED,
             }
-          : // R5 (board 14): a new task starts with Priority and Status unset ("Select priority" / "Select status").
-            { ...INITIAL_VALUES, priority: "", status: "" },
+          : // R5 (board 14): a new task starts with Priority unset ("Select priority"). UX-06: a new task is
+            // always Pending, so the creator has no Status field.
+            { ...INITIAL_VALUES, priority: "", status: NEW_TASK_STATUS },
       });
       setSelectedTaskData(edited);
       setSession({ open: true, mode, task: edited, projectId });

@@ -9,8 +9,8 @@ import type { ToastController } from "@/hooks/toastController";
 import {
   cancelDelete,
   confirmDelete,
+  DELETE_TASK_BODY,
   DELETE_TASK_TITLE,
-  deleteTaskDescription,
   requestDelete as requestDeleteState,
   type PendingDelete,
 } from "./deleteConfirmState";
@@ -34,6 +34,7 @@ export function useTaskDelete(
   const deleteRecurringMutation = useDeleteRecurringTasks();
   const [taskTemplateIdToDelete, setTaskTemplateIdToDelete] = useState<string>("");
   const [taskIdToDelete, setTaskIdToDelete] = useState<string>("");
+  const [recurringTitle, setRecurringTitle] = useState<string>("");
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [pending, setPending] = useState<PendingDelete | null>(null);
 
@@ -60,8 +61,9 @@ export function useTaskDelete(
   const requestDelete = (taskId: string, title: string) => setPending((p) => requestDeleteState(p, taskId, title));
 
   // Opens the "this one or all" dialog for a recurring task.
-  const requestRecurringDelete = (taskTemplateId: string, taskId: string) => {
+  const requestRecurringDelete = (taskTemplateId: string, taskId: string, title = "") => {
     setTaskTemplateIdToDelete(taskTemplateId);
+    setRecurringTitle(title);
     setTaskIdToDelete(taskId);
     setShowConfirmation(true);
   };
@@ -88,7 +90,9 @@ export function useTaskDelete(
     deleteConfirmation: {
       open: pending !== null,
       title: DELETE_TASK_TITLE,
-      description: pending ? deleteTaskDescription(pending.title) : "",
+      description: DELETE_TASK_BODY,
+      /** UX-06: the subject card's name. */
+      taskTitle: pending?.title ?? "",
       confirm: () => {
         const { next, deleteTaskId } = confirmDelete(pending);
         setPending(next);
@@ -98,6 +102,8 @@ export function useTaskDelete(
     },
     confirmation: {
       open: showConfirmation,
+      /** UX-06: the subject card's name. */
+      taskTitle: recurringTitle,
       close: () => setShowConfirmation(false),
       // The recurring dialog already asked, so "this one" deletes directly.
       deleteThisOnly: () => {
