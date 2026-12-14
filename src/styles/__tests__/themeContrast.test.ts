@@ -379,6 +379,9 @@ describe("theme token contrast", () => {
         ["rail item in view", f["text-primary"], f["accent-subtle"]],
         ["major badge", f["on-accent"], f["accent-fill"]],
         ["minor badge on the page", f["accent-text"], f["surface"]],
+        // The rail and phone chips with a type filter on: no opacity, two AA text roles.
+        ["rail version with rows of the filtered type", f["text-primary"], f["surface"]],
+        ["rail version without rows of the filtered type", f["text-secondary"], f["surface"]],
       ];
       for (const [what, fg, bg] of pairs) {
         expect(fg && bg, `${mode}: ${what} has both tokens`).toBeTruthy();

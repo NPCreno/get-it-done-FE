@@ -4,17 +4,25 @@ import { MarketingHeader } from "../../globals/MarketingHeader";
 import type { HeaderContent } from "../../home.content";
 import { UpdatesBody } from "./UpdatesBody";
 
-type Props = { content: UpdatesContent; header?: HeaderContent; type?: ChangeType; focusVersion?: string };
+type Props = {
+  content: UpdatesContent;
+  header?: HeaderContent;
+  type?: ChangeType;
+  focusVersion?: string;
+  /** Live preview (draft mode): render every release, so an editor's saved draft shows wherever it sits. */
+  showAll?: boolean;
+};
 
 /**
  * UPD-01 (handover §4–§6): `/updates` and `/updates/[version]`, direction A "Ledger". The server picks the first
- * releases (newest `initialCount`, or down to the focused version); the client body handles the rest.
+ * releases (newest `initialCount`, or down to the focused version, or all of them in live preview); the client body
+ * handles the rest. The body is not keyed: it stays mounted across filter changes and resets from each new snapshot.
  */
-export function UpdatesPage({ content, header, type, focusVersion }: Props) {
+export function UpdatesPage({ content, header, type, focusVersion, showAll = false }: Props) {
   const { settings, releases } = content;
   const filtered = filterReleases(releases, type);
   const all = stubsOf(releases);
-  const view = initialView(filtered, all, { initialCount: settings.initialCount, focusVersion });
+  const view = initialView(filtered, all, { initialCount: showAll ? Math.max(1, filtered.length) : settings.initialCount, focusVersion });
   return (
     <>
       <MarketingHeader current="/updates" header={header} />
@@ -24,7 +32,6 @@ export function UpdatesPage({ content, header, type, focusVersion }: Props) {
           {settings.intro ? <p className="max-w-[52ch] text-[17px] leading-[27px] text-secondary">{settings.intro}</p> : null}
         </div>
         <UpdatesBody
-          key={`${type ?? "all"}|${focusVersion ?? ""}`}
           initial={view.releases}
           hasMore={view.hasMore}
           all={all}
