@@ -50,14 +50,26 @@ export type ProjectTab = ProjectStatus;
 
 export const PROJECT_TABS: readonly ProjectTab[] = ["active", "finished", "archived"];
 
+/** FEAT-15b: the projects page as a list (rows) or as boards (columns of cards). */
+export type ProjectsLayout = "list" | "boards";
+
+/** `?view=` → the layout; anything else (or nothing) is the list. */
+export function layoutFromParam(value: string | null | undefined): ProjectsLayout {
+  return value === "boards" ? "boards" : "list";
+}
+
 /** `?tab=` → the tab; anything else (or nothing) is Active. */
 export function tabFromParam(value: string | null | undefined): ProjectTab {
   return value === "finished" || value === "archived" ? value : "active";
 }
 
 /** The URL for a tab: Active is the bare `/projects`. */
-export function projectsHref(tab: ProjectTab): string {
-  return tab === "active" ? "/projects" : `/projects?tab=${tab}`;
+export function projectsHref(tab: ProjectTab, view: ProjectsLayout = "list"): string {
+  const params = new URLSearchParams();
+  if (tab !== "active") params.set("tab", tab);
+  if (view === "boards") params.set("view", "boards");
+  const qs = params.toString();
+  return qs ? `/projects?${qs}` : "/projects";
 }
 
 /** "Active · 6", "Finished · 2", "Archived" (no count, as drawn). */

@@ -50,6 +50,11 @@ export const oauthGrantPath = (grantId: string) => apiPath`/oauth/grants/${grant
 // FEAT-09 shared tasks: set or clear a task's assignee.
 export const taskAssigneePath = (taskId: string) => apiPath`/tasks/${taskId}/assignee`;
 
+// FEAT-15 boards: a task's place on a board (same call moves it to another board), and my saved board filters.
+export const taskPositionPath = (taskId: string) => apiPath`/tasks/${taskId}/position`;
+
+export const boardFiltersPath = (projectId: string) => apiPath`/projects/${projectId}/filters`;
+
 // R3 (RB-1): project status, the projects overview and summary, focus sessions.
 export const projectPath = (projectId: string) => apiPath`/projects/${projectId}`;
 

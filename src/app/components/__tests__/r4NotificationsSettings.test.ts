@@ -243,6 +243,7 @@ describe("R4 notification switch: optimistic save and roll-back", () => {
     passwordChangedAt: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     monthReviewSeen: null,
+    dashboardMode: null,
   };
   beforeEach(() => vi.clearAllMocks());
 

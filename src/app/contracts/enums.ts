@@ -74,3 +74,18 @@ export const API_TOKEN_STATUSES = ["active", "expired", "revoked"] as const;
 export const API_TOKEN_EXPIRY_DAYS = [30, 90, 365] as const;
 export type ApiTokenStatus = (typeof API_TOKEN_STATUSES)[number];
 export type ApiTokenExpiryDays = (typeof API_TOKEN_EXPIRY_DAYS)[number];
+
+// FEAT-15 boards (BE `API_CONTRACT.boards`, `dashboardModes`).
+/** `users.dashboardMode`; null = never chosen = legacy. */
+export const DASHBOARD_MODES = ["legacy", "bulletin"] as const;
+export const BOARD_SORTS = ["manual", "due", "priority"] as const;
+export const BOARD_STATUS_FILTERS = ["Pending", "Overdue", "Complete"] as const;
+export const BOARD_DUE_FILTERS = ["overdue", "today", "week", "none"] as const;
+export const BOARD_ASSIGNEE_FILTERS = ["anyone", "me"] as const;
+/** The longest saved board search. */
+export const BOARD_QUERY_MAX = 100;
+export type DashboardMode = (typeof DASHBOARD_MODES)[number];
+export type BoardSort = (typeof BOARD_SORTS)[number];
+export type BoardStatusFilter = (typeof BOARD_STATUS_FILTERS)[number];
+export type BoardDueFilter = (typeof BOARD_DUE_FILTERS)[number];
+export type BoardAssigneeFilter = (typeof BOARD_ASSIGNEE_FILTERS)[number];

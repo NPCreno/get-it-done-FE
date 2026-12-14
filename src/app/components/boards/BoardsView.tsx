@@ -1,0 +1,394 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  TouchSensor,
+  closestCorners,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { arrayMove } from "@dnd-kit/sortable";
+import { Plus, Search } from "lucide-react";
+import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
+import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
+import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
+import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
+import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
+import { DONE_SETTLE_MS } from "@/app/components/projects/projectPage";
+import { rowsForTab, type ProjectTab } from "@/app/components/projects/projectCopy";
+import { Button } from "@/app/components/ui/button";
+import { Dialog } from "@/app/components/ui/overlay";
+import { controlClasses, Input } from "@/app/components/ui/field";
+import type { BoardFilters, ProjectTask, ProjectsOverview } from "@/app/contracts/responses";
+import type { useToastController } from "@/hooks/useToastController";
+import { isUserFacing } from "@/lib/apiClient";
+import {
+  BOARD_COPY,
+  DEFAULT_BOARD_FILTERS,
+  boardView,
+  dropSlot,
+  keyboardSlot,
+  landedPosition,
+  moveAnnouncement,
+  type BoardCtx,
+  type MoveSlot,
+} from "@/lib/boards";
+import { loadStateOf } from "@/lib/query/loadState";
+import { useAllBoardFilters, useBoardTasks, useMoveTask, useSaveBoardFilters } from "@/lib/query/boards";
+import { useProjects, useSessionUserId } from "@/lib/query/queries";
+import { settled } from "@/lib/query/unwrap";
+import { browserTimeZone } from "@/lib/whenLabel";
+import { cn } from "@/lib/utils";
+import { BoardColumn, type BoardMeta } from "./BoardColumn";
+import { CardFace, KEY_HINT_ID } from "./BoardCard";
+
+type Toast = ReturnType<typeof useToastController>;
+
+/** Below this width the boards show one at a time, with a picker (handover "phone"). */
+export const PHONE_QUERY = "(max-width: 899px)";
+
+function useMediaQuery(query: string): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      if (typeof window === "undefined" || !window.matchMedia) return () => {};
+      const mq = window.matchMedia(query);
+      mq.addEventListener("change", cb);
+      return () => mq.removeEventListener("change", cb);
+    },
+    () => (typeof window !== "undefined" && !!window.matchMedia ? window.matchMedia(query).matches : false),
+    () => false
+  );
+}
+
+const never = () => false;
+const titleOf = (t: string | null | undefined) => t?.trim() || "Untitled project";
+
+/** The open cards of a board in manual order, filters off (what keyboard moves and positions count). */
+const manualOpen = (tasks: readonly ProjectTask[]) => tasks.filter((t) => t.status !== "Complete");
+
+/**
+ * FEAT-15b Boards (Bulletin phase 1): every project of the chosen tab is a column of cards, in the order the
+ * server keeps. Cards move with the pointer (dnd-kit), with Alt ↑ / Alt ↓, or with "Move to board…" (M); a
+ * move to another board is for the card's creator only. Each board keeps my own filters and sort.
+ */
+export default function BoardsView({
+  data,
+  tab,
+  toast,
+  onNewBoard,
+}: {
+  data: ProjectsOverview;
+  tab: ProjectTab;
+  toast: Toast;
+  onNewBoard: () => void;
+}) {
+  const me = useSessionUserId() ?? "";
+  const phone = useMediaQuery(PHONE_QUERY);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const editor = useTaskEditor(toast);
+  const taskDelete = useTaskDelete(toast, editor, headingRef);
+  const projects = useProjects();
+
+  const boards: BoardMeta[] = useMemo(
+    () => [
+      ...rowsForTab(data.projects, tab).map((r) => ({ project_id: r.project_id, title: titleOf(r.title), shared: false })),
+      ...rowsForTab(data.shared, tab).map((r) => ({ project_id: r.project_id, title: titleOf(r.title), shared: true })),
+    ],
+    [data, tab]
+  );
+  const ids = useMemo(() => boards.map((b) => b.project_id), [boards]);
+  const taskQueries = useBoardTasks(ids);
+  const filterQueries = useAllBoardFilters(ids);
+  const saveFilters = useSaveBoardFilters();
+  const move = useMoveTask();
+
+  const [search, setSearch] = useState("");
+  const [picked, setPicked] = useState<string | null>(null);
+  const [announce, setAnnounce] = useState("");
+  const [moveFor, setMoveFor] = useState<ProjectTask | null>(null);
+  const [dragId, setDragId] = useState<string | null>(null);
+
+  // A just-ticked card stays among the open ones for the done moment, then moves down to Completed.
+  const [settling, setSettling] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const map = timers.current;
+    return () => map.forEach((t) => clearTimeout(t));
+  }, []);
+  const hold = useCallback((taskId: string) => {
+    setSettling((s) => new Set(s).add(taskId));
+    clearTimeout(timers.current.get(taskId));
+    timers.current.set(
+      taskId,
+      setTimeout(() => {
+        timers.current.delete(taskId);
+        setSettling((s) => {
+          const next = new Set(s);
+          next.delete(taskId);
+          return next;
+        });
+      }, DONE_SETTLE_MS)
+    );
+  }, []);
+
+  const updatedAt = taskQueries.reduce((m, q) => Math.max(m, q.dataUpdatedAt), 0);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const now = useMemo(() => new Date(), [updatedAt]);
+  const ctx: BoardCtx = useMemo(() => ({ now, tz: browserTimeZone(), userId: me }), [now, me]);
+
+  const columns = boards.map((board, i) => {
+    const q = taskQueries[i];
+    const state = q ? loadStateOf(q, never) : ({ status: "loading" } as const);
+    const tasks = state.status === "ready" || state.status === "empty" ? state.data : null;
+    const filters: BoardFilters = filterQueries[i]?.data ?? DEFAULT_BOARD_FILTERS;
+    const shared = board.shared || !!tasks?.some((t) => t.assignee_id || (t.user_id && t.user_id !== me));
+    let view = tasks ? boardView(tasks, filters, ctx, settling) : null;
+    const gq = search.trim().toLowerCase();
+    if (view && gq) {
+      const pass = (t: ProjectTask) => t.title.toLowerCase().includes(gq);
+      const open = view.open.filter(pass);
+      const done = view.done.filter(pass);
+      view = { ...view, open, done, shown: open.length + done.length, filtered: true };
+    }
+    return {
+      board: { ...board, shared },
+      tasks: tasks ?? [],
+      view,
+      filters,
+      failure: state.status === "error" ? state.failure : null,
+      retry: () => void q?.refetch(),
+      retrying: !!q?.isFetching,
+    };
+  });
+  const byId = new Map(columns.map((c) => [c.board.project_id, c]));
+  const shownColumns = phone ? columns.filter((c) => c.board.project_id === (picked && byId.has(picked) ? picked : ids[0])) : columns;
+
+  const isCreator = (task: ProjectTask) => (task.user_id ? task.user_id === me : !byId.get(task.project_id)?.board.shared);
+
+  const runMove = async (task: ProjectTask, toId: string, slot: MoveSlot) => {
+    const to = byId.get(toId);
+    if (!to) return;
+    const position = landedPosition(manualOpen(to.tasks).filter((t) => t.task_id !== task.task_id), slot);
+    setAnnounce("");
+    const result = await settled(move.mutateAsync({ task, toProjectId: toId, slot }));
+    if (result.ok) {
+      setAnnounce(moveAnnouncement(to.board.title, position));
+    } else if (isUserFacing(result.failure)) {
+      toast.failure(result.failure);
+    }
+  };
+
+  const actionsFor = (task: ProjectTask) => {
+    const col = byId.get(task.project_id);
+    const manual = col?.filters.sort === "manual";
+    const order = col ? manualOpen(col.tasks) : [];
+    const up = manual ? keyboardSlot(order, task.task_id, "up") : null;
+    const down = manual ? keyboardSlot(order, task.task_id, "down") : null;
+    const keepFocus = () =>
+      setTimeout(() => document.querySelector<HTMLElement>(`[data-task-id="${CSS.escape(task.task_id)}"]`)?.focus(), 0);
+    return {
+      onMoveUp: up ? () => void runMove(task, task.project_id, up).then(keepFocus) : null,
+      onMoveDown: down ? () => void runMove(task, task.project_id, down).then(keepFocus) : null,
+      onMoveTo: isCreator(task) && boards.length > 1 ? () => setMoveFor(task) : null,
+      onEdit: () => editor.open({ mode: "update", task }),
+      onDelete: () => taskDelete.requestDelete(task.task_id, task.title),
+    };
+  };
+
+  const dragEnabledFor = (task: ProjectTask) => !phone && byId.get(task.project_id)?.filters.sort === "manual";
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } })
+  );
+  const allTasks = new Map(columns.flatMap((c) => c.tasks.map((t) => [t.task_id, t] as const)));
+  const dragTask = dragId ? allTasks.get(dragId) ?? null : null;
+
+  const onDragStart = (e: DragStartEvent) => setDragId(String(e.active.id));
+  const onDragEnd = (e: DragEndEvent) => {
+    setDragId(null);
+    const task = allTasks.get(String(e.active.id));
+    const toId = e.over?.data.current?.boardId as string | undefined;
+    if (!task || !e.over || !toId) return;
+    const target = byId.get(toId);
+    if (!target?.view) return;
+    const drawn = target.view.open;
+    const overCard = e.over.id !== `col:${toId}` ? String(e.over.id) : null;
+    if (toId === task.project_id) {
+      if (!overCard || overCard === task.task_id) return;
+      const from = drawn.findIndex((t) => t.task_id === task.task_id);
+      const at = drawn.findIndex((t) => t.task_id === overCard);
+      if (from < 0 || at < 0) return;
+      const next = arrayMove(drawn, from, at);
+      const index = next.findIndex((t) => t.task_id === task.task_id);
+      void runMove(task, toId, dropSlot(next.filter((t) => t.task_id !== task.task_id), index));
+      return;
+    }
+    if (!isCreator(task)) {
+      setAnnounce("Only the person who made this task can move it to another board.");
+      return;
+    }
+    if (target.filters.sort !== "manual") {
+      void runMove(task, toId, {});
+      return;
+    }
+    const without = drawn.filter((t) => t.task_id !== task.task_id);
+    const at = overCard ? Math.max(0, without.findIndex((t) => t.task_id === overCard)) : without.length;
+    void runMove(task, toId, dropSlot(without, at));
+  };
+
+  const saveFor = (projectId: string) => (value: BoardFilters) => {
+    void settled(saveFilters.mutateAsync({ projectId, value })).then((r) => {
+      if (!r.ok && isUserFacing(r.failure)) toast.failure(r.failure);
+    });
+  };
+
+  return (
+    <TaskToastContext.Provider value={toast}>
+      <section aria-labelledby="boards-h" className="flex flex-col gap-4">
+        <h2 id="boards-h" ref={headingRef} tabIndex={-1} className="sr-only">
+          Boards
+        </h2>
+        <p id={KEY_HINT_ID} className="sr-only">
+          Alt plus Up or Down moves the card. M moves it to another board. E edits it. Delete deletes it.
+        </p>
+        <div aria-live="polite" className="sr-only">
+          {announce}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative min-w-0 flex-1 md:max-w-sm">
+            <label htmlFor="boards-search" className="sr-only">
+              {BOARD_COPY.searchAll}
+            </label>
+            <Search aria-hidden="true" strokeWidth={2} className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-secondary" />
+            <Input
+              id="boards-search"
+              type="search"
+              className="pl-9"
+              placeholder={BOARD_COPY.searchAll}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          {phone && boards.length > 0 ? (
+            <div className="basis-full">
+              <label htmlFor="board-picker" className="sr-only">
+                Board
+              </label>
+              <select
+                id="board-picker"
+                className={controlClasses()}
+                value={picked && byId.has(picked) ? picked : ids[0]}
+                onChange={(e) => setPicked(e.target.value)}
+              >
+                {boards.map((b) => (
+                  <option key={b.project_id} value={b.project_id}>
+                    {b.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+        </div>
+
+        {boards.length === 0 ? (
+          <p className="rounded-card border border-border bg-surface-raised p-4 text-secondary">{BOARD_COPY.noBoards}</p>
+        ) : (
+          <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
+            <div className={cn("flex gap-4", !phone && "-mx-1 overflow-x-auto px-1 pb-3")}>
+              {shownColumns.map((c) => (
+                <BoardColumn
+                  key={c.board.project_id}
+                  board={c.board}
+                  view={c.view}
+                  loadFailure={c.failure}
+                  onRetry={c.retry}
+                  retrying={c.retrying}
+                  filters={c.filters}
+                  onFilters={saveFor(c.board.project_id)}
+                  ctx={ctx}
+                  phone={phone}
+                  dragEnabledFor={dragEnabledFor}
+                  actionsFor={actionsFor}
+                  onTicked={hold}
+                  toast={toast}
+                />
+              ))}
+              {!phone && tab === "active" ? (
+                <div className="w-[300px] shrink-0">
+                  <Button variant="secondary" className="w-full" onClick={onNewBoard}>
+                    <Plus aria-hidden="true" strokeWidth={2} />
+                    {BOARD_COPY.newBoard}
+                  </Button>
+                </div>
+              ) : null}
+            </div>
+            <DragOverlay>
+              {dragTask ? (
+                <ul>
+                  <CardFace task={dragTask} ctx={ctx} shared={false} done={false} check={<span className="size-11" />} className="w-[276px] shadow-overlay" />
+                </ul>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
+        )}
+      </section>
+
+      <MoveToBoardDialog
+        task={moveFor}
+        boards={boards.filter((b) => b.project_id !== moveFor?.project_id)}
+        onClose={() => setMoveFor(null)}
+        onPick={(toId) => {
+          const task = moveFor;
+          setMoveFor(null);
+          if (task) void runMove(task, toId, {});
+        }}
+      />
+      <TaskEditorDialog editor={editor} projects={projects.data ?? []} />
+      <TaskDeleteConfirm flow={taskDelete} />
+    </TaskToastContext.Provider>
+  );
+}
+
+/** "Move to board…": the other boards of this view; the card lands at the top of the one picked. */
+function MoveToBoardDialog({
+  task,
+  boards,
+  onClose,
+  onPick,
+}: {
+  task: ProjectTask | null;
+  boards: BoardMeta[];
+  onClose: () => void;
+  onPick: (projectId: string) => void;
+}) {
+  return (
+    <Dialog
+      open={!!task}
+      onOpenChange={(o) => !o && onClose()}
+      title="Move to board"
+      description={task ? `“${task.title}” lands at the top of the board you pick.` : undefined}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+      }
+    >
+      <ul className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto">
+        {boards.map((b) => (
+          <li key={b.project_id}>
+            <Button variant="secondary" className="w-full justify-start" onClick={() => onPick(b.project_id)}>
+              {b.title}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Dialog>
+  );
+}
