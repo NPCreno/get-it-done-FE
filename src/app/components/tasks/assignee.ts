@@ -47,9 +47,9 @@ export function isTeamProject(people: ChatMembers | undefined): boolean {
 /**
  * UX-06: what the editor shows for the assignee. Members load only when `showAssigneeSelect` or
  * `showRecurringAssigneeHint` says so; then the field (or the recurring hint) shows only for a team
- * project. A solo project shows nothing, even when an older task still carries an assignee (UX-06c: the
- * value is kept as is). While the members load (`team` undefined) nothing shows, so the field never
- * flickers in.
+ * project. A solo project shows nothing; an older task there that still carries an assignee gets only a way
+ * to clear it ("clear", UX-06c). While the members load (`team` undefined) nothing shows, so the field
+ * never flickers in.
  */
 export function assigneeFieldMode(v: {
   projectId: string | undefined;
@@ -57,10 +57,11 @@ export function assigneeFieldMode(v: {
   sharingEnabled: boolean;
   team: boolean | undefined;
   value: string;
-}): "select" | "hint" | "none" {
+}): "select" | "clear" | "hint" | "none" {
   if (showRecurringAssigneeHint(v)) return v.team ? "hint" : "none";
   if (!showAssigneeSelect(v)) return "none";
-  return v.team ? "select" : "none";
+  if (v.team) return "select";
+  return v.team === false && v.value !== UNASSIGNED ? "clear" : "none";
 }
 
 /**
@@ -82,17 +83,19 @@ export function autoAssignee(v: {
 }
 
 /**
- * UX-06c: a new, non-recurring task in a project that may be a team project waits for the members before it
- * can be created, so it never goes out unassigned while "assign to me" is still being decided. `eligible` is
- * whether the members load at all; a failed load is not pending.
+ * UX-06c: a new, non-recurring task in a project that may be a team project waits before it can be created,
+ * so it never goes out unassigned while "assign to me" is still being decided: while the members are being
+ * fetched (`membersLoading`: a disabled or failed query is not loading, so Create is never held for good), and
+ * while a default is due but not yet in the form (`defaultDue`: `autoAssignee` returned an id).
  */
 export function assigneeDefaultPending(v: {
   creating: boolean;
   isRecurring: boolean;
   eligible: boolean;
-  membersPending: boolean;
+  membersLoading: boolean;
+  defaultDue: boolean;
 }): boolean {
-  return v.creating && !v.isRecurring && v.eligible && v.membersPending;
+  return v.creating && !v.isRecurring && v.eligible && (v.membersLoading || v.defaultDue);
 }
 
 /**

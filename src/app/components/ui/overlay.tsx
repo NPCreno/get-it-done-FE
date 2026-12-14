@@ -15,7 +15,13 @@ import { Button } from "./button";
  * UX-06c: the scrolling middle of a dialog. It keeps the card's gap between its children, and pads 4 px so
  * focus rings are not clipped by the scroll box.
  */
-const SCROLL_BODY = "-mx-1 -my-1 flex min-h-0 flex-col overflow-y-auto px-1 py-1 [gap:inherit]";
+const SCROLL_BODY =
+  "-mx-1 -my-1 flex min-h-0 flex-col overflow-y-auto px-1 py-1 [gap:inherit] [@media(max-height:480px)]:min-h-fit [@media(max-height:480px)]:overflow-visible";
+/*
+ * UX-06c: the card is capped at the screen's height. Normally only its middle scrolls; on a screen 480 px tall
+ * or less the middle keeps its full height and the whole card scrolls instead, so nothing is squeezed away.
+ */
+const SCROLL_CARD = "max-h-[calc(100dvh-2rem)] overflow-y-auto";
 
 /*
  * UX-06c: a confirm sits above every panel that can open one (the chat panel and its dialogs use z-[60],
@@ -51,12 +57,13 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
           initialFocusRef.current.focus();
         }}
         className={cn(
-          "flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col gap-3 rounded-card border border-border bg-surface-raised p-6 text-primary shadow-overlay",
+          "flex w-full max-w-md flex-col gap-3 rounded-card border border-border bg-surface-raised p-6 text-primary shadow-overlay",
           "data-[state=open]:animate-in data-[state=open]:zoom-in-[.98] motion-reduce:data-[state=open]:zoom-in-100 duration-slow",
+          SCROLL_CARD,
           className
         )}
       >
-        <DialogTitle className="font-heading text-xl leading-[26px] tracking-[-.01em] [font-weight:var(--w-heading)]">{title}</DialogTitle>
+        <DialogTitle className="shrink-0 font-heading text-xl leading-[26px] tracking-[-.01em] [font-weight:var(--w-heading)]">{title}</DialogTitle>
         {description ? (
           <DialogDescription className="font-body text-sm leading-5 text-secondary">{description}</DialogDescription>
         ) : (
@@ -111,9 +118,14 @@ export interface ConfirmDialogProps {
 export const CANNOT_UNDO = "You can't undo this.";
 const SUBJECT_MAX = 80;
 
-/** UX-06: the subject card's name, cut at 80 characters. */
+/** UX-06c: the subject's whole name (what a screen reader hears), "Untitled" when blank. */
+export function subjectFullName(name: string): string {
+  return name.trim() || "Untitled";
+}
+
+/** UX-06: the subject card's name, cut at 80 characters (the card only; the description reads it whole). */
 export function subjectName(name: string): string {
-  const t = name.trim() || "Untitled";
+  const t = subjectFullName(name);
   return t.length > SUBJECT_MAX ? `${t.slice(0, SUBJECT_MAX)}…` : t;
 }
 
@@ -156,8 +168,9 @@ export function ConfirmDialog({
           keep.current.focus();
         }}
         className={cn(
-          "relative flex max-h-[calc(100dvh-2rem)] w-full max-w-[440px] flex-col gap-4 overflow-hidden rounded-card border border-border bg-surface-raised p-6 text-primary shadow-overlay",
-          "data-[state=open]:animate-in data-[state=open]:zoom-in-[.98] motion-reduce:data-[state=open]:zoom-in-100 duration-slow"
+          "relative flex w-full max-w-[440px] flex-col gap-4 rounded-card border border-border bg-surface-raised p-6 text-primary shadow-overlay",
+          "data-[state=open]:animate-in data-[state=open]:zoom-in-[.98] motion-reduce:data-[state=open]:zoom-in-100 duration-slow",
+          SCROLL_CARD
         )}
       >
         {destructive ? <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-error" /> : null}
@@ -172,7 +185,7 @@ export function ConfirmDialog({
             <DialogDescription className="font-body text-sm leading-5 text-secondary">
               {body}
               {/* UX-06c: the item's name is part of what's announced on open (the card below is visual). */}
-              {subject ? <span className="sr-only"> {`${subject.kind}: ${subjectName(subject.name)}`}</span> : null}
+              {subject ? <span className="sr-only"> {`${subject.kind}: ${subjectFullName(subject.name)}`}</span> : null}
             </DialogDescription>
           </div>
         </div>
