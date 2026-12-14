@@ -8,6 +8,7 @@ import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import AccountSection from "./AccountSection";
 import AppearanceSection from "./AppearanceSection";
+import DashboardLayoutSection from "./DashboardLayoutSection";
 import DeleteAccountSection from "./DeleteAccountSection";
 import NotificationPrefsSection from "./NotificationPrefsSection";
 import PasswordSection from "./PasswordSection";
@@ -39,6 +40,7 @@ export default function SettingsView() {
         <h1 className={`${TITLE} pb-2`}>{SETTINGS_COPY.title}</h1>
         <AccountSection />
         <AppearanceSection />
+        <DashboardLayoutSection toast={toast} />
         <NotificationPrefsSection toast={toast} />
         <PasswordSection toast={toast} />
         <RecoveryCodesSection toast={toast} />
