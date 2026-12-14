@@ -103,3 +103,21 @@ describe("UX-06 delete", () => {
     }
   });
 });
+
+describe("UX-06b", () => {
+  it("native date inputs shrink to their box", async () => {
+    const { inputTypeClasses, NATIVE_DATE_FIX } = await import("@/app/components/ui/field");
+    expect(inputTypeClasses("date")).toBe(NATIVE_DATE_FIX);
+    expect(NATIVE_DATE_FIX).toContain("min-w-0");
+    expect(inputTypeClasses("text")).toBe("");
+    expect(inputTypeClasses(undefined)).toBe("");
+  });
+
+  it("hides the Project field when there are no projects", async () => {
+    const { showProjectField } = await import("@/app/components/tasks/projectFieldRules");
+    expect(showProjectField({ optionCount: 0, preselected: false, projectId: "" })).toBe(false);
+    expect(showProjectField({ optionCount: 2, preselected: false, projectId: "" })).toBe(true);
+    expect(showProjectField({ optionCount: 0, preselected: true })).toBe(true);
+    expect(showProjectField({ optionCount: 0, preselected: false, projectId: "p1" })).toBe(true);
+  });
+});
