@@ -103,7 +103,7 @@ export function tasksInvalidationsFor(userId: string, projectId: string): QueryK
 
 /**
  * FEAT-15 a board move: both boards' tasks and my task board. A move to another board also changes the
- * projects' counts and next tasks, so the projects prefix too. Board filters are never invalidated by
+ * projects' counts and next tasks (the projects prefix) and per-project report totals (analytics). Board filters are never invalidated by
  * tasks: only my own save changes them, and the save writes the server's answer into the cache.
  */
 export function boardMoveInvalidations(userId: string, fromProjectId: string, toProjectId: string): QueryKey[] {
@@ -113,6 +113,7 @@ export function boardMoveInvalidations(userId: string, fromProjectId: string, to
     qk.projectTasksOf(userId, toProjectId),
     qk.upcomingAll(userId),
     qk.projects(userId),
+    qk.analytics(userId),
   ];
 }
 

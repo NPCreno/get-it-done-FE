@@ -58,7 +58,65 @@ describe("FEAT-15 move a card", () => {
       qk.projectTasksOf(U, "Q"),
       qk.upcomingAll(U),
       qk.projects(U),
+      qk.analytics(U),
     ]);
+  });
+
+  it("a failed move puts the card back but keeps what changed on it meanwhile", async () => {
+    const qc = testClient();
+    const key = qk.projectTasks(U, "P", ALL_TIME_WINDOW);
+    const list = [t("a", "P"), t("b", "P"), t("c", "P")];
+    qc.setQueryData(key, list);
+    const d = deferred<ReturnType<typeof failResult>>();
+    vi.mocked(moveTask).mockReturnValue(d.promise as never);
+    const p = new MutationObserver(qc, moveTaskOptions(qc, U)).mutate({ task: list[2], toProjectId: "P", slot: { afterId: "b" } }).catch(() => {});
+    await flush();
+    // The card is ticked while the move is in flight.
+    qc.setQueryData<ProjectTask[]>(key, (cur) => cur!.map((x) => (x.task_id === "c" ? ({ ...x, status: "Complete" } as ProjectTask) : x)));
+    d.resolve(failResult());
+    await p;
+    const after = qc.getQueryData<ProjectTask[]>(key)!;
+    expect(ids(after)).toEqual(["a", "b", "c"]);
+    expect(after[2].status).toBe("Complete");
+  });
+
+  it("moves of one card reach the server in order", async () => {
+    const qc = testClient();
+    const key = qk.projectTasks(U, "P", ALL_TIME_WINDOW);
+    const list = [t("a", "P"), t("b", "P"), t("c", "P")];
+    qc.setQueryData(key, list);
+    const first = deferred<ReturnType<typeof okResult>>();
+    vi.mocked(moveTask).mockReturnValueOnce(first.promise as never).mockResolvedValueOnce(okResult({ task_id: "c", project_id: "P", position: "1" }) as never);
+    const o = moveTaskOptions(qc, U);
+    const p1 = new MutationObserver(qc, o).mutate({ task: list[2], toProjectId: "P", slot: { beforeId: "a" } });
+    const p2 = new MutationObserver(qc, o).mutate({ task: list[2], toProjectId: "P", slot: { afterId: "a" } });
+    await flush();
+    expect(vi.mocked(moveTask)).toHaveBeenCalledTimes(1);
+    first.resolve(okResult({ task_id: "c", project_id: "P", position: "0" }));
+    await Promise.all([p1, p2]);
+    expect(vi.mocked(moveTask)).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(moveTask).mock.calls[1][1]).toEqual({ projectId: "P", afterId: "a" });
+  });
+
+  it("overlapping moves on different boards refresh every board they touched, once both end", async () => {
+    const qc = testClient();
+    qc.setQueryData(qk.projectTasks(U, "P", ALL_TIME_WINDOW), [t("a", "P"), t("b", "P")]);
+    qc.setQueryData(qk.projectTasks(U, "R", ALL_TIME_WINDOW), [t("x", "R"), t("y", "R")]);
+    const d1 = deferred<ReturnType<typeof okResult>>();
+    const d2 = deferred<ReturnType<typeof okResult>>();
+    vi.mocked(moveTask).mockReturnValueOnce(d1.promise as never).mockReturnValueOnce(d2.promise as never);
+    const spy = vi.spyOn(qc, "invalidateQueries");
+    const o = moveTaskOptions(qc, U);
+    const p1 = new MutationObserver(qc, o).mutate({ task: t("b", "P"), toProjectId: "P", slot: { beforeId: "a" } });
+    const p2 = new MutationObserver(qc, o).mutate({ task: t("y", "R"), toProjectId: "R", slot: { beforeId: "x" } });
+    await flush();
+    d1.resolve(okResult({ task_id: "b", project_id: "P", position: "0" }));
+    await p1;
+    expect(spy).not.toHaveBeenCalled();
+    d2.resolve(okResult({ task_id: "y", project_id: "R", position: "0" }));
+    await p2;
+    const keys = spy.mock.calls.map((c) => c[0]?.queryKey);
+    expect(keys).toEqual(expect.arrayContaining([qk.projectTasksOf(U, "P"), qk.projectTasksOf(U, "R")]));
   });
 });
 
@@ -87,5 +145,24 @@ describe("FEAT-15 save board filters", () => {
     vi.mocked(putBoardFilters).mockResolvedValue(failResult() as never);
     await new MutationObserver(qc, saveBoardFiltersOptions(qc, U)).mutate({ projectId: "P", value: next }).catch(() => {});
     expect(qc.getQueryData(key)).toEqual(DEFAULT_BOARD_FILTERS);
+  });
+
+  it("saves one board's filters in order; an older failure doesn't undo a newer edit", async () => {
+    const qc = testClient();
+    const key = qk.boardFilters(U, "P");
+    qc.setQueryData(key, DEFAULT_BOARD_FILTERS);
+    const newer: BoardFilters = { ...next, sort: "priority" };
+    const first = deferred<ReturnType<typeof failResult>>();
+    vi.mocked(putBoardFilters).mockReturnValueOnce(first.promise as never).mockResolvedValueOnce(okResult(newer) as never);
+    const o = saveBoardFiltersOptions(qc, U);
+    const p1 = new MutationObserver(qc, o).mutate({ projectId: "P", value: next }).catch(() => {});
+    const p2 = new MutationObserver(qc, o).mutate({ projectId: "P", value: newer });
+    await flush();
+    expect(vi.mocked(putBoardFilters)).toHaveBeenCalledTimes(1);
+    expect(qc.getQueryData(key)).toEqual(newer);
+    first.resolve(failResult());
+    await Promise.all([p1, p2]);
+    expect(vi.mocked(putBoardFilters)).toHaveBeenCalledTimes(2);
+    expect(qc.getQueryData(key)).toEqual(newer);
   });
 });

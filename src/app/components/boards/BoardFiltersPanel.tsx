@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/field";
@@ -33,18 +33,51 @@ const PILL_ON = "border-accent-fill bg-accent-subtle text-accent-text";
 const PILL_OFF = "border-border bg-surface-raised text-secondary hover:bg-surface-sunken";
 const LEGEND = "mb-2 font-heading text-sm leading-5 text-primary [font-weight:var(--w-heading)]";
 
-function Pill({ on, onClick, children, role }: { on: boolean; onClick: () => void; children: React.ReactNode; role?: "radio" }) {
+function Pill({ on, onClick, children, disabled }: { on: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
-    <button
-      type="button"
-      role={role}
-      aria-pressed={role ? undefined : on}
-      aria-checked={role ? on : undefined}
-      onClick={onClick}
-      className={cn(PILL, on ? PILL_ON : PILL_OFF)}
-    >
+    <button type="button" aria-pressed={on} onClick={onClick} disabled={disabled} className={cn(PILL, on ? PILL_ON : PILL_OFF, disabled && "opacity-60")}>
       {children}
     </button>
+  );
+}
+
+/**
+ * One choice of many, as a real radio group: native radios (visually hidden) inside pill labels, so the
+ * arrow keys move and select (as ModeRadios).
+ */
+function RadioPills<T extends string>({
+  label,
+  options,
+  value,
+  labels,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  options: readonly T[];
+  value: T;
+  labels: Record<T, string>;
+  onChange: (next: T) => void;
+  disabled?: boolean;
+}) {
+  const name = useId();
+  return (
+    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((o) => (
+        <label
+          key={o}
+          className={cn(
+            PILL,
+            "cursor-pointer has-[:focus-visible]:[outline-style:solid] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus-ring",
+            o === value ? PILL_ON : PILL_OFF,
+            disabled && "cursor-default opacity-60"
+          )}
+        >
+          <input type="radio" className="sr-only" name={name} value={o} checked={o === value} disabled={disabled} onChange={() => onChange(o)} />
+          {labels[o]}
+        </label>
+      ))}
+    </div>
   );
 }
 
@@ -57,29 +90,43 @@ export function BoardFiltersPanel({
   value,
   shared,
   onChange,
+  disabled = false,
 }: {
   boardTitle: string;
   value: BoardFilters;
   shared: boolean;
   onChange: (next: BoardFilters) => void;
+  /** The saved filters haven't loaded: nothing can change yet (a change would overwrite them). */
+  disabled?: boolean;
 }) {
   const f = value.filters;
   const [q, setQ] = useState(f.q);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const latest = useRef(value);
-  latest.current = value;
+  /** The search typed but not saved yet (null: nothing waiting). */
+  const pending = useRef<string | null>(null);
+  const latest = useRef({ value, onChange });
+  latest.current = { value, onChange };
+
+  const flush = () => {
+    clearTimeout(timer.current);
+    const next = pending.current;
+    pending.current = null;
+    if (next === null) return;
+    const cur = latest.current.value;
+    if (cur.filters.q !== next) latest.current.onChange({ ...cur, filters: { ...cur.filters, q: next } });
+  };
 
   // A saved search that changes elsewhere (Clear, a chip) shows here too.
   useEffect(() => setQ(f.q), [f.q]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  // Closing the panel (popover, sheet, "Show n tasks", another board) saves a search still waiting.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => flush(), []);
 
   const typeQ = (next: string) => {
     setQ(next);
+    pending.current = next;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const cur = latest.current;
-      if (cur.filters.q !== next) onChange({ ...cur, filters: { ...cur.filters, q: next } });
-    }, SEARCH_SAVE_MS);
+    timer.current = setTimeout(flush, SEARCH_SAVE_MS);
   };
   const set = (filters: BoardFilters["filters"]) => onChange({ ...value, filters });
 
@@ -96,6 +143,7 @@ export function BoardFiltersPanel({
           placeholder={BOARD_COPY.searchBoard}
           value={q}
           onChange={(e) => typeQ(e.target.value)}
+          disabled={disabled}
           autoComplete="off"
           maxLength={100}
         />
@@ -105,7 +153,7 @@ export function BoardFiltersPanel({
         <legend className={LEGEND}>{BOARD_COPY.status}</legend>
         <div className="flex flex-wrap gap-2">
           {BOARD_STATUS_FILTERS.map((s) => (
-            <Pill key={s} on={f.status.includes(s)} onClick={() => set({ ...f, status: toggleValue(f.status, s, BOARD_STATUS_FILTERS) })}>
+            <Pill key={s} disabled={disabled} on={f.status.includes(s)} onClick={() => set({ ...f, status: toggleValue(f.status, s, BOARD_STATUS_FILTERS) })}>
               {STATUS_LABELS[s]}
             </Pill>
           ))}
@@ -116,7 +164,7 @@ export function BoardFiltersPanel({
         <legend className={LEGEND}>{BOARD_COPY.priority}</legend>
         <div className="flex flex-wrap gap-2">
           {PRIORITY_ORDER.map((p) => (
-            <Pill key={p} on={f.priority.includes(p)} onClick={() => set({ ...f, priority: toggleValue(f.priority, p, PRIORITY_ORDER) })}>
+            <Pill key={p} disabled={disabled} on={f.priority.includes(p)} onClick={() => set({ ...f, priority: toggleValue(f.priority, p, PRIORITY_ORDER) })}>
               {p}
             </Pill>
           ))}
@@ -127,7 +175,7 @@ export function BoardFiltersPanel({
         <legend className={LEGEND}>{BOARD_COPY.due}</legend>
         <div className="flex flex-wrap gap-2">
           {BOARD_DUE_FILTERS.map((d) => (
-            <Pill key={d} on={f.due.includes(d)} onClick={() => set({ ...f, due: toggleValue(f.due, d, BOARD_DUE_FILTERS) })}>
+            <Pill key={d} disabled={disabled} on={f.due.includes(d)} onClick={() => set({ ...f, due: toggleValue(f.due, d, BOARD_DUE_FILTERS) })}>
               {DUE_LABELS[d]}
             </Pill>
           ))}
@@ -137,33 +185,36 @@ export function BoardFiltersPanel({
       {shared ? (
         <fieldset>
           <legend className={LEGEND}>{BOARD_COPY.assignee}</legend>
-          <div role="radiogroup" aria-label={BOARD_COPY.assignee} className="flex flex-wrap gap-2">
-            {(["me", "anyone"] as BoardAssigneeFilter[]).map((a) => (
-              <Pill key={a} role="radio" on={f.assignee === a} onClick={() => set({ ...f, assignee: a })}>
-                {ASSIGNEE_LABELS[a]}
-              </Pill>
-            ))}
-          </div>
+          <RadioPills
+            label={BOARD_COPY.assignee}
+            options={["me", "anyone"] as const satisfies readonly BoardAssigneeFilter[]}
+            value={f.assignee}
+            labels={ASSIGNEE_LABELS}
+            disabled={disabled}
+            onChange={(assignee) => set({ ...f, assignee })}
+          />
         </fieldset>
       ) : null}
 
       <fieldset>
         <legend className={LEGEND}>{BOARD_COPY.sort}</legend>
-        <div role="radiogroup" aria-label={BOARD_COPY.sort} className="flex flex-wrap gap-2">
-          {BOARD_SORTS.map((s) => (
-            <Pill key={s} role="radio" on={value.sort === s} onClick={() => onChange({ ...value, sort: s })}>
-              {SORT_LABELS[s]}
-            </Pill>
-          ))}
-        </div>
+        <RadioPills
+          label={BOARD_COPY.sort}
+          options={BOARD_SORTS}
+          value={value.sort}
+          labels={SORT_LABELS}
+          disabled={disabled}
+          onChange={(sort) => onChange({ ...value, sort })}
+        />
       </fieldset>
 
       <div>
         <Button
           variant="text"
-          disabled={activeFilterCount(f) === 0 && !q}
+          disabled={disabled || (activeFilterCount(f) === 0 && !q)}
           onClick={() => {
             clearTimeout(timer.current);
+            pending.current = null;
             setQ("");
             set(DEFAULT_FILTER_SET);
           }}
