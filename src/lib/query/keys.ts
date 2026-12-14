@@ -21,6 +21,8 @@ export function resourceOf(key: readonly unknown[]): string {
   if (area === "oauth-grants") return "oauthGrants";
   if (area === "oauth-check") return "oauth.check";
   if (area === "board-filters") return "boardFilters";
+  if (area === "bulletin-layout") return "bulletin.layout";
+  if (area === "uploads") return "bulletin.uploads";
   if (area === "projects") {
     if (a === "shared") return "chat.shared";
     if (a === "chat-unread") return "chat.unread";
@@ -75,6 +77,10 @@ export const qk = {
    * so a task change does not refetch them.
    */
   boardFilters: (id: string, projectId: string) => [...u(id), "board-filters", projectId] as const,
+  /** FEAT-16 my bulletin layout; only my own saves (or an image delete) change it. */
+  bulletinLayout: (id: string) => [...u(id), "bulletin-layout"] as const,
+  /** FEAT-16 my uploaded stickers and backgrounds. */
+  uploads: (id: string) => [...u(id), "uploads"] as const,
   /** FEAT-12 how many recovery codes are left. Never a code: the created set is never cached. */
   recoveryCodes: (id: string) => [...u(id), "recovery-codes"] as const,
   /** FEAT-07 the user's personal access tokens. List items only: a secret is never cached. */

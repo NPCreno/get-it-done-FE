@@ -44,13 +44,27 @@ export interface DashboardPromptContext {
   toast: ToastController;
 }
 
+/**
+ * FEAT-16: the cards the Bulletin dashboard places (built here, where their data lives), the projects for its
+ * board widgets, and the page's toast.
+ */
+export interface DashboardBulletinContext {
+  cards: Record<"taskBoard" | "trend" | "distribution" | "streak" | "month" | "wins", ReactNode>;
+  projects: ReturnType<typeof useDashboardData>["projectOptions"];
+  toast: ToastController;
+}
+
 export interface DashboardViewProps {
   notice?: ReactNode;
   prompt?: (ctx: DashboardPromptContext) => ReactNode;
   monthReviewHref?: (month: string) => string;
+  /** FEAT-16: draw the Bulletin dashboard instead of the fixed (legacy) one. /demo passes none. */
+  bulletin?: (ctx: DashboardBulletinContext) => ReactNode;
+  /** Keep the first-load loader up (the page is still finding out which dashboard to draw). */
+  holdLoader?: boolean;
 }
 
-export default function DashboardView({ notice, prompt, monthReviewHref }: DashboardViewProps = {}) {
+export default function DashboardView({ notice, prompt, monthReviewHref, bulletin, holdLoader }: DashboardViewProps = {}) {
 
   // One toast controller for the page: the host and every handler below share it.
   const toast = useToastController();
@@ -62,7 +76,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref }: Dashb
   const taskDelete = useTaskDelete(toast, editor, headingRef);
   const { requestDelete, requestRecurringDelete } = taskDelete;
   // UX-04: the loader is for the first load only; it plays its exit while the page rises in.
-  const firstLoad = useFirstLoad(data.pageLoading);
+  const firstLoad = useFirstLoad(data.pageLoading || !!holdLoader);
   const loader = usePresence(firstLoad);
   const pageIn = usePageIn(loader.leaving);
   // RD-5: the wrap dialog, and how often it has opened (the evening prompt reads it as "seen").
@@ -85,6 +99,47 @@ export default function DashboardView({ notice, prompt, monthReviewHref }: Dashb
     );
   };
 
+  // The Today cards, once: the legacy grid places them, and FEAT-16's Bulletin places them where the user put them.
+  const cards: DashboardBulletinContext["cards"] = {
+    wins: (
+      <WinsStrip
+        today={data.today}
+        streak={data.streak}
+        todayLoad={data.todayLoad}
+        brandNew={data.summaryState.status === "ready" && data.dashboardData.all_tasks === 0}
+        onAddFirst={() => editor.open({ mode: "create" })}
+        onWrapUp={openWrap}
+        wrapButtonRef={wrapButtonRef}
+      />
+    ),
+    taskBoard: (
+      <TaskBoard
+        data={data}
+        doneToday={data.today?.doneCount}
+        headingRef={headingRef}
+        onNewTask={() => editor.open({ mode: "create" })}
+        onEditTask={(task) => editor.open({ mode: "update", task })}
+        onDeleteTask={requestDelete}
+        onDeleteRecurring={requestRecurringDelete}
+        notify={notify}
+      />
+    ),
+    trend: <TrendCard data={data.taskCompletionData} load={data.trendLoad} />,
+    distribution: <DistributionCard data={data.taskDistributionData} load={data.distributionLoad} />,
+    streak: <StreakCard streak={data.streak} load={data.streakLoad} />,
+    month: (
+      <MonthCard
+        month={data.month}
+        currentMonth={data.currentMonth}
+        today={data.todayDate}
+        data={data.monthData}
+        load={data.monthLoad}
+        onShow={data.showMonth}
+        reviewHref={monthReviewHref?.(data.month)}
+      />
+    ),
+  };
+
   return (
     // R1: the task rows below show the done moment's toast ("Done. That's N today." with Undo) here.
     <TaskToastContext.Provider value={toast}>
@@ -103,40 +158,19 @@ export default function DashboardView({ notice, prompt, monthReviewHref }: Dashb
             <DashboardHeader doneCount={data.today?.doneCount} />
             {notice}
             {prompt?.({ today: data.today, todayDate: data.todayDate, openWrap, wrapOpens, toast })}
-            <StatsRow data={data} />
-            <WinsStrip
-              today={data.today}
-              streak={data.streak}
-              todayLoad={data.todayLoad}
-              brandNew={data.summaryState.status === "ready" && data.dashboardData.all_tasks === 0}
-              onAddFirst={() => editor.open({ mode: "create" })}
-              onWrapUp={openWrap}
-              wrapButtonRef={wrapButtonRef}
-            />
-            <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] min-[900px]:items-stretch min-[900px]:gap-5">
-              <TaskBoard
-                data={data}
-                doneToday={data.today?.doneCount}
-                headingRef={headingRef}
-                onNewTask={() => editor.open({ mode: "create" })}
-                onEditTask={(task) => editor.open({ mode: "update", task })}
-                onDeleteTask={requestDelete}
-                onDeleteRecurring={requestRecurringDelete}
-                notify={notify}
-              />
-              <TrendCard data={data.taskCompletionData} load={data.trendLoad} />
-              <DistributionCard data={data.taskDistributionData} load={data.distributionLoad} />
-              <StreakCard streak={data.streak} load={data.streakLoad} />
-              <MonthCard
-                month={data.month}
-                currentMonth={data.currentMonth}
-                today={data.todayDate}
-                data={data.monthData}
-                load={data.monthLoad}
-                onShow={data.showMonth}
-                reviewHref={monthReviewHref?.(data.month)}
-              />
-            </div>
+            {bulletin ? bulletin({ cards, projects: data.projectOptions, toast }) : (
+              <>
+                <StatsRow data={data} />
+                {cards.wins}
+                <div className="grid grid-cols-1 gap-4 min-[900px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1fr)] min-[900px]:items-stretch min-[900px]:gap-5">
+                  {cards.taskBoard}
+                  {cards.trend}
+                  {cards.distribution}
+                  {cards.streak}
+                  {cards.month}
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

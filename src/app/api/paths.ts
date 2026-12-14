@@ -92,3 +92,10 @@ export const recoverPath = () => "/auth/recover";
 export const passwordResetPath = () => "/auth/password-reset";
 export const passwordResetRequestPath = () => "/auth/password-reset/request";
 export const passwordResetConfirmPath = () => "/auth/password-reset/confirm";
+
+// FEAT-16 bulletin: my saved dashboard layout, and the sticker and background images I uploaded.
+export const dashboardLayoutPath = () => "/dashboard/layout";
+
+export const uploadsPath = () => "/uploads";
+
+export const uploadPath = (uploadId: string) => apiPath`/uploads/${uploadId}`;

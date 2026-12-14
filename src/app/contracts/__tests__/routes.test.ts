@@ -38,6 +38,9 @@ import {
   passwordResetConfirmPath,
   passwordResetPath,
   passwordResetRequestPath,
+  dashboardLayoutPath,
+  uploadsPath,
+  uploadPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -105,6 +108,12 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   authPasswordReset: { build: () => passwordResetPath(), values: {} },
   authPasswordResetRequest: { build: () => passwordResetRequestPath(), values: {} },
   authPasswordResetConfirm: { build: () => passwordResetConfirmPath(), values: {} },
+  // FEAT-16 bulletin
+  dashboardLayout: { build: () => dashboardLayoutPath(), values: {} },
+  dashboardLayoutUpdate: { build: () => dashboardLayoutPath(), values: {} },
+  uploadsList: { build: () => uploadsPath(), values: {} },
+  uploadCreate: { build: () => uploadsPath(), values: {} },
+  uploadDelete: { build: () => uploadPath(ID), values: { id: ID } },
 };
 
 describe("request path builders match the vendored contract routes", () => {
