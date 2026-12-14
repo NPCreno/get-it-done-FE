@@ -266,7 +266,9 @@ export default function TaskModal({
           {/* FEAT-09 (not drawn on board 14): the Assignee field on its own row. */}
           {assigneeField}
 
-          <div className={C.two}>
+          {/* UX-06: a new task is always Pending, so Status shows only when editing. */}
+          <div className={isUpdate ? C.two : undefined}>
+            {isUpdate ? (
             <div data-field="status" className="min-w-0">
               <InputBox
                 type="dropdown"
@@ -278,6 +280,7 @@ export default function TaskModal({
                 error={formik.errors.status}
               />
             </div>
+            ) : null}
             <div data-field="due_date" className="min-w-0">
               <InputBox
                 type="datewithtime"

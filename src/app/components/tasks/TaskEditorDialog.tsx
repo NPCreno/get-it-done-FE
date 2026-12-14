@@ -11,7 +11,7 @@ import type { TaskEditor } from "./useTaskEditor";
 
 /**
  * Renders the TaskModal with the editor's bindings. FEAT-09: the project picker also lists the
- * projects shared with me, and an Assignee field appears once a project is chosen (not in /demo).
+ * projects shared with me, and an Assignee field appears once a team project is chosen (UX-06; not in /demo).
  */
 export default function TaskEditorDialog({
   editor,
@@ -64,6 +64,7 @@ export default function TaskEditorDialog({
           value={values.assignee_id ?? ""}
           onChange={(id) => setFieldValue("assignee_id", id)}
           isRecurring={editor.mode === "create" && values.isRecurring === true}
+          creating={editor.mode === "create"}
           disabled={editor.isLoading}
         />
       }

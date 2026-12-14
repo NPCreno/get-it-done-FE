@@ -1,0 +1,38 @@
+"use client";
+import { useState } from "react";
+import { ConfirmDialog } from "@/app/components/ui/overlay";
+import { RECURRING_DELETE_COPY as C, recurringConfirmLabel, type RecurringScope } from "./deleteConfirmState";
+import type { TaskDeleteFlow } from "./useTaskDelete";
+
+/**
+ * The recurring task's "this one or all" confirm (UX-06: one dialog with two choices and one red button, in
+ * place of three stacked buttons). "Only this task" is picked first, so the smaller delete is the default.
+ * Mounted only while open, so every opening starts on "Only this task".
+ */
+export default function RecurringDeleteConfirm({ flow }: { flow: Pick<TaskDeleteFlow, "confirmation"> }) {
+  const c = flow.confirmation;
+  const [scope, setScope] = useState<RecurringScope>("one");
+  if (!c.open) return null;
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) c.close();
+      }}
+      title={C.title}
+      body={C.body}
+      subject={c.taskTitle ? { kind: "Repeating task", name: c.taskTitle } : undefined}
+      choices={{
+        legend: C.legend,
+        value: scope,
+        onValueChange: (v) => setScope(v === "all" ? "all" : "one"),
+        options: [
+          { value: "one", label: C.oneLabel, detail: C.oneDetail },
+          { value: "all", label: C.allLabel, detail: C.allDetail },
+        ],
+      }}
+      confirmLabel={recurringConfirmLabel(scope)}
+      onConfirm={scope === "all" ? c.deleteAll : c.deleteThisOnly}
+    />
+  );
+}

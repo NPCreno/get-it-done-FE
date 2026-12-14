@@ -39,6 +39,48 @@ export function showRecurringAssigneeHint(v: { projectId: string | undefined; is
   return v.sharingEnabled && !!v.projectId && v.isRecurring;
 }
 
+/** UX-06: a team project has someone besides its owner (a shared project always does: me). */
+export function isTeamProject(people: ChatMembers | undefined): boolean {
+  return !!people && people.members.some((m) => m.user_id !== people.owner.user_id);
+}
+
+/**
+ * UX-06: what the editor shows for the assignee. Members load only when `showAssigneeSelect` or
+ * `showRecurringAssigneeHint` says so; then the field (or the recurring hint) shows only for a team
+ * project. A solo project shows nothing, unless the task already has someone assigned (so it can be
+ * cleared). While the members load (`team` undefined) nothing shows, so the field never flickers in.
+ */
+export function assigneeFieldMode(v: {
+  projectId: string | undefined;
+  isRecurring: boolean;
+  sharingEnabled: boolean;
+  team: boolean | undefined;
+  value: string;
+}): "select" | "hint" | "none" {
+  if (showRecurringAssigneeHint(v)) return v.team ? "hint" : "none";
+  if (!showAssigneeSelect(v)) return "none";
+  if (v.team || v.value !== UNASSIGNED) return "select";
+  return "none";
+}
+
+/**
+ * UX-06: a new task in a team project starts assigned to me. Only once per project in an editing
+ * session (`autoAssignedFor`), so choosing Unassigned afterwards sticks. Returns the id to set, or null.
+ */
+export function autoAssignee(v: {
+  creating: boolean;
+  team: boolean | undefined;
+  isRecurring: boolean;
+  projectId: string | undefined;
+  value: string;
+  meId: string | undefined;
+  autoAssignedFor: string | undefined;
+}): string | null {
+  if (!v.creating || !v.team || v.isRecurring || !v.projectId || !v.meId) return null;
+  if (v.autoAssignedFor === v.projectId || v.value !== UNASSIGNED) return null;
+  return v.meId;
+}
+
 /**
  * Edit save: whether to call `PATCH /tasks/:id/assignee` after the field update. Only when the task
  * has a project and the chosen assignee differs from the one it had.

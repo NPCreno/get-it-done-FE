@@ -1,12 +1,20 @@
 "use client";
-import { useId } from "react";
+import { useEffect, useId, useRef } from "react";
 import { FieldSelect } from "@/app/components/dropdown";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
 import { FieldHint } from "@/app/components/ui/field";
 import { useChatMembers } from "@/lib/query/chat";
 import { useSessionUserId } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
-import { assigneeOptions, RECURRING_ASSIGNEE_HINT, showAssigneeSelect, showRecurringAssigneeHint } from "./assignee";
+import {
+  assigneeFieldMode,
+  assigneeOptions,
+  autoAssignee,
+  isTeamProject,
+  RECURRING_ASSIGNEE_HINT,
+  showAssigneeSelect,
+  showRecurringAssigneeHint,
+} from "./assignee";
 
 interface AssigneeSelectProps {
   /** The task's project; without one there is nothing to assign. */
@@ -15,25 +23,40 @@ interface AssigneeSelectProps {
   value: string;
   onChange: (assigneeId: string) => void;
   isRecurring: boolean;
+  /** UX-06: a new task; in a team project it starts assigned to me. */
+  creating?: boolean;
   disabled?: boolean;
 }
 
 /**
- * FEAT-09: the task editor's Assignee field. Shown only once a project is chosen; the options are
- * Unassigned, the owner and the members (`useChatMembers`), with "(you)" marked. A recurring task
- * shows a hint instead: each repeat starts unassigned.
+ * FEAT-09: the task editor's Assignee field. UX-06: shown only for a team project (one with members);
+ * a solo project has nobody else to assign. The options are Unassigned, the owner and the members
+ * (`useChatMembers`), with "(you)" marked. A new task in a team project starts assigned to me. A
+ * recurring task in a team project shows a hint instead: each repeat starts unassigned.
  */
-export default function AssigneeSelect({ projectId, value, onChange, isRecurring, disabled }: AssigneeSelectProps) {
+export default function AssigneeSelect({ projectId, value, onChange, isRecurring, creating = false, disabled }: AssigneeSelectProps) {
   const sharingEnabled = useSharingEnabled();
-  const visible = showAssigneeSelect({ projectId, isRecurring, sharingEnabled });
-  const members = useChatMembers(projectId, { enabled: visible });
+  const eligible =
+    showAssigneeSelect({ projectId, isRecurring, sharingEnabled }) || showRecurringAssigneeHint({ projectId, isRecurring, sharingEnabled });
+  const members = useChatMembers(projectId, { enabled: eligible });
   const me = useSessionUserId();
   const id = useId();
+  const team = members.data ? isTeamProject(members.data) : undefined;
+  const mode = assigneeFieldMode({ projectId, isRecurring, sharingEnabled, team, value });
 
-  if (showRecurringAssigneeHint({ projectId, isRecurring, sharingEnabled })) {
+  // UX-06: once the members say it's a team project, a new task is assigned to me (once per project).
+  const autoAssignedFor = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (team === undefined || !projectId) return;
+    const target = autoAssignee({ creating, team, isRecurring, projectId, value, meId: me, autoAssignedFor: autoAssignedFor.current });
+    if (!isRecurring) autoAssignedFor.current = projectId;
+    if (target) onChange(target);
+  }, [creating, team, isRecurring, projectId, value, me, onChange]);
+
+  if (mode === "hint") {
     return <p className="font-body text-sm leading-5 text-secondary">{RECURRING_ASSIGNEE_HINT}</p>;
   }
-  if (!visible) return null;
+  if (mode === "none") return null;
 
   const options = assigneeOptions(members.data, me);
   // Keep a chosen person selectable while the list loads, so the value never jumps.
