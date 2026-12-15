@@ -3,7 +3,7 @@ import type { Release, UpdatesSettings } from "../types";
 /**
  * UPD-01: the code content for `/updates`. It is the fallback while the CMS is off or unreachable (CMS-01's rule:
  * the site never depends on the CMS) and what the `seed_releases` migration copies into the CMS once.
- * v1.0.0 to v1.8.0 come from the repository's version tags and the project board: the dates are the days each
+ * v1.0.0 to v1.9.1 come from the repository's version tags and the project board: the dates are the days each
  * release went live (Asia/Manila). Kept light on purpose: a few public, user-facing lines per release.
  * No personal data here.
  */
@@ -17,6 +17,32 @@ export const CODE_UPDATES_SETTINGS: UpdatesSettings = {
 };
 
 export const CODE_RELEASES: Release[] = [
+  {
+    version: "1.9.1",
+    releaseDate: "2026-12-15",
+    releaseType: "patch",
+    headline: "A full-width Bulletin board and easier stickers",
+    changes: [
+      { type: "improved", area: "today", side: "app", text: "The Bulletin board now fills the screen, with a little space between its edge and the widgets" },
+      { type: "new", area: "today", side: "app", text: "Rotate a sticker by dragging the handle at its corner, and move it forward or back from the bar under it" },
+      { type: "fixed", area: "today", side: "app", text: "Adding a task and the timers now open above the Bulletin widgets and stickers" },
+    ],
+  },
+  {
+    version: "1.9.0",
+    releaseDate: "2026-12-15",
+    releaseType: "minor",
+    headline: "Boards and the Bulletin dashboard",
+    summary: "See a project as a board, and arrange your Today page the way you like it.",
+    changes: [
+      { type: "new", area: "projects", side: "both", text: "Boards: a project's tasks in columns, with filters" },
+      { type: "new", area: "today", side: "both", text: "Bulletin: arrange your Today widgets yourself, with backgrounds and stickers (switch it on in your preferences)" },
+      { type: "new", area: "other", side: "app", text: "This Updates page, with every release" },
+      { type: "improved", area: "other", side: "app", text: "Many small layout fixes from your feedback" },
+      { type: "improved", area: "account", side: "server", text: "A redesigned password reset email" },
+      { type: "security", area: "account", side: "both", text: "Asking for a reset link no longer shows whether an account exists" },
+    ],
+  },
   {
     version: "1.8.0",
     releaseDate: "2026-12-13",

@@ -6,6 +6,7 @@ import * as migration_20261209_065622_blob_object_key from './20261209_065622_bl
 import * as migration_20261214_055100_seed_releases from './20261214_055100_seed_releases';
 import * as migration_20261214_055200_header_updates_link from './20261214_055200_header_updates_link';
 import * as migration_20261214_055017_updates_releases from './20261214_055017_updates_releases';
+import * as migration_20261215_123000_seed_releases_v1_9 from './20261215_123000_seed_releases_v1_9';
 
 export const migrations = [
   {
@@ -47,5 +48,10 @@ export const migrations = [
     up: migration_20261214_055200_header_updates_link.up,
     down: migration_20261214_055200_header_updates_link.down,
     name: '20261214_055200_header_updates_link',
+  },
+  {
+    up: migration_20261215_123000_seed_releases_v1_9.up,
+    down: migration_20261215_123000_seed_releases_v1_9.down,
+    name: '20261215_123000_seed_releases_v1_9',
   },
 ];
