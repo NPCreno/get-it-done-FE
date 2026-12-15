@@ -133,6 +133,10 @@ function AccountMenu({ user, onLogout }: { user: ShellUser | null; onLogout?: ()
         <DropdownMenuItem asChild className={item}>
           <Link href="/profileSettings">Settings</Link>
         </DropdownMenuItem>
+        {/* UPD-01 (handover §2): the public release history; no in-app version of the page. */}
+        <DropdownMenuItem asChild className={item}>
+          <Link href="/updates">What&apos;s new</Link>
+        </DropdownMenuItem>
         {onLogout ? (
           <DropdownMenuItem className={item} onSelect={() => onLogout()}>
             Log out

@@ -11,6 +11,21 @@
   --mk-panel2: #CFE6DA;
   --mk-panel-btn: #FFFFFF;
   --mk-panel-btn-ink: #14201A;
+  /* UPD-01 (/updates, handover §7): change type tags, the known-issues box and the Hotfix badge. */
+  --upd-new-bg: #DDEEE4;
+  --upd-new: #1F5C46;
+  --upd-improved-bg: #E1EAF5;
+  --upd-improved: #24507A;
+  --upd-fixed-bg: #FBEBC8;
+  --upd-fixed: #6E4700;
+  --upd-security-bg: #F7DEDC;
+  --upd-security: #9A2620;
+  --upd-removed-bg: #E6E8E6;
+  --upd-removed: #3F4B44;
+  --upd-known-bg: #FBF4E4;
+  --upd-known: #6E4700;
+  --upd-hi: #F2B84B;
+  --upd-on-hi: #14201A;
 }
 
 .mk-root[data-mode="dark"] {
@@ -21,6 +36,20 @@
   --mk-panel2: #A3B2A8;
   --mk-panel-btn: #FFFFFF;
   --mk-panel-btn-ink: #14201A;
+  --upd-new-bg: #1D3A2D;
+  --upd-new: #7FD1A8;
+  --upd-improved-bg: #1A2A3A;
+  --upd-improved: #9CC6F0;
+  --upd-fixed-bg: #3A2E12;
+  --upd-fixed: #F2C76B;
+  --upd-security-bg: #3A1A1A;
+  --upd-security: #F4A3A0;
+  --upd-removed-bg: #242C27;
+  --upd-removed: #A3B2A8;
+  --upd-known-bg: #2A2416;
+  --upd-known: #F2C76B;
+  --upd-hi: #F2B84B;
+  --upd-on-hi: #14201A;
 }
 
 /* The page's edges and overscroll show <html>: give it the Field notes surface of the wrapper's mode, whatever
@@ -33,4 +62,22 @@ html:has(.mk-root[data-mode="light"]) {
 html:has(.mk-root[data-mode="dark"]) {
   background-color: #0F1512;
   color-scheme: dark;
+}
+
+/* UPD-01 (handover §8): a deep link (/updates/1.8.0) outlines its release for 2 s, then fades. No fade with
+   reduced motion: the outline just goes. */
+.upd-release {
+  outline: 2px solid transparent;
+  outline-offset: 12px;
+  border-radius: 4px;
+  transition: outline-color 600ms ease-out;
+}
+.upd-release[data-flash="on"] {
+  outline-color: var(--accent-fill);
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .upd-release {
+    transition: none;
+  }
 }

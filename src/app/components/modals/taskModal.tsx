@@ -6,6 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { Button } from "@/app/components/ui/button";
 import { Switch } from "@/app/components/ui/controls";
 import { assigneeAfterProjectChange } from "@/app/components/tasks/assignee";
+import { showProjectField } from "@/app/components/tasks/projectFieldRules";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
 import {
   firstInvalidField,
@@ -35,6 +36,8 @@ interface taskModalProps {
   isUpdate?: boolean;
   handleUpdateTask: (values: FormValues) => void;
   isLoading?: boolean;
+  /** UX-06c: Create waits (shows the spinner) while the new task's default assignee is being worked out. */
+  submitWaiting?: boolean;
 }
 
 interface FormValues {
@@ -109,7 +112,9 @@ export default function TaskModal({
   preselectedProject,
   isUpdate,
   isLoading,
+  submitWaiting = false,
 }: taskModalProps) {
+  const busy = Boolean(isLoading) || submitWaiting;
   const formId = useId();
   const repeatId = useId();
   const formRef = useRef<HTMLFormElement>(null);
@@ -130,6 +135,13 @@ export default function TaskModal({
       group: "Shared with me",
     })),
   ];
+
+  // UX-06b: no projects yet, no Project field.
+  const hasProjectField = showProjectField({
+    optionCount: projectOptions.length,
+    preselected: Boolean(preselectedProject),
+    projectId: formik.values.project_id,
+  });
 
   const clearAllData = () => {
     formik.setFieldValue("title", "");
@@ -199,7 +211,7 @@ export default function TaskModal({
           className={C.body}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!isLoading) submit();
+            if (!busy) submit();
           }}
         >
           <div data-field="title">
@@ -224,7 +236,7 @@ export default function TaskModal({
             />
           </div>
 
-          <div className={C.two}>
+          <div className={hasProjectField ? C.two : undefined}>
             <div data-field="priority" className="min-w-0">
               <InputBox
                 type="dropdown"
@@ -236,6 +248,7 @@ export default function TaskModal({
                 error={formik.errors.priority}
               />
             </div>
+            {hasProjectField ? (
             <div data-field="project" className="min-w-0">
               <InputBox
                 type="dropdown"
@@ -261,12 +274,15 @@ export default function TaskModal({
                 disabled={preselectedProject ? true : false}
               />
             </div>
+            ) : null}
           </div>
 
           {/* FEAT-09 (not drawn on board 14): the Assignee field on its own row. */}
           {assigneeField}
 
-          <div className={C.two}>
+          {/* UX-06: a new task is always Pending, so Status shows only when editing. */}
+          <div className={isUpdate ? C.two : undefined}>
+            {isUpdate ? (
             <div data-field="status" className="min-w-0">
               <InputBox
                 type="dropdown"
@@ -278,6 +294,7 @@ export default function TaskModal({
                 error={formik.errors.status}
               />
             </div>
+            ) : null}
             <div data-field="due_date" className="min-w-0">
               <InputBox
                 type="datewithtime"
@@ -378,12 +395,12 @@ export default function TaskModal({
             form={formId}
             variant="primary"
             className={C.footerButton}
-            disabled={isLoading}
-            aria-busy={isLoading || undefined}
+            disabled={busy}
+            aria-busy={busy || undefined}
           >
             {/* Pending keeps the label's width: the label stays (transparent) under the spinner. */}
-            <span className={isLoading ? "opacity-0" : undefined}>{copy.submit}</span>
-            {isLoading ? <Loader2 aria-hidden="true" className="absolute animate-spin" /> : null}
+            <span className={busy ? "opacity-0" : undefined}>{copy.submit}</span>
+            {busy ? <Loader2 aria-hidden="true" className="absolute animate-spin" /> : null}
           </Button>
         </div>
       </DialogContent>

@@ -102,6 +102,22 @@ export function tasksInvalidationsFor(userId: string, projectId: string): QueryK
 }
 
 /**
+ * FEAT-15 a board move: both boards' tasks and my task board. A move to another board also changes the
+ * projects' counts and next tasks (the projects prefix) and per-project report totals (analytics). Board filters are never invalidated by
+ * tasks: only my own save changes them, and the save writes the server's answer into the cache.
+ */
+export function boardMoveInvalidations(userId: string, fromProjectId: string, toProjectId: string): QueryKey[] {
+  if (fromProjectId === toProjectId) return [qk.projectTasksOf(userId, toProjectId)];
+  return [
+    qk.projectTasksOf(userId, fromProjectId),
+    qk.projectTasksOf(userId, toProjectId),
+    qk.upcomingAll(userId),
+    qk.projects(userId),
+    qk.analytics(userId),
+  ];
+}
+
+/**
  * For changes made by someone else (the SSE `tasks` event): invalidate now unless one of my own
  * mutations with this key is in flight. That mutation's settle invalidates (a superset) when it
  * ends, so nothing is lost, and its optimistic state is not overwritten by a mid-flight refetch.

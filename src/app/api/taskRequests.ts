@@ -1,10 +1,20 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
 import type { TaskStatus } from "../contracts/enums";
-import { monthPath, reviewMonthPath, streakPath, subTaskStatusPath, taskAssigneePath, taskStatusPath, todayPath } from "./paths";
+import {
+  monthPath,
+  reviewMonthPath,
+  streakPath,
+  subTaskStatusPath,
+  taskAssigneePath,
+  taskPositionPath,
+  taskStatusPath,
+  todayPath,
+} from "./paths";
 import {
   DashboardDataSchema,
   DistributionSchema,
   MonthSchema,
+  MovedTaskSchema,
   ProjectTaskSchema,
   ReviewMonthSchema,
   StreakSchema,
@@ -16,6 +26,8 @@ import {
   CreateSubTaskRequestSchema,
   CreateTaskRequestSchema,
   SetTaskAssigneeRequestSchema,
+  MoveTaskRequestSchema,
+  type MoveTaskRequest,
   UpdateTaskRequestSchema,
 } from "../contracts/requests";
 import type { CreateSubTaskDraft, CreateTaskDraft, UpdateTaskDraft } from "../contracts/mappers";
@@ -187,4 +199,19 @@ export const setTaskAssignee = (taskId: string, assigneeId: string | null) =>
     requestSchema: SetTaskAssigneeRequestSchema,
     expect: "none",
     fallbackError: "Failed to change the assignee",
+  });
+
+/**
+ * FEAT-15 boards: put a task on `body.projectId`'s board, right after `beforeId` (the card above it), else
+ * right before `afterId`, else at the top. Moving to another board is the same call (creator only; the BE
+ * clears the assignee then).
+ */
+export const moveTask = (taskId: string, body: MoveTaskRequest, asUser?: string) =>
+  apiClient(taskPositionPath(taskId), {
+    method: "PATCH",
+    body,
+    asUser,
+    requestSchema: MoveTaskRequestSchema,
+    schema: MovedTaskSchema,
+    fallbackError: "Failed to move the task",
   });

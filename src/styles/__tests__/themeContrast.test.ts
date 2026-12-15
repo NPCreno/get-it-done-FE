@@ -367,6 +367,29 @@ describe("theme token contrast", () => {
     }
   });
 
+  it("UPD-01: every /updates tag, badge and known-issues pair passes AA in light and dark", () => {
+    for (const mode of MODES) {
+      const mk = marketingTokens(mode);
+      const f = tokens("field", mode);
+      const pairs: [string, string, string][] = [
+        ...["new", "improved", "fixed", "security", "removed"].map((t) => [`${t} tag`, mk[`upd-${t}`], mk[`upd-${t}-bg`]] as [string, string, string]),
+        ["known issues text", mk["upd-known"], mk["upd-known-bg"]],
+        ["known issues body", f["text-primary"], mk["upd-known-bg"]],
+        ["hotfix badge", mk["upd-on-hi"], mk["upd-hi"]],
+        ["rail item in view", f["text-primary"], f["accent-subtle"]],
+        ["major badge", f["on-accent"], f["accent-fill"]],
+        ["minor badge on the page", f["accent-text"], f["surface"]],
+        // The rail and phone chips with a type filter on: no opacity, two AA text roles.
+        ["rail version with rows of the filtered type", f["text-primary"], f["surface"]],
+        ["rail version without rows of the filtered type", f["text-secondary"], f["surface"]],
+      ];
+      for (const [what, fg, bg] of pairs) {
+        expect(fg && bg, `${mode}: ${what} has both tokens`).toBeTruthy();
+        expect(contrast(fg, bg), `${mode}: ${what} ${fg} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it("shadcn variables map onto the role tokens (R1, board 01) in every theme", () => {
     const MAP: Record<string, string> = {
       background: "surface", foreground: "text-primary", "card-foreground": "text-primary", popover: "surface-raised",

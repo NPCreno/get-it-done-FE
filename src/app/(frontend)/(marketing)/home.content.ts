@@ -173,6 +173,8 @@ export const header: HeaderContent = {
     { label: "Features", url: "/#f" },
     { label: "How it works", url: "/#h" },
     { label: "Pricing", url: "/pricing" },
+    // UPD-01: the release history (the CMS header gets it from the header_updates_link migration).
+    { label: "Updates", url: "/updates" },
     { label: "Log in", url: "/login" },
   ],
   primaryCta: SIGNUP,

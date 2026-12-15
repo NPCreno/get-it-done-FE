@@ -2,7 +2,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
 import LoadError from "@/app/components/LoadError";
-import ConfirmationModal from "@/app/components/modals/confirmation";
+import { ConfirmDialog } from "@/app/components/ui/overlay";
 import { LIMITS } from "@/app/contracts/common";
 import type { ChatMessage } from "@/app/contracts/responses";
 import type { ToastController } from "@/hooks/toastController";
@@ -122,17 +122,20 @@ export default function ChatPanel({ projectId, projectTitle, isOwner, onClose, t
           <Composer projectId={projectId} toast={toast} />
         )}
 
-        {pendingDelete && (
-          <ConfirmationModal
-            title="Delete message?"
-            description="This message will be removed for everyone in the chat."
-            onClose={() => setPendingDelete(null)}
-            actions={[
-              { label: "Cancel", onClick: () => setPendingDelete(null), variant: "secondary" },
-              { label: "Delete", onClick: () => void confirmDelete(pendingDelete), variant: "danger" },
-            ]}
-          />
-        )}
+        {/* UX-06: the kit's destructive confirm, with the message in its own card. */}
+        <ConfirmDialog
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (!open) setPendingDelete(null);
+          }}
+          title="Delete this message?"
+          body="It's removed for everyone in the chat."
+          subject={pendingDelete ? { kind: `Message from ${pendingDelete.user_id === me ? "you" : pendingDelete.username}`, name: pendingDelete.body } : undefined}
+          confirmLabel="Delete message"
+          onConfirm={() => {
+            if (pendingDelete) void confirmDelete(pendingDelete);
+          }}
+        />
       </DialogContent>
     </Dialog>
   );

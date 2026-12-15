@@ -18,12 +18,15 @@ import { DoneCheck } from './ui/DoneCheck';
 import { doneTitleClasses } from './ui/doneMoment';
 import { PILL_BASE, PILL_PRIORITY, ROW_PRIORITY_EDGE } from './dashboard/dashClasses';
 
+/** UX-06: on a device without hover (phones, tablets) the hover-only Delete button is always shown. */
+export const TOUCH_SHOWS = "[@media(hover:none)]:opacity-100";
+
 interface TaskItemProps {
   task: ITask;
   handleUpdateTask: () => void;
   /** BUG-05: asks first (`useTaskDelete().requestDelete`); the title goes into the confirm. */
   handleDeleteTask: (taskId: string, title: string) => void;
-  handleDeleteRecurringTasks: (taskTemplate_id: string, taskId: string) => void;
+  handleDeleteRecurringTasks: (taskTemplate_id: string, taskId: string, title?: string) => void;
   /** Toast only. */
   notify?: (message: string, type: 'info' | 'success' | 'error' | 'warning') => void;
   subTasks?: ISubTask[] | null;
@@ -221,17 +224,17 @@ export function TaskItem({
             <div className="flex flex-row gap-2">            
               {/* FEAT-09: the server decides who may delete (the owner, or the task's creator).
                   BUG-05: always mounted (shown on hover or focus), so focus can return to it when
-                  the confirm closes. */}
+                  the confirm closes. UX-06: a touch screen has no hover, so there it always shows. */}
               {canDeleteTask(task) && (
                 <button
                   type="button"
                   aria-label={`Delete task ${task.title}`}
-                  className={`cursor-pointer transition-opacity ${showDeleteModal ? "opacity-100" : "opacity-0 focus-visible:opacity-100"}`}
+                  className={`-m-1.5 cursor-pointer p-1.5 transition-opacity ${showDeleteModal ? "opacity-100" : `opacity-0 focus-visible:opacity-100 ${TOUCH_SHOWS}`}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     // Both paths ask first: "this one or all" for a recurring task, otherwise the
                     // BUG-05 confirm.
-                    if (task.template_id) handleDeleteRecurringTasks(task.template_id, task.task_id);
+                    if (task.template_id) handleDeleteRecurringTasks(task.template_id, task.task_id, task.title);
                     else handleDeleteTask(task.task_id, task.title);
                   }}
                   title="Delete task"

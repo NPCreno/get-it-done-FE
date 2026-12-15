@@ -15,6 +15,8 @@ import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import { takeFlashToast } from "@/lib/flashToast";
 import { loadStateOf } from "@/lib/query/loadState";
 import { useProjectsOverview } from "@/lib/query/queries";
+import BoardsView from "@/app/components/boards/BoardsView";
+import { BOARD_COPY } from "@/lib/boards";
 import ProjectEditorDialog from "./ProjectEditorDialog";
 import { HEADING, ProjectList } from "./ProjectRow";
 import {
@@ -24,6 +26,7 @@ import {
   PROJECT_TABS,
   SHARED_SUBTITLE,
   focusText,
+  layoutFromParam,
   projectsHref,
   projectsSubtitle,
   rowsForTab,
@@ -31,6 +34,7 @@ import {
   tabLabels,
   tasksDoneRest,
   type ProjectTab,
+  type ProjectsLayout,
 } from "./projectCopy";
 import { useProjectEditor } from "./useProjectEditor";
 
@@ -52,6 +56,7 @@ export default function ProjectsView() {
   const router = useRouter();
   const params = useSearchParams();
   const tab = tabFromParam(params?.get("tab"));
+  const layout = layoutFromParam(params?.get("view"));
 
   const query = useProjectsOverview();
   const state = loadStateOf(query, isEmptyOverview);
@@ -71,13 +76,18 @@ export default function ProjectsView() {
 
   const setTab = (next: string) => {
     const t = tabFromParam(next);
-    if (t !== tab) router.replace(projectsHref(t), { scroll: false });
+    if (t !== tab) router.replace(projectsHref(t, layout), { scroll: false });
+  };
+  const setLayout = (next: string) => {
+    const l: ProjectsLayout = next === "boards" ? "boards" : "list";
+    if (l !== layout) router.replace(projectsHref(tab, l), { scroll: false });
   };
 
   const retry = () => void query.refetch();
   const data = state.status === "ready" || state.status === "empty" ? state.data : null;
   const ownEmpty = !!data && data.projects.length === 0;
   const subtitle = data && !ownEmpty ? projectsSubtitle(data.counts) : null;
+  const anyBoards = !!data && (!ownEmpty || data.shared.length > 0);
 
   return (
     <>
@@ -94,12 +104,26 @@ export default function ProjectsView() {
               </h1>
               {subtitle ? <p className="text-secondary">{subtitle}</p> : null}
             </div>
-            {!ownEmpty && (
-              <Button className="basis-full md:basis-auto" onClick={() => projectEditor.open()}>
-                <Plus aria-hidden="true" strokeWidth={2} />
-                New project
-              </Button>
-            )}
+            <div className="flex basis-full flex-wrap items-center gap-3 md:basis-auto">
+              {anyBoards && (
+                <Tabs
+                  label="Show projects as"
+                  items={[
+                    { value: "list", label: BOARD_COPY.listTab },
+                    { value: "boards", label: BOARD_COPY.boardsTab },
+                  ]}
+                  value={layout}
+                  onValueChange={setLayout}
+                  tabClassName="px-[14px]"
+                />
+              )}
+              {!ownEmpty && (
+                <Button className="flex-1 md:flex-none" onClick={() => projectEditor.open()}>
+                  <Plus aria-hidden="true" strokeWidth={2} />
+                  New project
+                </Button>
+              )}
+            </div>
           </div>
         )}
 
@@ -125,9 +149,23 @@ export default function ProjectsView() {
           />
         )}
 
-        {data && !ownEmpty && <OwnProjects data={data} tab={tab} now={now} onTab={setTab} />}
+        {data && layout === "list" && !ownEmpty && <OwnProjects data={data} tab={tab} now={now} onTab={setTab} />}
 
-        {data && <SharedProjects data={data} tab={tab} now={now} />}
+        {data && layout === "list" && <SharedProjects data={data} tab={tab} now={now} />}
+
+        {data && layout === "boards" && anyBoards && (
+          <>
+            <Tabs
+              label="Filter projects"
+              items={PROJECT_TABS.map((t) => ({ value: t, label: tabLabels(data.counts)[t] }))}
+              value={tab}
+              onValueChange={setTab}
+              tabClassName="px-[14px]"
+              className="self-start"
+            />
+            <BoardsView data={data} tab={tab} toast={toast} onNewBoard={() => projectEditor.open()} />
+          </>
+        )}
       </div>
 
       {/* After the page, outside its root (see DashboardView). */}

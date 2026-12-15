@@ -18,7 +18,7 @@ interface TaskBoardProps {
   onEditTask: (task: ITask) => void;
   /** Asks first (BUG-05). */
   onDeleteTask: (taskId: string, title: string) => void;
-  onDeleteRecurring: (taskTemplateId: string, taskId: string) => void;
+  onDeleteRecurring: (taskTemplateId: string, taskId: string, title?: string) => void;
   notify: (message: string, type: "info" | "success" | "error" | "warning") => void;
 }
 
@@ -60,7 +60,7 @@ export default function TaskBoard({
         task={task}
         handleUpdateTask={() => onEditTask(task)}
         handleDeleteTask={onDeleteTask}
-        handleDeleteRecurringTasks={(templateId: string, taskId: string) => onDeleteRecurring(templateId, taskId)}
+        handleDeleteRecurringTasks={(templateId: string, taskId: string, title?: string) => onDeleteRecurring(templateId, taskId, title)}
         showSubtasks={expandedTaskIds.has(task.task_id)}
         onToggleSubtasks={handleToggleSubtasks}
         notify={notify}

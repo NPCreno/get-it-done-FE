@@ -1,8 +1,20 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
-import { ProjectListItemSchema, ProjectSchema, ProjectsOverviewSchema, ProjectSummarySchema } from "../contracts/responses";
-import { CreateProjectRequestSchema, SetProjectStatusRequestSchema, UpdateProjectRequestSchema } from "../contracts/requests";
+import {
+  BoardFiltersSchema,
+  ProjectListItemSchema,
+  ProjectSchema,
+  ProjectsOverviewSchema,
+  ProjectSummarySchema,
+} from "../contracts/responses";
+import {
+  CreateProjectRequestSchema,
+  PutBoardFiltersRequestSchema,
+  SetProjectStatusRequestSchema,
+  UpdateProjectRequestSchema,
+  type PutBoardFiltersRequest,
+} from "../contracts/requests";
 import type { ProjectStatus } from "../contracts/enums";
-import { projectPath, projectSummaryPath, projectsOverviewPath } from "./paths";
+import { boardFiltersPath, projectPath, projectSummaryPath, projectsOverviewPath } from "./paths";
 import type { CreateProjectDraft, UpdateProjectDraft } from "../contracts/mappers";
 
 // The owner comes from the token; nothing here takes a user id for writes.
@@ -67,4 +79,23 @@ export const setProjectStatus = (projectId: string, status: ProjectStatus) =>
     body: { status },
     requestSchema: SetProjectStatusRequestSchema,
     fallbackError: "Failed to update project",
+  });
+
+/** FEAT-15 boards: my saved filters and sort for one board (defaults when never saved). 404 = not my board. */
+export const getBoardFilters = (projectId: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(boardFiltersPath(projectId), {
+    schema: BoardFiltersSchema,
+    signal: opts?.signal,
+    fallbackError: "Failed to load the board's filters",
+  });
+
+/** FEAT-15 boards: replace my saved filters and sort for one board. */
+export const putBoardFilters = (projectId: string, body: PutBoardFiltersRequest, asUser?: string) =>
+  apiClient(boardFiltersPath(projectId), {
+    method: "PUT",
+    body,
+    asUser,
+    requestSchema: PutBoardFiltersRequestSchema,
+    schema: BoardFiltersSchema,
+    fallbackError: "Failed to save the board's filters",
   });

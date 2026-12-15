@@ -29,8 +29,27 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
   invalid?: boolean;
 }
 
-export const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, invalid, ...props }, ref) => (
-  <input ref={ref} aria-invalid={invalid || undefined} className={cn(controlClasses(invalid), className)} {...props} />
+/*
+ * UX-06b: iOS Safari draws a native date or time input at its own minimum width and centres its value, so
+ * `w-full` alone lets it spill out of a narrow dialog. These let it shrink to its box and keep the value left.
+ */
+export const NATIVE_DATE_FIX =
+  "min-w-0 max-w-full appearance-none [-webkit-appearance:none] text-left [&::-webkit-date-and-time-value]:text-left [&::-webkit-date-and-time-value]:min-h-6";
+
+const NATIVE_DATE_TYPES = new Set(["date", "time", "datetime-local", "month", "week"]);
+
+export function inputTypeClasses(type: string | undefined): string {
+  return type && NATIVE_DATE_TYPES.has(type) ? NATIVE_DATE_FIX : "";
+}
+
+export const Input = React.forwardRef<HTMLInputElement, InputProps>(({ className, invalid, type, ...props }, ref) => (
+  <input
+    ref={ref}
+    type={type}
+    aria-invalid={invalid || undefined}
+    className={cn(controlClasses(invalid), inputTypeClasses(type), className)}
+    {...props}
+  />
 ));
 Input.displayName = "Input";
 
