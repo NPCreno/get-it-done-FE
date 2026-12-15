@@ -1,0 +1,166 @@
+"use client";
+import { useState } from "react";
+import { ChevronDown, Ellipsis } from "lucide-react";
+import type { ProjectTask } from "@/app/contracts/responses";
+import type { ITask } from "@/app/interface/ITask";
+import type { ToastController } from "@/hooks/toastController";
+import { useTaskDone } from "@/app/components/tasks/useTaskDone";
+import { Button } from "@/app/components/ui/button";
+import { DoneCheck } from "@/app/components/ui/DoneCheck";
+import { doneTitleClasses } from "@/app/components/ui/doneMoment";
+import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { canDeleteTask } from "@/app/components/tasks/assignee";
+import { subtaskText } from "@/lib/boards";
+import {
+  BOARD_REPEAT_PREVIEW,
+  REPEAT_COPY,
+  allDoneLine,
+  collapseKey,
+  doneToday,
+  openToday,
+  readCollapsed,
+  repeatMeta,
+  repeatView,
+  sortRepeating,
+  writeCollapsed,
+  type RepeatRow,
+} from "@/lib/repeating";
+import { cn } from "@/lib/utils";
+import { MissedChip, RepeatBadge, type RepeatTask } from "@/app/components/repeating/RepeatingParts";
+import type { CardActions } from "./BoardCard";
+
+/**
+ * BUG-10 B on Boards (BD-Boards): a pinned block on top of a column that has repeating tasks. Header
+ * "REPEATING · 1 due · 4", compact rows, "Show 1 more". It ignores Sort but follows the filters (the column
+ * passes the rows that pass). Its collapsed state is kept per column; on a phone it starts collapsed.
+ */
+export function BoardRepeatBlock({
+  boardId,
+  boardTitle,
+  rows,
+  all,
+  filtered,
+  phone,
+  toast,
+  actionsFor,
+}: {
+  boardId: string;
+  boardTitle: string;
+  rows: readonly RepeatRow<ProjectTask>[];
+  all: readonly RepeatRow<ProjectTask>[];
+  filtered: boolean;
+  phone: boolean;
+  toast: ToastController | null;
+  actionsFor: (task: ProjectTask) => CardActions;
+}) {
+  const key = collapseKey("board", boardId);
+  const [collapsed, setCollapsed] = useState(() => readCollapsed(key, phone));
+  const [expanded, setExpanded] = useState(false);
+  // A filter that leaves no repeating row hides the block (e.g. Due: No date).
+  if (all.length === 0 || (filtered && rows.length === 0)) return null;
+  const sorted = sortRepeating(rows);
+  const view = repeatView(sorted, expanded, BOARD_REPEAT_PREVIEW, "");
+  const due = all.filter(openToday).length;
+  const done = !filtered ? allDoneLine(all) : null;
+  const listId = `board-rep-${boardId}`;
+  const toggle = () =>
+    setCollapsed((c) => {
+      writeCollapsed(key, !c);
+      return !c;
+    });
+
+  return (
+    <section aria-label={`${boardTitle} repeating tasks`} className="rounded-card border border-border bg-surface-raised">
+      <div className="flex min-h-11 items-center gap-1 pl-3 pr-0.5">
+        <p className="min-w-0 flex-1 truncate font-body text-xs font-bold uppercase leading-4 tracking-[.06em] text-secondary">
+          {REPEAT_COPY.heading}
+          <span className="normal-case tracking-normal">{` · ${due} due · ${all.length}`}</span>
+        </p>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-expanded={!collapsed}
+          aria-controls={listId}
+          aria-label={collapsed ? `Show ${boardTitle} repeating tasks` : `Hide ${boardTitle} repeating tasks`}
+          onClick={toggle}
+        >
+          <ChevronDown aria-hidden="true" strokeWidth={2} className={cn("transition-transform", collapsed && "-rotate-90")} />
+        </Button>
+      </div>
+      {collapsed ? null : done ? (
+        <p id={listId} className="border-t border-border px-3 py-2.5 text-sm leading-5 text-secondary">
+          {done}
+        </p>
+      ) : (
+        <ul id={listId}>
+          {view.shown.map((task) => (
+            <BoardRepeatRow key={task.task_id} task={task as RepeatTask} actions={actionsFor(task)} toast={toast} />
+          ))}
+          {view.toggle ? (
+            <li className="flex min-h-11 items-center border-t border-border pl-3">
+              <Button variant="text" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
+                {view.toggle}
+              </Button>
+            </li>
+          ) : null}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function BoardRepeatRow({ task, actions, toast }: { task: RepeatTask; actions: CardActions; toast: ToastController | null }) {
+  const doneHook = useTaskDone(task as ITask, { onError: (m) => toast?.error("Something Went Wrong", m) });
+  const due = task.repeat.due_today;
+  const isDone = due && (doneHook.done || doneToday(task));
+  const meta = repeatMeta(task);
+  const subs = subtaskText({ subInstances: task.subInstances ?? [] });
+  return (
+    <li className="flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5">
+      {due ? (
+        <DoneCheck done={isDone} title={task.title} disabled={doneHook.pending} onToggle={doneHook.toggle} />
+      ) : (
+        <span className="grid size-11 shrink-0 place-items-center" title={REPEAT_COPY.notDueHint}>
+          <button
+            type="button"
+            disabled
+            aria-label={`${task.title}: not due today`}
+            className="size-[22px] rounded-full border-2 border-dashed border-border-strong opacity-70"
+          />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        <p className={cn("truncate text-sm font-bold leading-5", doneTitleClasses(isDone))}>{task.title}</p>
+        <div className="flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-secondary">
+          <RepeatBadge task={task} />
+          <span aria-hidden="true">·</span>
+          <span className={cn(meta.accent && "font-bold text-accent-text")}>{meta.text}</span>
+          {subs ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span aria-label={`Subtasks ${subs}`}>{subs}</span>
+            </>
+          ) : null}
+        </div>
+      </div>
+      <MissedChip task={task} toast={toast} />
+      <Menu
+        trigger={
+          <Button variant="ghost" size="icon" aria-label={`Options for ${task.title}`} className="text-secondary">
+            <Ellipsis aria-hidden="true" strokeWidth={2} />
+          </Button>
+        }
+      >
+        <MenuItem onSelect={actions.onEdit}>Edit</MenuItem>
+        {canDeleteTask(task) ? (
+          <>
+            <MenuSeparator />
+            <MenuItem destructive onSelect={actions.onDelete}>
+              Delete
+            </MenuItem>
+          </>
+        ) : null}
+      </Menu>
+    </li>
+  );
+}

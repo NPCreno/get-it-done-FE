@@ -38,6 +38,7 @@ const CASES: [string, ZodType, "envelope" | "raw"][] = [
   // FE-only (not synced from the BE): production's task_instance_entity.id is a uuid (OPS-04).
   ["tasks-list-uuid-id", TaskListItemSchema.array(), "envelope"],
   ["tasks-by-project", ProjectTaskSchema.array(), "raw"],
+  ["tasks-by-project-series", ProjectTaskSchema.array(), "raw"],
   ["projects-list", ProjectListItemSchema.array(), "envelope"],
   ["projects-empty", ProjectListItemSchema.array(), "envelope"],
   ["project-single", ProjectSchema, "envelope"],

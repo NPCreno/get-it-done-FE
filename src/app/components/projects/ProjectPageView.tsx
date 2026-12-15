@@ -11,6 +11,8 @@ import ChatPanel from "@/app/components/chat/ChatPanel";
 import MembersDialog from "@/app/components/chat/MembersDialog";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
+import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
+import { RepeatingSection } from "@/app/components/repeating/RepeatingSection";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
@@ -35,10 +37,12 @@ import { useSharingEnabled } from "@/lib/sharing";
 import { openTimerDialog } from "@/lib/timerDialog";
 import { timerService } from "@/lib/timerService";
 import { cn } from "@/lib/utils";
+import { repeatDeleteCopy, splitRepeating } from "@/lib/repeating";
 import ProjectEditorDialog from "./ProjectEditorDialog";
 import { ProjectAbout } from "./ProjectAbout";
 import { HEADING, LABEL_H } from "./ProjectRow";
 import { DoneTaskRow, OpenTaskRow, TASK_ROW } from "./ProjectTaskRows";
+import type { RepeatTask } from "@/app/components/repeating/RepeatingParts";
 import { focusText, percentDone, projectsHref } from "./projectCopy";
 import {
   DONE_SETTLE_MS,
@@ -117,6 +121,10 @@ export default function ProjectPageView({ projectId }: { projectId: string }) {
             onEditProject={() => projectEditor.open(projectId)}
             onEditTask={(task) => editor.open({ mode: "update", task })}
             onDeleteTask={(task) => taskDelete.requestDelete(task.task_id, task.title)}
+            onNewRepeating={() => editor.open({ mode: "create", projectId, recurring: true })}
+            onDeleteRepeating={(task) =>
+              taskDelete.requestRecurringDelete(task.repeat.template_id, task.task_id, task.title, repeatDeleteCopy(task))
+            }
             onLeft={(title) => {
               setFlashToast({ title: "Left project", description: `You left ${title}` });
               router.push("/projects");
@@ -134,6 +142,7 @@ export default function ProjectPageView({ projectId }: { projectId: string }) {
       <ProjectEditorDialog editor={projectEditor} />
       <TaskEditorDialog editor={editor} projects={projects.data ?? []} />
       <TaskDeleteConfirm flow={taskDelete} />
+      <RecurringDeleteConfirm flow={taskDelete} />
     </TaskToastContext.Provider>
   );
 }
@@ -174,6 +183,9 @@ interface BodyProps {
   onEditProject: () => void;
   onEditTask: (task: ITask) => void;
   onDeleteTask: (task: ITask) => void;
+  /** BUG-10: "+ New repeating" and a repeating row's Delete (the "only this / every repeat" dialog). */
+  onNewRepeating: () => void;
+  onDeleteRepeating: (task: RepeatTask) => void;
   onLeft: (title: string) => void;
   onDeleted: () => void;
 }
@@ -214,10 +226,12 @@ function ProjectBody(p: BodyProps) {
     );
   }, []);
 
-  const { open, done } = useMemo(() => splitTasks(tasks, settling), [tasks, settling]);
+  // BUG-10 B: repeating tasks come as one row each and get their own section; progress counts the rest.
+  const { plain, repeating } = useMemo(() => splitRepeating(tasks), [tasks]);
+  const { open, done } = useMemo(() => splitTasks(plain, settling), [plain, settling]);
   const tasksReady = p.tasksState.status === "ready";
-  const doneCount = tasksReady ? tasks.filter((t) => t.status === "Complete").length : summary.done;
-  const total = tasksReady ? tasks.length : summary.total;
+  const doneCount = tasksReady ? plain.filter((t) => t.status === "Complete").length : summary.done;
+  const total = tasksReady ? plain.length : summary.total;
   const people = members.data ? [members.data.owner, ...members.data.members] : null;
   const shared = !isOwner || (members.data?.members.length ?? 0) > 0;
 
@@ -332,6 +346,17 @@ function ProjectBody(p: BodyProps) {
 
       <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_280px] desk:items-start desk:gap-12">
         <div className="flex min-w-0 flex-col gap-8">
+          {tasksReady && repeating.length > 0 ? (
+            <RepeatingSection
+              projectId={summary.project_id}
+              rows={repeating}
+              sessions={summary.taskSessions}
+              toast={toast}
+              onNew={p.onNewRepeating}
+              actions={{ onEdit: p.onEditTask, onFocus: focusOn, onDelete: p.onDeleteRepeating }}
+            />
+          ) : null}
+
           <section aria-labelledby="up-next-h">
             <div className="mb-2.5 flex items-baseline justify-between">
               <h2 id="up-next-h" className={HEADING}>
@@ -381,6 +406,7 @@ function ProjectBody(p: BodyProps) {
           onEdit={p.onEditProject}
           onManageMembers={() => setDialog("members")}
           onOpenChat={sharing ? () => setDialog("chat") : null}
+          repeating={tasksReady ? repeating.length : 0}
         />
       </div>
 

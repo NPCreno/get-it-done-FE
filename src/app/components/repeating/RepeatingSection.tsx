@@ -1,0 +1,208 @@
+"use client";
+import { useState } from "react";
+import { ChevronDown, Ellipsis, Plus } from "lucide-react";
+import { canDeleteTask } from "@/app/components/tasks/assignee";
+import { useTaskDone } from "@/app/components/tasks/useTaskDone";
+import { Button } from "@/app/components/ui/button";
+import { DoneCheck } from "@/app/components/ui/DoneCheck";
+import { doneTitleClasses } from "@/app/components/ui/doneMoment";
+import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import type { ITask } from "@/app/interface/ITask";
+import type { ToastController } from "@/hooks/toastController";
+import {
+  REPEAT_COPY,
+  collapseKey,
+  doneToday,
+  readCollapsed,
+  repeatCounts,
+  repeatMeta,
+  repeatView,
+  sortRepeating,
+  writeCollapsed,
+} from "@/lib/repeating";
+import { subtaskText } from "@/lib/boards";
+import { cn } from "@/lib/utils";
+import { sessionsText } from "@/app/components/projects/projectPage";
+import { MissedChip, RepeatBadge, RepeatSubtasks, type RepeatTask } from "./RepeatingParts";
+
+/** Board 09's row, as `OpenTaskRow`: at least 60 px, a 44 px check; padding 6/4/6/8. */
+const ROW = "flex min-h-[60px] items-center gap-1.5 py-1.5 pl-2 pr-1";
+const META = "flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5 text-secondary";
+
+export interface RepeatRowActions {
+  onEdit: (task: ITask) => void;
+  onFocus: (task: ITask) => void;
+  onDelete: (task: RepeatTask) => void;
+}
+
+/**
+ * BUG-10 B "Own section" (BD-Project): the project's repeating tasks, one row each, above Up next. The order is
+ * fixed (due today and open, done today, not due by date) and ignores any sort. Three show, then
+ * "Show N more repeating"; the section collapses, and remembers that per project.
+ */
+export function RepeatingSection({
+  projectId,
+  rows,
+  sessions,
+  toast,
+  actions,
+  onNew,
+}: {
+  projectId: string;
+  rows: readonly RepeatTask[];
+  sessions: Record<string, number>;
+  toast: ToastController | null;
+  actions: RepeatRowActions;
+  onNew: () => void;
+}) {
+  const key = collapseKey("page", projectId);
+  const [collapsed, setCollapsed] = useState(() => readCollapsed(key, false));
+  const [expanded, setExpanded] = useState(false);
+  const sorted = sortRepeating(rows);
+  const view = repeatView(sorted, expanded);
+  const toggle = () => {
+    setCollapsed((c) => {
+      writeCollapsed(key, !c);
+      return !c;
+    });
+  };
+  const listId = `repeating-${projectId}`;
+
+  return (
+    <section aria-labelledby="repeating-h">
+      <div className="mb-2.5 flex min-h-11 items-center gap-2">
+        <h2 id="repeating-h" className="font-body text-[13px] font-bold uppercase leading-5 tracking-[.06em] text-secondary">
+          {REPEAT_COPY.heading}
+        </h2>
+        <span className="min-w-0 flex-1 truncate text-sm leading-5 text-secondary">{repeatCounts(sorted)}</span>
+        <Button variant="text" onClick={onNew}>
+          <Plus aria-hidden="true" strokeWidth={2} className="!size-4" />
+          {REPEAT_COPY.newRepeating}
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-expanded={!collapsed}
+          aria-controls={listId}
+          aria-label={collapsed ? "Show repeating tasks" : "Hide repeating tasks"}
+          onClick={toggle}
+        >
+          <ChevronDown aria-hidden="true" strokeWidth={2} className={cn("transition-transform", collapsed && "-rotate-90")} />
+        </Button>
+      </div>
+      {collapsed ? null : (
+        <ul id={listId} className="rounded-card border border-border bg-surface-raised">
+          {view.shown.map((task) => (
+            <RepeatTaskRow key={task.task_id} task={task} sessions={sessions[task.task_id] ?? 0} toast={toast} actions={actions} />
+          ))}
+          {view.toggle ? (
+            <li className="flex min-h-11 items-center border-t border-border pl-4">
+              <Button variant="text" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
+                {view.toggle}
+              </Button>
+            </li>
+          ) : null}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/**
+ * One repeating row (BD-Rows). Due today: a live check (today only; tick again the same day to undo). Not due:
+ * a dashed, disabled check and "Next Thu 17". Meta: badge · when · sessions · "1/3" with a chevron that opens
+ * the subtasks. "N missed" sits at the end.
+ */
+export function RepeatTaskRow({
+  task,
+  sessions,
+  toast,
+  actions,
+}: {
+  task: RepeatTask;
+  sessions: number;
+  toast: ToastController | null;
+  actions: RepeatRowActions;
+}) {
+  const done = useTaskDone(task, { onError: (m) => toast?.error("Something Went Wrong", m) });
+  const [open, setOpen] = useState(false);
+  const due = task.repeat.due_today;
+  const isDone = due && (done.done || doneToday(task));
+  const meta = repeatMeta(task);
+  const subs = subtaskText({ subInstances: task.subInstances ?? [] });
+  const subsId = `rsubs-${task.task_id}`;
+
+  return (
+    <li className="border-t border-border first:border-t-0">
+      <div className={ROW}>
+        {due ? (
+          <DoneCheck done={isDone} title={task.title} disabled={done.pending} onToggle={done.toggle} />
+        ) : (
+          <span className="grid size-11 shrink-0 place-items-center" title={REPEAT_COPY.notDueHint}>
+            <button
+              type="button"
+              disabled
+              aria-label={`${task.title}: not due today`}
+              className="size-[22px] rounded-full border-2 border-dashed border-border-strong opacity-70"
+            />
+          </span>
+        )}
+        <div className="min-w-0 flex-1 py-1">
+          <p className={cn("break-words", doneTitleClasses(isDone))}>{task.title}</p>
+          <div className={META}>
+            <RepeatBadge task={task} />
+            <span aria-hidden="true">·</span>
+            <span className={cn(meta.accent && "font-bold text-accent-text")}>{meta.text}</span>
+            {sessions > 0 ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <span className="font-bold text-secondary-teal">{sessionsText(sessions)}</span>
+              </>
+            ) : null}
+            {subs ? (
+              <>
+                <span aria-hidden="true">·</span>
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  aria-controls={subsId}
+                  aria-label={`Subtasks ${subs}, ${open ? "hide" : "show"}`}
+                  onClick={() => setOpen((o) => !o)}
+                  className="relative inline-flex items-center gap-0.5 before:absolute before:-inset-3 before:content-[''] hover:text-primary"
+                >
+                  {subs}
+                  <ChevronDown aria-hidden="true" strokeWidth={2} className={cn("size-4 transition-transform", open && "rotate-180")} />
+                </button>
+              </>
+            ) : null}
+          </div>
+        </div>
+        <MissedChip task={task} toast={toast} />
+        <Menu
+          trigger={
+            <Button variant="ghost" size="icon" aria-label={`Options for ${task.title}`} className="text-secondary">
+              <Ellipsis aria-hidden="true" strokeWidth={2} />
+            </Button>
+          }
+        >
+          <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
+          <MenuItem onSelect={() => setOpen((o) => !o)}>{open ? "Hide subtasks" : "Subtasks"}</MenuItem>
+          <MenuItem onSelect={() => actions.onFocus(task)}>Focus on this task</MenuItem>
+          {canDeleteTask(task) ? (
+            <>
+              <MenuSeparator />
+              <MenuItem destructive onSelect={() => actions.onDelete(task)}>
+                Delete
+              </MenuItem>
+            </>
+          ) : null}
+        </Menu>
+      </div>
+      {open ? (
+        <div id={subsId}>
+          <RepeatSubtasks task={task} toast={toast} />
+        </div>
+      ) : null}
+    </li>
+  );
+}

@@ -24,16 +24,16 @@ function OpenRecurringDeleteConfirm({ c }: { c: TaskDeleteFlow["confirmation"] }
       onOpenChange={(open) => {
         if (!open) c.close();
       }}
-      title={C.title}
-      body={C.body}
-      subject={c.taskTitle ? { kind: "Repeating task", name: c.taskTitle } : undefined}
+      title={c.copy?.title ?? C.title}
+      body={c.copy?.body ?? C.body}
+      subject={c.taskTitle && !c.copy ? { kind: "Repeating task", name: c.taskTitle } : undefined}
       choices={{
         legend: C.legend,
         value: scope,
         onValueChange: (v) => setScope(v === "all" ? "all" : "one"),
         options: [
-          { value: "one", label: C.oneLabel, detail: C.oneDetail },
-          { value: "all", label: C.allLabel, detail: C.allDetail },
+          { value: "one", label: C.oneLabel, detail: c.copy?.oneDetail ?? C.oneDetail },
+          { value: "all", label: C.allLabel, detail: c.copy?.allDetail ?? C.allDetail },
         ],
       }}
       confirmLabel={recurringConfirmLabel(scope)}
