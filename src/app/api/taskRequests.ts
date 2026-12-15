@@ -1,4 +1,5 @@
 import { apiClient, apiPath } from "@/lib/apiClient";
+import { browserTimeZone } from "@/lib/whenLabel";
 import type { TaskStatus } from "../contracts/enums";
 import {
   monthPath,
@@ -80,10 +81,11 @@ export const getTasksByUser = (userId: string, startDate: string, endDate: strin
     fallbackError: "Failed to load tasks",
   });
 
-// The backend returns a raw array here, not an envelope.
+// The backend returns a raw array here, not an envelope. BUG-10: `repeats=series` folds each repeating task into
+// one row (today's copy, else the next) with a `repeat` block; `tz` is the zone "today" is read in.
 export const getTasksByProject = (project_id: string, startDate: string, endDate: string, opts?: { signal?: AbortSignal }) =>
   apiClient(apiPath`/tasks/getTasksByProj/${project_id}`, {
-    query: { startDate, endDate },
+    query: { startDate, endDate, repeats: "series", tz: browserTimeZone() },
     expect: "raw",
     schema: ProjectTaskSchema.array(),
     signal: opts?.signal,

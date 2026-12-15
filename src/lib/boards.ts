@@ -8,6 +8,8 @@ import type {
 } from "@/app/contracts/enums";
 import type { BoardFilterSet, BoardFilters } from "@/app/contracts/responses";
 import { dayOffset, localParts } from "@/lib/whenLabel";
+import type { RepeatInfo } from "@/app/contracts/responses";
+import { repeatMatches, splitRepeating, type RepeatRow } from "@/lib/repeating";
 
 /**
  * FEAT-15b boards (phase 1 of Bulletin): the pure rules of the Boards view. Every project is a board (a
@@ -23,6 +25,9 @@ export interface BoardTask {
   due_date: string | null;
   assignee_id: string | null;
   subInstances: readonly { status: TaskStatus }[];
+  /** BUG-10: a repeating task's one row (pinned block, not a card). */
+  repeat?: RepeatInfo | null;
+  user_id?: string;
 }
 
 export interface BoardCtx {
@@ -197,6 +202,15 @@ export interface BoardView<T extends BoardTask> {
   shown: number;
   total: number;
   filtered: boolean;
+  /** BUG-10 B: the pinned "Repeating" block: rows that pass the filters (it ignores Sort), and all of them. */
+  repeating: RepeatRow<T>[];
+  repeatingAll: RepeatRow<T>[];
+}
+
+/** The user's local `YYYY-MM-DD` for `now`. */
+export function localToday(ctx: Pick<BoardCtx, "now" | "tz">): string {
+  const p = localParts(ctx.now, ctx.tz);
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
 /**
@@ -204,11 +218,14 @@ export interface BoardView<T extends BoardTask> {
  * moves down to Completed; it maps the card to the status it had before the tick.
  */
 export function boardView<T extends BoardTask>(
-  tasks: readonly T[],
+  all: readonly T[],
   saved: BoardFilters,
   ctx: BoardCtx,
   holdOpen: ReadonlyMap<string, TaskStatus> = new Map()
 ): BoardView<T> {
+  const { plain: tasks, repeating: repeatingAll } = splitRepeating(all);
+  const today = localToday(ctx);
+  const repeating = repeatingAll.filter((t) => repeatMatches(t, saved.filters, { today, userId: ctx.userId }));
   const isOpen = (t: T) => t.status !== "Complete" || holdOpen.has(t.task_id);
   // A card held for its done moment is filtered with the status it had before the tick (an explicit
   // Overdue stays Overdue), so the animation plays.
@@ -220,7 +237,16 @@ export function boardView<T extends BoardTask>(
   const open = sortCards(openAll.filter(pass), saved.sort);
   const done = tasks.filter((t) => !isOpen(t) && pass(t));
   const filtered = activeFilterCount(saved.filters) > 0;
-  return { open, done, openTotal: openAll.length, shown: open.length + done.length, total: tasks.length, filtered };
+  return {
+    open,
+    done,
+    openTotal: openAll.length,
+    shown: open.length + done.length + repeating.length,
+    total: tasks.length + repeatingAll.length,
+    filtered,
+    repeating,
+    repeatingAll,
+  };
 }
 
 export const openCountText = (n: number) => `${n} open`;
