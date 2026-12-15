@@ -57,6 +57,8 @@ export interface AppShellProps {
   pathname?: string;
   /** Override a nav item's link (/demo: Today stays on /demo). */
   navHrefs?: Partial<Record<ShellNavKey, string>>;
+  /** FEAT-16f: the content column fills the screen (the Bulletin dashboard) instead of stopping at 1040 px. */
+  wide?: boolean;
 }
 
 function Logo({ withWord, className, href }: { withWord: "always" | "desk" | "never"; className?: string; href: string }) {
@@ -162,6 +164,7 @@ export default function AppShell({
   logoHref = LOGO_HREF,
   pathname: pathnameOverride,
   navHrefs,
+  wide = false,
 }: AppShellProps) {
   const routePath = usePathname();
   const pathname = pathnameOverride ?? routePath ?? "";
@@ -205,7 +208,7 @@ export default function AppShell({
         {/* `relative` (BUG-06): absolute children (sr-only captions, the loader overlay) stay inside. */}
         <div className={SHELL_CLASSES.scroll}>
           <main className={SHELL_CLASSES.content}>
-            <div className={SHELL_CLASSES.wrap}>
+            <div className={wide ? SHELL_CLASSES.wrapWide : SHELL_CLASSES.wrap}>
               {banner}
               {children}
             </div>
