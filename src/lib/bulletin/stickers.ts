@@ -35,6 +35,31 @@ export function shiftLayer(stickers: readonly Sticker[], id: string, by: 1 | -1)
   return stickers.map((s) => byId.get(s.id) as Sticker);
 }
 
+/** FEAT-16g: bring a sticker in front of everything (`front`) or send it behind everything (`back`). */
+export function sendToEnd(stickers: readonly Sticker[], id: string, end: "front" | "back"): Sticker[] {
+  const order = layers(stickers);
+  const i = order.findIndex((e) => e.kind === "sticker" && e.sticker.id === id);
+  if (i < 0) return [...stickers];
+  const [entry] = order.splice(i, 1);
+  if (end === "front") order.unshift(entry);
+  else order.push(entry);
+  const byId = new Map(renumber(order).map((s) => [s.id, s]));
+  return stickers.map((s) => byId.get(s.id) as Sticker);
+}
+
+/** FEAT-16g: a copy of a sticker 16 px down and right, in front of everything. Null at the 10-sticker limit. */
+export function duplicateSticker(stickers: readonly Sticker[], id: string, rand: () => number = Math.random): Sticker[] | null {
+  const src = stickers.find((s) => s.id === id);
+  if (!src || stickers.length >= MAX_STICKERS) return null;
+  const top = stickers.reduce((m, s) => Math.max(m, s.z), 0);
+  const ids = new Set(stickers.map((s) => s.id));
+  let nid = "";
+  do nid = `st-${Math.floor(rand() * 36 ** 6).toString(36)}`;
+  while (ids.has(nid));
+  const copy = clampSticker({ ...src, id: nid, x: src.x + 16, y: src.y + 16, z: Math.min(S.zMax, top + 1) });
+  return [...stickers, copy];
+}
+
 /** Size, rotation and position kept inside the limits; x is on the 1040 px design width (FEAT-16f draws it scaled). */
 export function clampSticker(s: Sticker): Sticker {
   const size = Math.round(Math.min(S.maxSize, Math.max(S.minSize, s.size)));

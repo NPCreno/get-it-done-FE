@@ -1,23 +1,55 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { BringToFront, GripVertical, MoveDiagonal2, RotateCw, SendToBack, X } from "lucide-react";
-import { BULLETIN_GRID as G, type Layout, type Sticker, type Upload, type Widget } from "@/app/contracts/bulletin";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { BringToFront, Copy, GripVertical, MoreHorizontal, MoveDiagonal2, RotateCw, SendToBack, Trash2, X } from "lucide-react";
+import { WidgetSizeContext } from "@/app/components/dashboard/widgetSize";
+import { BULLETIN_GRID as G, MAX_STICKERS, WIDGET_SIZES, type Layout, type Sticker, type Upload, type Widget } from "@/app/contracts/bulletin";
 import { placeWidget, pxToCells, rectToPx, rowsToPx, viewRows, type Rect } from "@/lib/bulletin/grid";
 import { removeWidget } from "@/lib/bulletin/layout";
-import { clampSticker, shiftLayer } from "@/lib/bulletin/stickers";
+import { clampSticker, duplicateSticker, sendToEnd, shiftLayer } from "@/lib/bulletin/stickers";
 import { SOFTEN_STYLE, backgroundStyle } from "./background";
 import { WIDGET_LABELS, sizeLabel } from "./catalog";
 
 const CTL =
   "grid size-11 place-items-center rounded-[var(--dash-r-ctl)] border border-solid border-th-edge bg-surface-raised text-th-ink-hd shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
 
-type Drag = { id: string; mode: "move" | "resize"; startX: number; startY: number; from: Rect; preview: Widget[] | null };
+type Drag = { id: string; mode: "move" | "resize"; startX: number; startY: number; from: Rect; preview: Widget[] | null; limit: string | null };
 type StickerDrag = { id: string; startX: number; startY: number; from: { x: number; y: number }; moved: boolean };
 type Spin = { id: string; cx: number; cy: number; a0: number; from: number };
 
 /** FEAT-16f: space between the canvas edge and the widgets. */
 export const BOARD_PAD = 10;
 const deg = (rad: number) => (rad * 180) / Math.PI;
+
+/** FEAT-16g (detailed A): the board's tighter radius scale; cards, controls and pills inside read these. */
+const BOARD_TOKENS = {
+  "--dash-r-card": "8px",
+  "--dash-r-ctl": "4px",
+  "--dash-heat-r": "4px",
+  "--dash-pill-r": "4px",
+  "--dash-shadow-card": "none",
+  "--r-card": "8px",
+  "--r-ctl": "4px",
+  "--r-field": "4px",
+  "--r-btn": "4px",
+  "--r-btn-lg": "6px",
+  "--r-board": "8px",
+  "--r-pcard": "8px",
+  "--radius": "6px",
+  "--bb-chip-r": "4px",
+} as CSSProperties;
+
+/** The design's sticker selection blue. */
+const PICK = "var(--bb-pick)";
+const MENU_ITEM =
+  "flex min-h-9 w-full items-center gap-2 rounded-[4px] px-2 text-left text-sm hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus-ring";
+
+/** "Smallest size for this widget is 6×2" when a resize asks past the widget's limits. */
+function sizeLimit(w: Widget, cols: number, rows: number): string | null {
+  const s = WIDGET_SIZES[w.type];
+  if (cols < s.min[0] || rows < s.min[1]) return `Smallest size for this widget is ${s.min[0]}×${s.min[1]}`;
+  if (cols > s.max[0] || rows > s.max[1]) return `Largest size for this widget is ${s.max[0]}×${s.max[1]}`;
+  return null;
+}
 
 export interface BulletinBoardProps {
   layout: Layout;
@@ -50,6 +82,7 @@ export default function BulletinBoard(p: BulletinBoardProps) {
   const [sDrag, setSDrag] = useState<StickerDrag | null>(null);
   const [spin, setSpin] = useState<Spin | null>(null);
   const [hover, setHover] = useState<string | null>(null);
+  const [menu, setMenu] = useState<string | null>(null);
   const hoverOff = useRef<ReturnType<typeof setTimeout> | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const [minHeight, setMinHeight] = useState(0);
@@ -95,13 +128,15 @@ export default function BulletinBoard(p: BulletinBoardProps) {
     if (e.button !== 0) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    setDrag({ id: w.id, mode, startX: e.clientX, startY: e.clientY, from: { x: w.x, y: w.y, w: w.w, h: w.h }, preview: null });
+    setDrag({ id: w.id, mode, startX: e.clientX, startY: e.clientY, from: { x: w.x, y: w.y, w: w.w, h: w.h }, preview: null, limit: null });
   };
   const moveDrag = (e: PointerEvent) => {
     if (!drag) return;
     const d = pxToCells(e.clientX - drag.startX, e.clientY - drag.startY, width);
     const r = drag.mode === "move" ? { ...drag.from, x: drag.from.x + d.dx, y: drag.from.y + d.dy } : { ...drag.from, w: drag.from.w + d.dx, h: drag.from.h + d.dy };
-    setDrag({ ...drag, preview: placeWidget(layout.wide, drag.id, r) ?? drag.preview });
+    const w = layout.wide.find((x) => x.id === drag.id);
+    const limit = drag.mode === "resize" && w ? sizeLimit(w, r.w, r.h) : null;
+    setDrag({ ...drag, preview: placeWidget(layout.wide, drag.id, r) ?? drag.preview, limit });
   };
   const endDrag = () => {
     if (!drag) return;
@@ -145,11 +180,16 @@ export default function BulletinBoard(p: BulletinBoardProps) {
   };
   const onStickerKey = (e: KeyboardEvent, s: Sticker) => {
     if (!editing || !p.stickerMode) return;
-    const step: Record<string, [number, number]> = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] };
+    const step: Record<string, [number, number]> = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
     if (step[e.key]) {
       e.preventDefault();
-      setSticker({ ...s, x: s.x + step[e.key][0], y: s.y + step[e.key][1] });
-    } else if ((e.ctrlKey || e.metaKey) && (e.key === "]" || e.key === "[")) {
+      setSticker({ ...s, x: s.x + step[e.key][0] / scale, y: s.y + step[e.key][1] });
+    } else if (e.key === "r" || e.key === "R") {
+      e.preventDefault();
+      const next = clampSticker({ ...s, rotate: s.rotate + (e.shiftKey ? -15 : 15) });
+      setSticker(next);
+      p.announce(`Rotated to ${next.rotate} degrees.`);
+    } else if (e.key === "]" || e.key === "[") {
       e.preventDefault();
       p.onChange({ ...layout, stickers: shiftLayer(stickers, s.id, e.key === "]" ? 1 : -1) });
       p.announce(e.key === "]" ? "Brought forward." : "Sent backward.");
@@ -165,13 +205,35 @@ export default function BulletinBoard(p: BulletinBoardProps) {
     p.onChange({ ...layout, stickers: shiftLayer(stickers, s.id, by) });
     p.announce(by === 1 ? "Brought forward." : "Sent backward.");
   };
+  const toEnd = (s: Sticker, end: "front" | "back") => {
+    p.onChange({ ...layout, stickers: sendToEnd(stickers, s.id, end) });
+    p.announce(end === "front" ? "Brought to front." : "Sent to back.");
+    setMenu(null);
+  };
+  const duplicate = (s: Sticker) => {
+    const next = duplicateSticker(stickers, s.id);
+    setMenu(null);
+    if (!next) {
+      p.announce(`You can have up to ${MAX_STICKERS} stickers.`);
+      return;
+    }
+    p.onChange({ ...layout, stickers: next });
+    p.onSelectSticker(next[next.length - 1].id);
+    p.announce("Sticker duplicated.");
+  };
+  const remove = (s: Sticker) => {
+    p.onChange({ ...layout, stickers: stickers.filter((x) => x.id !== s.id) });
+    p.onSelectSticker(null);
+    setMenu(null);
+    p.announce("Sticker removed.");
+  };
   const showControls = (id: string) => {
     if (hoverOff.current) clearTimeout(hoverOff.current);
     setHover(id);
   };
   const hideControls = () => {
     if (hoverOff.current) clearTimeout(hoverOff.current);
-    hoverOff.current = setTimeout(() => setHover(null), 250);
+    hoverOff.current = setTimeout(() => setHover(null), 300);
   };
 
   // ---- sticker rotate handle (Canva-style): drag around the centre; Shift snaps to 15 degrees.
@@ -254,7 +316,7 @@ export default function BulletinBoard(p: BulletinBoardProps) {
         onPointerCancel={() => setSDrag(null)}
         onClick={() => p.onSelectSticker(s.id)}
         onKeyDown={(e) => onStickerKey(e, s)}
-        className={`absolute cursor-grab touch-none rounded-md p-0 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-focus-ring ${selected ? "outline-dashed outline-2 outline-[var(--acc)]" : ""}`}
+        className={`absolute cursor-grab touch-none rounded-[4px] p-0 outline-offset-[6px] active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-focus-ring ${selected || hover === s.id ? "outline outline-[1.5px] outline-[color:var(--bb-pick)]" : ""}`}
         style={style}
       >
         {img}
@@ -263,58 +325,126 @@ export default function BulletinBoard(p: BulletinBoardProps) {
   };
 
   // ---- the hovered (or selected) sticker's controls: above every widget and sticker, never rotated.
-  const activeId = editing && p.stickerMode && !sDrag ? (spin?.id ?? hover ?? p.selectedSticker) : null;
+  const activeId = editing && p.stickerMode && !sDrag ? (spin?.id ?? menu ?? hover ?? p.selectedSticker) : null;
   const active = activeId ? stickers.find((x) => x.id === activeId) : undefined;
+  const activeUpload = active ? p.uploads?.find((u) => u.id === active.uploadId) : undefined;
   const controls = (() => {
-    if (!active || !p.uploads?.some((u) => u.id === active.uploadId)) return null;
+    if (!active || !activeUpload) return null;
     const b = stickerBox(active);
     const cx = b.left + b.size / 2;
     const cy = b.top + b.size / 2;
     const t = (active.rotate * Math.PI) / 180;
     // The rotate handle: just past the bottom-right corner, turning with the sticker.
-    const reach = b.size / 2 + 14;
+    const reach = b.size / 2 + 24 / Math.SQRT2;
     const hx = cx + reach * (Math.cos(t) - Math.sin(t));
     const hy = cy + reach * (Math.sin(t) + Math.cos(t));
-    // The layer bar: centred under the rotated sticker's outline.
+    // The layer pill: 30 px under the rotated sticker's outline.
     const half = (b.size / 2) * (Math.abs(Math.cos(t)) + Math.abs(Math.sin(t)));
-    const barTop = Math.min(cy + half + 28, Math.max(0, height - 2 * BOARD_PAD - 44));
-    const front = active.z > 0;
+    const barTop = Math.min(cy + half + 30, Math.max(0, height - 2 * BOARD_PAD - 44));
+    const rotating = spin?.id === active.id;
+    const ghost = active.z < 0 && p.selectedSticker === active.id;
+    const keep = {
+      onPointerEnter: () => showControls(active.id),
+      onPointerLeave: hideControls,
+    };
     return (
       <div className="pointer-events-none absolute inset-0" style={{ zIndex: 300 }}>
+        {ghost && (
+          // Behind a widget and selected: a faded copy with a dashed outline shows where it is.
+          <div
+            aria-hidden="true"
+            className="absolute rounded-[4px] opacity-35 outline-dashed outline-[1.5px] outline-offset-[6px]"
+            style={{ left: b.left, top: b.top, width: b.size, height: b.size, transform: `rotate(${active.rotate}deg)`, outlineColor: PICK }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- user images from Blob storage */}
+            <img src={activeUpload.url} alt="" draggable={false} className="size-full select-none object-contain" />
+          </div>
+        )}
         <button
           type="button"
           aria-label={`Rotate sticker, now ${active.rotate} degrees. Drag, or use the arrow keys.`}
           title="Rotate (hold Shift to snap)"
-          onPointerEnter={() => showControls(active.id)}
-          onPointerLeave={hideControls}
+          {...keep}
           onPointerDown={(e) => startSpin(e, active, cx, cy)}
           onPointerMove={moveSpin}
           onPointerUp={endSpin}
           onPointerCancel={() => setSpin(null)}
           onKeyDown={(e) => onSpinKey(e, active)}
-          className="pointer-events-auto absolute grid size-8 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full border border-solid border-th-edge bg-surface-raised text-th-ink-hd shadow-md active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-focus-ring"
-          style={{ left: hx, top: hy }}
+          className={`pointer-events-auto absolute grid size-8 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full border border-solid shadow-md active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-focus-ring ${
+            rotating ? "border-transparent text-white" : "border-black/10 bg-white text-neutral-800"
+          }`}
+          style={{ left: hx, top: hy, background: rotating ? PICK : undefined }}
         >
           <RotateCw aria-hidden="true" className="size-4" />
         </button>
-        <div
-          role="toolbar"
-          aria-label="Sticker layer"
-          onPointerEnter={() => showControls(active.id)}
-          onPointerLeave={hideControls}
-          className="pointer-events-auto absolute flex -translate-x-1/2 items-center gap-1 rounded-lg border border-solid border-th-edge bg-surface-raised p-1 text-sm text-th-ink-hd shadow-md"
-          style={{ left: cx, top: barTop }}
-        >
-          <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus-ring" onClick={() => layer(active, 1)} aria-keyshortcuts="Control+]">
-            <BringToFront aria-hidden="true" className="size-4" />
-            Forward
-          </button>
-          <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-md px-2 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus-ring" onClick={() => layer(active, -1)} aria-keyshortcuts="Control+[">
-            <SendToBack aria-hidden="true" className="size-4" />
-            Back
-          </button>
-          <span className="px-1.5 text-xs text-th-ink-sub">{front ? "In front" : "Behind"}</span>
-        </div>
+        {rotating && (
+          <span
+            aria-hidden="true"
+            className="absolute -translate-x-1/2 rounded-[4px] px-1.5 py-0.5 text-xs font-bold text-white shadow-sm"
+            style={{ left: hx, top: hy + 22, background: PICK }}
+          >
+            {active.rotate}°
+          </span>
+        )}
+        {!rotating && (
+          <div
+            role="toolbar"
+            aria-label={`Sticker layer, ${active.z > 0 ? "in front of" : "behind"} the widgets`}
+            {...keep}
+            className="pointer-events-auto absolute flex -translate-x-1/2 items-center gap-1 rounded-[6px] border border-solid border-th-edge bg-surface-raised p-1 text-sm text-th-ink-hd shadow-md"
+            style={{ left: cx, top: barTop }}
+          >
+            <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-[4px] px-2 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus-ring" onClick={() => layer(active, 1)} aria-keyshortcuts="]">
+              <BringToFront aria-hidden="true" className="size-4" />
+              Forward
+            </button>
+            <button type="button" className="inline-flex min-h-9 items-center gap-1 rounded-[4px] px-2 hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus-ring" onClick={() => layer(active, -1)} aria-keyshortcuts="[">
+              <SendToBack aria-hidden="true" className="size-4" />
+              Back
+            </button>
+            <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-[var(--border)]" />
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="More sticker options"
+                aria-haspopup="menu"
+                aria-expanded={menu === active.id}
+                className="grid size-9 place-items-center rounded-[4px] hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus-ring"
+                onClick={() => setMenu(menu === active.id ? null : active.id)}
+              >
+                <MoreHorizontal aria-hidden="true" className="size-4" />
+              </button>
+              {menu === active.id && (
+                <div
+                  role="menu"
+                  tabIndex={-1}
+                  aria-label="Sticker options"
+                  className="absolute right-0 top-full mt-1 w-44 rounded-[6px] border border-solid border-th-edge bg-surface-raised p-1 shadow-lg"
+                  onKeyDown={(e) => {
+                    if (e.key === "Escape") setMenu(null);
+                  }}
+                >
+                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => toEnd(active, "front")}>
+                    <BringToFront aria-hidden="true" className="size-4" />
+                    Bring to front
+                  </button>
+                  <button type="button" role="menuitem" className={MENU_ITEM} onClick={() => toEnd(active, "back")}>
+                    <SendToBack aria-hidden="true" className="size-4" />
+                    Send to back
+                  </button>
+                  <button type="button" role="menuitem" className={MENU_ITEM} disabled={stickers.length >= MAX_STICKERS} onClick={() => duplicate(active)}>
+                    <Copy aria-hidden="true" className="size-4" />
+                    Duplicate
+                  </button>
+                  <button type="button" role="menuitem" className={`${MENU_ITEM} text-th-prio-high`} onClick={() => remove(active)}>
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    Delete
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     );
   })();
@@ -335,7 +465,7 @@ export default function BulletinBoard(p: BulletinBoardProps) {
           {layout.background?.kind === "image" && layout.background.soften && <div className="absolute inset-0" style={SOFTEN_STYLE} />}
         </div>
       )}
-      <div data-board-inner="" className="absolute" style={{ left: BOARD_PAD, top: BOARD_PAD, width, height: height - 2 * BOARD_PAD }}>
+      <div data-board-inner="" className="absolute" style={{ ...BOARD_TOKENS, left: BOARD_PAD, top: BOARD_PAD, width, height: height - 2 * BOARD_PAD }}>
       {editing && (
         <div
           aria-hidden="true"
@@ -350,18 +480,35 @@ export default function BulletinBoard(p: BulletinBoardProps) {
       {wide.map((w) => {
         const r = rectToPx(w, width);
         const dragging = drag?.id === w.id;
+        const limit = dragging ? drag.limit : null;
+        const resizing = dragging && drag.mode === "resize";
         return (
           <div
             key={w.id}
-            className={`absolute ${dragging ? "opacity-90 shadow-lg" : "transition-[left,top,width,height] duration-150"} ${editing && p.stickerMode ? "pointer-events-none" : ""}`}
+            // A Text widget being typed in rises above its neighbours so its floating toolbar shows.
+            className={`absolute ${dragging ? "opacity-90 shadow-lg" : "transition-[left,top,width,height] duration-150"} ${editing && p.stickerMode ? "pointer-events-none" : ""} has-[[data-text-editing]]:!z-[250]`}
             style={{ left: r.left, top: r.top, width: r.width, height: r.height, zIndex: dragging ? 200 : 100 }}
           >
-            <div className="size-full overflow-hidden [&>*]:h-full" inert={editing && w.type !== "note" ? true : undefined}>
-              {p.renderWidget(w)}
+            <div className={`size-full [&>*]:h-full ${w.type === "text" ? "" : "overflow-hidden"}`} inert={editing && w.type !== "note" && w.type !== "text" ? true : undefined}>
+              <WidgetSizeContext.Provider value={{ w: w.w, h: w.h }}>{p.renderWidget(w)}</WidgetSizeContext.Provider>
             </div>
             {editing && !p.stickerMode && (
               <>
-                <div className="absolute inset-0 rounded-[var(--dash-r-card)] outline-dashed outline-2 outline-[var(--acc)] pointer-events-none" />
+                <div
+                  className={`pointer-events-none absolute inset-0 rounded-[var(--dash-r-card)] ${
+                    limit ? "outline outline-2 outline-[color:var(--bb-limit)]" : resizing ? "outline-dashed outline-2 outline-[var(--acc)]" : "outline outline-2 outline-[color-mix(in_srgb,var(--acc)_70%,transparent)]"
+                  }`}
+                />
+                {resizing && (
+                  <span aria-hidden="true" className="pointer-events-none absolute -bottom-7 right-0 rounded-[4px] bg-[color:var(--acc)] px-1.5 py-0.5 text-xs font-bold text-on-accent shadow-sm">
+                    {w.w}×{w.h}
+                  </span>
+                )}
+                {limit && (
+                  <span role="status" className="pointer-events-none absolute -bottom-7 right-12 whitespace-nowrap rounded-[4px] bg-[color:var(--bb-limit)] px-2 py-0.5 text-xs font-semibold text-white shadow-sm">
+                    {limit}
+                  </span>
+                )}
                 <div className="absolute left-2 top-2 flex items-center gap-1">
                   <button
                     type="button"

@@ -4,7 +4,7 @@ import { Eye, EyeOff, LayoutGrid } from "lucide-react";
 import type { Layout, Upload, Widget, WidgetType } from "@/app/contracts/bulletin";
 import type { Project } from "@/app/contracts/responses";
 import type { ToastController } from "@/hooks/toastController";
-import { resetWidgets } from "@/lib/bulletin/layout";
+import { TEXT_DEFAULTS, removeWidget, resetWidgets } from "@/lib/bulletin/layout";
 import { isStale, useDeleteUpload, useLayout, useSaveLayout, useUploads } from "@/lib/query/bulletin";
 import { BULLETIN_MESSAGES } from "@/app/contracts/bulletin";
 import { DASH_SUB } from "@/app/components/dashboard/dashClasses";
@@ -14,6 +14,7 @@ import EditPanel, { type PanelTab } from "./EditPanel";
 import FocusWidget from "./FocusWidget";
 import NoteWidget from "./NoteWidget";
 import PhoneDashboard, { WIDGET_NAME } from "./PhoneDashboard";
+import TextWidget from "./TextWidget";
 import { useImageUpload } from "./useImageUpload";
 
 const BTN =
@@ -22,7 +23,7 @@ const PRIMARY = `${BTN} border-transparent bg-[image:var(--dash-btn)] text-on-ac
 const HIDE_KEY = "gid_bulletin_hide_stickers";
 
 /** The Today cards that exist once (built by the dashboard body, which owns their data). */
-export type BulletinCards = Partial<Record<Exclude<WidgetType, "board" | "focus" | "note">, ReactNode>>;
+export type BulletinCards = Partial<Record<Exclude<WidgetType, "board" | "focus" | "note" | "text">, ReactNode>>;
 
 export interface BulletinViewProps {
   cards: BulletinCards;
@@ -105,7 +106,10 @@ export default function BulletinView({ cards, projects, toast }: BulletinViewPro
       setDraft(null);
       return;
     }
-    save.mutate(draft, {
+    // FEAT-16g: a Text widget left empty is dropped when the layout is saved.
+    const blank = draft.wide.filter((w) => w.type === "text" && !w.config.text?.trim());
+    const toSave = blank.reduce((l, w) => removeWidget(l, w.id), draft);
+    save.mutate(toSave, {
       onSuccess: () => {
         setDraft(null);
         setSelected(null);
@@ -161,6 +165,17 @@ export default function BulletinView({ cards, projects, toast }: BulletinViewPro
             onChange={(text) =>
               setDraft((d) => d && { ...d, wide: d.wide.map((x) => (x.id === w.id ? { ...x, config: { ...x.config, text } } : x)) })
             }
+          />
+        );
+      case "text":
+        return (
+          <TextWidget
+            id={w.id}
+            config={{ ...TEXT_DEFAULTS, ...w.config, text: w.config.text ?? "" }}
+            rows={w.h}
+            atTop={w.y === 0}
+            editing={editing}
+            onChange={(c) => setDraft((d) => d && { ...d, wide: d.wide.map((x) => (x.id === w.id ? { ...x, config: { ...x.config, ...c } } : x)) })}
           />
         );
       case "focus":

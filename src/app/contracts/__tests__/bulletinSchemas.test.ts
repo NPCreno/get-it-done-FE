@@ -13,6 +13,9 @@ import {
   PHONE_SIZES,
   REPEATABLE_WIDGETS,
   STICKER_LIMITS,
+  TEXT_ALIGNS,
+  TEXT_COLORS,
+  TEXT_STYLES,
   UPLOAD_HOST_SUFFIX,
   UPLOAD_KINDS,
   UPLOAD_LIMITS,
@@ -33,6 +36,9 @@ describe("bulletin contract (FEAT-16)", () => {
     expect([...REPEATABLE_WIDGETS]).toEqual(B.repeatable);
     expect(MAX_WIDGETS).toBe(B.maxWidgets);
     expect(NOTE_MAX).toBe(B.noteMax);
+    expect([...TEXT_STYLES]).toEqual(B.textStyles);
+    expect([...TEXT_ALIGNS]).toEqual(B.textAligns);
+    expect([...TEXT_COLORS]).toEqual(B.textColors);
     expect([...PHONE_SIZES]).toEqual(B.phoneSizes);
     expect([...BACKGROUND_KINDS]).toEqual(B.backgroundKinds);
     expect([...BACKGROUND_THEMES]).toEqual(B.backgroundThemes);
@@ -50,6 +56,8 @@ describe("bulletin contract (FEAT-16)", () => {
   it("schemas carry the contract fields", () => {
     expect(keys(LayoutSchema)).toEqual([...B.fields.layout].sort());
     expect(keys(UploadSchema)).toEqual([...B.fields.upload].sort());
+    const config = LayoutSchema.shape.wide.element.shape.config;
+    expect(Object.keys(config.shape).filter((k) => k !== "projectId").sort()).toEqual([...B.fields.textConfig].sort());
   });
 
   it("the default layout parses", () => {

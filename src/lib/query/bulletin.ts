@@ -8,6 +8,7 @@ import type { NotificationPreferences } from "@/app/contracts/responses";
 import type { DashboardMode } from "@/app/contracts/enums";
 import { signedInUserId } from "@/lib/sessionUser";
 import { SESSION_CHANGED_MESSAGE } from "@/lib/apiClient";
+import { completePhone, repairWide } from "@/lib/bulletin/layout";
 import { qk } from "./keys";
 import { useSessionUserId } from "./queries";
 import { ApiError, must, unwrap } from "./unwrap";
@@ -16,7 +17,12 @@ import { ApiError, must, unwrap } from "./unwrap";
 
 export const layoutSpec = (id: string) => ({
   queryKey: qk.bulletinLayout(id),
-  queryFn: async ({ signal }: { signal: AbortSignal }) => unwrap(await getLayout(id, signal)),
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
+    const l = unwrap(await getLayout(id, signal));
+    // FEAT-16g: a layout saved under the older sizes is fitted to today's (the server does the same).
+    const wide = repairWide(l.wide);
+    return { ...l, wide, phone: completePhone(wide, l.phone) };
+  },
 });
 
 export function useLayout(opts: { enabled?: boolean } = {}) {
