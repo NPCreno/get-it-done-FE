@@ -91,7 +91,7 @@ export default function WinsStrip({ today, streak, todayLoad, brandNew, onAddFir
             {today.doneToday.length > 0 && (
               <ul aria-label={DASH_COPY.wins.listLabel} className="flex flex-wrap gap-2">
                 {today.doneToday.map((d) => (
-                  <li key={d.task_id} className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full bg-surface px-3 text-[13px] font-semibold text-th-ink-hd">
+                  <li key={d.task_id} className="inline-flex min-h-[30px] items-center gap-1.5 rounded-[var(--bb-chip-r,999px)] bg-surface px-3 text-[13px] font-semibold text-th-ink-hd">
                     <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-full bg-completed text-on-completed">
                       <Check className="size-2.5" strokeWidth={4} />
                     </span>

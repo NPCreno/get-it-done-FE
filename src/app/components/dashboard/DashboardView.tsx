@@ -126,7 +126,13 @@ export default function DashboardView({ notice, prompt, monthReviewHref, bulleti
     ),
     trend: <TrendCard data={data.taskCompletionData} load={data.trendLoad} />,
     distribution: <DistributionCard data={data.taskDistributionData} load={data.distributionLoad} />,
-    streak: <StreakCard streak={data.streak} load={data.streakLoad} />,
+    streak: (
+      <StreakCard
+        streak={data.streak}
+        load={data.streakLoad}
+        week={data.taskCompletionData.map((d) => ({ date: d.date, day: d.day, done: d.completed > 0 }))}
+      />
+    ),
     month: (
       <MonthCard
         month={data.month}

@@ -1,4 +1,5 @@
 import {
+  BULLETIN_GRID,
   MAX_WIDGETS,
   REPEATABLE_WIDGETS,
   WIDGET_SIZES,
@@ -14,11 +15,11 @@ export const DEFAULT_WIDE: Widget[] = [
   { id: "wins", type: "wins", x: 0, y: 0, w: 12, h: 2, config: {} },
   { id: "taskBoard", type: "taskBoard", x: 0, y: 2, w: 6, h: 4, config: {} },
   { id: "trend", type: "trend", x: 6, y: 2, w: 6, h: 2, config: {} },
-  { id: "streak", type: "streak", x: 6, y: 4, w: 3, h: 2, config: {} },
+  { id: "streak", type: "streak", x: 6, y: 4, w: 3, h: 4, config: {} },
   { id: "focus", type: "focus", x: 9, y: 4, w: 3, h: 2, config: {} },
   { id: "month", type: "month", x: 0, y: 6, w: 6, h: 4, config: {} },
-  { id: "distribution", type: "distribution", x: 6, y: 6, w: 3, h: 2, config: {} },
   { id: "note", type: "note", x: 9, y: 6, w: 3, h: 2, config: { text: "" } },
+  { id: "distribution", type: "distribution", x: 6, y: 8, w: 3, h: 3, config: {} },
 ];
 
 export const readingOrder = (wide: readonly Widget[]): Widget[] => [...wide].sort((a, b) => a.y - b.y || a.x - b.x);
@@ -73,9 +74,18 @@ export function addWidget(l: Layout, type: WidgetType, config: Widget["config"] 
   const spot = freeSpot(l.wide, w, h);
   if (!spot) return null;
   const id = newWidgetId(type, new Set(l.wide.map((x) => x.id)), rand);
-  const widget: Widget = { id, type, ...spot, w, h, config: type === "note" ? { text: "", ...config } : config };
+  const widget: Widget = { id, type, ...spot, w, h, config: initialConfig(type, config) };
   const wide = [...l.wide, widget];
   return { ...l, wide, phone: [...l.phone, { id, size: phoneSizeFor(widget), hidden: false }] };
+}
+
+/** FEAT-16g: a text widget starts empty, as a centred heading in the theme's ink. */
+export const TEXT_DEFAULTS = { text: "", style: "heading", align: "center", color: "ink", card: false } as const;
+
+function initialConfig(type: WidgetType, config: Widget["config"]): Widget["config"] {
+  if (type === "note") return { text: "", ...config };
+  if (type === "text") return { ...TEXT_DEFAULTS, ...config };
+  return config;
 }
 
 export function removeWidget(l: Layout, id: string): Layout {
@@ -95,6 +105,42 @@ export function wideProblem(wide: readonly Widget[]): string | null {
   for (let i = 0; i < wide.length; i++)
     for (let j = i + 1; j < wide.length; j++) if (overlaps(wide[i], wide[j])) return "overlap";
   return null;
+}
+
+/**
+ * FEAT-16g (as the server's GET): fits widgets saved under older size rules to today's. Each one, in reading order,
+ * is clamped to its type's min/max and into the grid, then moved down until it overlaps nothing placed before it;
+ * a repeated id, a second single widget or one with no room drops out. A layout that fits comes back as it was.
+ */
+export function repairWide(wide: readonly Widget[]): Widget[] {
+  const placedFor = new Map<Widget, Widget>();
+  const out: Widget[] = [];
+  const ids = new Set<string>();
+  const singles = new Set<string>();
+  const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  for (const w of readingOrder(wide)) {
+    if (ids.has(w.id)) continue;
+    const single = !REPEATABLE_WIDGETS.includes(w.type);
+    if (single && singles.has(w.type)) continue;
+    const s = WIDGET_SIZES[w.type];
+    const ww = clamp(w.w, s.min[0], s.max[0]);
+    const hh = clamp(w.h, s.min[1], s.max[1]);
+    const x = clamp(w.x, 0, BULLETIN_GRID.cols - ww);
+    let placed: Widget | null = null;
+    for (let y = clamp(w.y, 0, BULLETIN_GRID.maxRows - hh); y + hh <= BULLETIN_GRID.maxRows; y++) {
+      const c = { ...w, x, y, w: ww, h: hh };
+      if (!out.some((o) => overlaps(o, c))) {
+        placed = c;
+        break;
+      }
+    }
+    if (!placed) continue;
+    out.push(placed);
+    placedFor.set(w, placed);
+    ids.add(w.id);
+    if (single) singles.add(w.type);
+  }
+  return wide.filter((w) => placedFor.has(w)).map((w) => placedFor.get(w)!);
 }
 
 /** Moves a phone item up (-1) or down (+1) in the order. */

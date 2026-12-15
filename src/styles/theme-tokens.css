@@ -10,6 +10,18 @@
  * data-mode on any element (the Appearance card's previews do).
  */
 
+/* ---------------------------------------------------------------- bulletin (FEAT-16g) */
+
+/* Detailed A's fixed colours, the same in every theme: sticker selection blue, the size-limit red and the
+   Text widget's amber / blue / red. */
+:root {
+  --bb-pick: #3B82F6;
+  --bb-limit: #F87171;
+  --bb-text-accent: #FEAD03;
+  --bb-text-blue: #7CB8F0;
+  --bb-text-red: #F87171;
+}
+
 /* ---------------------------------------------------------------- type and shape */
 
 [data-theme="classic"] {

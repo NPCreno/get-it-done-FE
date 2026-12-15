@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clampRect, freeSpot, overlaps, placeWidget, pxToCells, rectToPx, viewRows } from "../grid";
 import { addWidget, canAdd, completePhone, defaultLayout, movePhone, removeWidget, wideProblem } from "../layout";
-import { addSticker, clampSticker, layers, shiftLayer } from "../stickers";
+import { addSticker, clampSticker, duplicateSticker, layers, sendToEnd, shiftLayer } from "../stickers";
 import type { Sticker, Widget } from "@/app/contracts/bulletin";
 
 const w = (id: string, type: Widget["type"], x: number, y: number, ww: number, h: number): Widget => ({
@@ -16,7 +16,8 @@ const w = (id: string, type: Widget["type"], x: number, y: number, ww: number, h
 
 describe("grid", () => {
   it("clamps size and position to the type and the board", () => {
-    expect(clampRect("streak", { x: 11, y: 39, w: 9, h: 9 })).toEqual({ x: 6, y: 38, w: 6, h: 2 });
+    expect(clampRect("streak", { x: 11, y: 39, w: 9, h: 9 })).toEqual({ x: 6, y: 36, w: 6, h: 4 });
+    expect(clampRect("text", { x: 0, y: 0, w: 1, h: 1 })).toEqual({ x: 0, y: 0, w: 2, h: 1 });
     expect(clampRect("note", { x: -3, y: -1, w: 1, h: 1 })).toEqual({ x: 0, y: 0, w: 2, h: 2 });
   });
 
@@ -40,9 +41,10 @@ describe("grid", () => {
   it("finds a free spot and maps px to cells", () => {
     expect(freeSpot([w("a", "wins", 0, 0, 12, 2)], 3, 2)).toEqual({ x: 0, y: 2 });
     const px = rectToPx({ x: 1, y: 1, w: 2, h: 2 }, 1040);
-    expect(px.left).toBeCloseTo(88.33, 1);
-    expect(px.width).toBeCloseTo(156.67, 1);
-    expect(px).toMatchObject({ top: 100, height: 180 });
+    // FEAT-16g: 10 px gaps
+    expect(px.left).toBeCloseTo(87.5, 1);
+    expect(px.width).toBeCloseTo(165, 1);
+    expect(px).toMatchObject({ top: 90, height: 170 });
     expect(pxToCells(91, 99, 1040)).toEqual({ dx: 1, dy: 1 });
     expect(overlaps({ x: 0, y: 0, w: 2, h: 2 }, { x: 2, y: 0, w: 2, h: 2 })).toBe(false);
     expect(viewRows([w("a", "note", 0, 4, 3, 2)], false)).toBe(8);
@@ -54,7 +56,7 @@ describe("layout", () => {
   it("default layout is valid and the phone list follows reading order", () => {
     const d = defaultLayout();
     expect(wideProblem(d.wide)).toBeNull();
-    expect(d.phone.map((p) => p.id)).toEqual(["wins", "taskBoard", "trend", "streak", "focus", "month", "distribution", "note"]);
+    expect(d.phone.map((p) => p.id)).toEqual(["wins", "taskBoard", "trend", "streak", "focus", "month", "note", "distribution"]);
     expect(d.phone.find((p) => p.id === "streak")?.size).toBe("half");
   });
 
@@ -100,6 +102,21 @@ describe("stickers", () => {
     const fwd = shiftLayer([s("a", 1), s("b", 2)], "a", 1);
     expect(fwd.find((x) => x.id === "a")?.z).toBe(2);
     expect(fwd.find((x) => x.id === "b")?.z).toBe(1);
+  });
+
+  it("sends a sticker to the very front or back (FEAT-16g)", () => {
+    const st = [s("a", -1), s("b", 2), s("c", 1)];
+    const order = (x: Sticker[]) => layers(x).map((e) => (e.kind === "widgets" ? "W" : e.sticker.id));
+    expect(order(sendToEnd(st, "a", "front"))).toEqual(["a", "b", "c", "W"]);
+    expect(order(sendToEnd(st, "b", "back"))).toEqual(["c", "W", "a", "b"]);
+  });
+
+  it("duplicates a sticker in front, offset 16 px, and stops at 10 (FEAT-16g)", () => {
+    const next = duplicateSticker([s("a", -1), s("b", 2)], "a", () => 0.5);
+    expect(next).toHaveLength(3);
+    expect(next?.[2]).toMatchObject({ x: 16, y: 16, z: 3, uploadId: "u" });
+    const ten = Array.from({ length: 10 }, (_, i) => s(`s${i}`, i + 1));
+    expect(duplicateSticker(ten, "s0")).toBeNull();
   });
 
   it("clamps size, rotation and position, and stops at 10", () => {
