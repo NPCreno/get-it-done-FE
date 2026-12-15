@@ -1,4 +1,4 @@
-import { Instrument_Serif, Lato, Manrope, Poppins, Rancho } from "next/font/google";
+import { Caveat, Instrument_Serif, Lato, Manrope, Poppins, Rancho } from "next/font/google";
 
 /**
  * RD-1 fonts (plan 51b §2), self-hosted by next/font (served from /_next/static, no request to
@@ -46,5 +46,14 @@ export const manrope = Manrope({
   preload: false,
 });
 
+/** FEAT-16g: the bulletin Text widget's Handwritten style. */
+export const caveat = Caveat({
+  subsets: ["latin"],
+  weight: "600",
+  display: "swap",
+  variable: "--font-caveat",
+  preload: false,
+});
+
 /** The classes that define every `--font-*` variable; put on <html>. */
-export const fontVariables = [lato, rancho, poppins, instrumentSerif, manrope].map((f) => f.variable).join(" ");
+export const fontVariables = [lato, rancho, poppins, instrumentSerif, manrope, caveat].map((f) => f.variable).join(" ");

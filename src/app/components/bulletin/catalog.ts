@@ -11,6 +11,7 @@ export const WIDGET_LABELS: Record<WidgetType, { name: string; blurb: string }> 
   board: { name: "Board", blurb: "One project's open tasks." },
   focus: { name: "Focus", blurb: "The focus timer." },
   note: { name: "Note", blurb: "A short note to yourself." },
+  text: { name: "Text", blurb: "A heading, quote or label to decorate the board." },
 };
 
 /** "Large · 6 × 4 (max 8 × 4)" style size line. */
@@ -23,4 +24,4 @@ export function sizeLabel(type: WidgetType, w: number, h: number): string {
 }
 
 /** Catalog order (the design's): the Today cards first, then the new ones. */
-export const CATALOG_ORDER: WidgetType[] = ["taskBoard", "wins", "trend", "streak", "focus", "month", "distribution", "board", "note"];
+export const CATALOG_ORDER: WidgetType[] = ["taskBoard", "wins", "trend", "streak", "focus", "month", "distribution", "board", "note", "text"];

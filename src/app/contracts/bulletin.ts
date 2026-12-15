@@ -4,7 +4,7 @@ import { z } from "zod";
  * FEAT-16 bulletin dashboard (BE `API_CONTRACT.bulletin`; checked against the vendored contract by
  * `__tests__/bulletinSchemas.test.ts`). One layout per account; the server checks every rule again.
  */
-export const BULLETIN_GRID = { cols: 12, rowHeight: 80, gap: 20, maxRows: 40, width: 1040 } as const;
+export const BULLETIN_GRID = { cols: 12, rowHeight: 80, gap: 10, maxRows: 40, width: 1040 } as const;
 
 export const WIDGET_TYPES = [
   "taskBoard",
@@ -16,6 +16,7 @@ export const WIDGET_TYPES = [
   "board",
   "focus",
   "note",
+  "text",
 ] as const;
 export type WidgetType = (typeof WIDGET_TYPES)[number];
 
@@ -30,19 +31,27 @@ export interface WidgetSizes {
 export const WIDGET_SIZES: Record<WidgetType, WidgetSizes> = {
   taskBoard: { default: [6, 4], min: [3, 4], max: [6, 8] },
   trend: { default: [6, 2], min: [6, 2], max: [8, 4] },
-  distribution: { default: [3, 2], min: [3, 2], max: [4, 4] },
-  streak: { default: [3, 2], min: [3, 2], max: [6, 2] },
-  month: { default: [6, 4], min: [4, 4], max: [6, 5] },
+  distribution: { default: [3, 3], min: [3, 2], max: [4, 4] },
+  streak: { default: [3, 4], min: [3, 4], max: [6, 4] },
+  month: { default: [6, 4], min: [6, 4], max: [6, 5] },
   wins: { default: [12, 2], min: [8, 2], max: [12, 2] },
   board: { default: [3, 6], min: [3, 4], max: [4, 8] },
   focus: { default: [3, 2], min: [3, 2], max: [4, 3] },
   note: { default: [3, 2], min: [2, 2], max: [4, 4] },
+  text: { default: [4, 1], min: [2, 1], max: [12, 4] },
 };
 
 /** Types that may appear more than once (board: one per project). */
-export const REPEATABLE_WIDGETS: readonly WidgetType[] = ["board", "note"];
+export const REPEATABLE_WIDGETS: readonly WidgetType[] = ["board", "note", "text"];
 export const MAX_WIDGETS = 30;
 export const NOTE_MAX = 500;
+/** FEAT-16g text widget: config {text, style, align, color, card}. */
+export const TEXT_STYLES = ["heading", "quote", "label", "hand"] as const;
+export const TEXT_ALIGNS = ["left", "center"] as const;
+export const TEXT_COLORS = ["ink", "accent", "blue", "red"] as const;
+export type TextStyle = (typeof TEXT_STYLES)[number];
+export type TextAlign = (typeof TEXT_ALIGNS)[number];
+export type TextColor = (typeof TEXT_COLORS)[number];
 export const PHONE_SIZES = ["full", "half"] as const;
 export const BACKGROUND_KINDS = ["theme", "pattern", "image"] as const;
 export const BACKGROUND_THEMES = ["wash", "warm", "cool", "deep"] as const;
@@ -72,7 +81,14 @@ export const WidgetSchema = z.object({
   y: int.min(0).max(BULLETIN_GRID.maxRows - 1),
   w: int.min(1).max(BULLETIN_GRID.cols),
   h: int.min(1).max(BULLETIN_GRID.maxRows),
-  config: z.object({ projectId: z.string().optional(), text: z.string().max(NOTE_MAX).optional() }),
+  config: z.object({
+    projectId: z.string().optional(),
+    text: z.string().max(NOTE_MAX).optional(),
+    style: z.enum(TEXT_STYLES).optional(),
+    align: z.enum(TEXT_ALIGNS).optional(),
+    color: z.enum(TEXT_COLORS).optional(),
+    card: z.boolean().optional(),
+  }),
 });
 export type Widget = z.infer<typeof WidgetSchema>;
 
