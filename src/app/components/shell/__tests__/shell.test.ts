@@ -43,6 +43,11 @@ describe("R1 shell (board 07)", () => {
     expect(SHELL_CLASSES.content).toBe("px-4 pb-12 pt-6 md:p-8 desk:px-12 desk:py-10");
   });
 
+  it("FEAT-16f: the wide content column (Bulletin) has no max width", () => {
+    expect(SHELL_CLASSES.wrapWide).not.toContain("max-w");
+    expect(SHELL_CLASSES.wrapWide).toContain("w-full");
+  });
+
   it("marks the active route's item (a page under /projects is Projects)", () => {
     const html = render();
     const current = [...html.matchAll(/<a [^>]*aria-current="page"[^>]*href="([^"]+)"|<a [^>]*href="([^"]+)"[^>]*aria-current="page"/g)].map((m) => m[1] ?? m[2]);

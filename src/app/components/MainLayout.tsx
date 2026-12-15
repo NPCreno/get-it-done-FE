@@ -23,7 +23,7 @@ import { soundOn } from "./settings/settingsCopy";
  * page has: the profile, the notification stream, the unread counts (FEAT-08). The wake banner (UX-03) sits
  * above the page; the page's own loader overlay (UX-04) covers the scroll box.
  */
-export default function MainLayout({ children }: { children: React.ReactNode }) {
+export default function MainLayout({ children, wide = false }: { children: React.ReactNode; /** FEAT-16f: full-width content (Bulletin). */ wide?: boolean }) {
   const { userData, setUserData } = useFormState();
   const appearanceCookie = useAppearanceCookie();
 
@@ -67,6 +67,7 @@ export default function MainLayout({ children }: { children: React.ReactNode }) 
       topBarExtras={<ShellPomodoro />}
       banner={<ServerWakeBanner />}
       onLogout={logOutAndLeave}
+      wide={wide}
     >
       {children}
     </AppShell>
