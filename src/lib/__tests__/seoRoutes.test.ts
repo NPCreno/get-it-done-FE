@@ -16,7 +16,7 @@ describe("RD-6 §4: robots, sitemap and the site URL", () => {
 
   it("the sitemap is /, /pricing, /developer, /updates, each published case study and each release, absolute (DEV-01c: no drafts; CMS off = code content)", async () => {
     expect(SITEMAP_PATHS).toEqual(["/", "/pricing", "/developer", "/updates"]);
-    const releases = ["1.9.2", "1.9.1", "1.9.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"].map((v) => `/updates/${v}`);
+    const releases = ["1.9.3", "1.9.2", "1.9.1", "1.9.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"].map((v) => `/updates/${v}`);
     expect((await sitemap()).map((e) => new URL(e.url).pathname)).toEqual([
       "/", "/pricing", "/developer", "/updates", "/developer/projects/get-it-done", "/developer/projects/stash-it", ...releases,
     ]);

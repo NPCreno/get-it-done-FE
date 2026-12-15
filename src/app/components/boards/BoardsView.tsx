@@ -15,6 +15,8 @@ import { arrayMove } from "@dnd-kit/sortable";
 import { Plus, Search } from "lucide-react";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
+import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
+import { isRepeatRow, repeatDeleteCopy } from "@/lib/repeating";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
@@ -91,7 +93,8 @@ function useNow(): Date {
 }
 
 /** The open cards of a board in manual order, filters off (what keyboard moves and positions count). */
-const manualOpen = (tasks: readonly ProjectTask[]) => tasks.filter((t) => t.status !== "Complete");
+// BUG-10: a repeating row sits in the pinned block, not among the cards, so it is no move neighbour.
+const manualOpen = (tasks: readonly ProjectTask[]) => tasks.filter((t) => t.status !== "Complete" && !t.repeat);
 
 /**
  * A board's manual order and every card's Alt ↑ / Alt ↓ slot, worked out once per loaded task list (the query
@@ -191,7 +194,8 @@ export default function BoardsView({
       const pass = (t: ProjectTask) => t.title.toLowerCase().includes(gq);
       const open = view.open.filter(pass);
       const done = view.done.filter(pass);
-      view = { ...view, open, done, shown: open.length + done.length, filtered: true };
+      const repeating = view.repeating.filter(pass);
+      view = { ...view, open, done, repeating, shown: open.length + done.length + repeating.length, filtered: true };
     }
     const fq = filterQueries[i];
     const { order, slots } = tasks ? boardOrder(tasks) : { order: [], slots: new Map() as ReturnType<typeof keyboardSlots> };
@@ -241,7 +245,10 @@ export default function BoardsView({
       onMoveDown: down ? () => void runMove(task, task.project_id, down).then(keepFocus) : null,
       onMoveTo: !archived && isCreator(task) && boards.length > 1 ? () => setMoveFor(task) : null,
       onEdit: () => editor.open({ mode: "update", task }),
-      onDelete: () => taskDelete.requestDelete(task.task_id, task.title),
+      onDelete: () =>
+        isRepeatRow(task)
+          ? taskDelete.requestRecurringDelete(task.repeat.template_id, task.task_id, task.title, repeatDeleteCopy(task))
+          : taskDelete.requestDelete(task.task_id, task.title),
     };
   };
 
@@ -406,6 +413,7 @@ export default function BoardsView({
       />
       <TaskEditorDialog editor={editor} projects={projects.data ?? []} />
       <TaskDeleteConfirm flow={taskDelete} />
+      <RecurringDeleteConfirm flow={taskDelete} />
     </TaskToastContext.Provider>
   );
 }

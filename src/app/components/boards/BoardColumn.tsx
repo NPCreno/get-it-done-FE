@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 import { quickAddDraft } from "@/app/components/projects/projectPage";
 import { BoardCard, DoneCard, type CardActions } from "./BoardCard";
 import { BoardFiltersPanel } from "./BoardFiltersPanel";
+import { BoardRepeatBlock } from "./BoardRepeatBlock";
 
 type ToastLike = ReturnType<typeof useToastController>;
 
@@ -194,6 +195,16 @@ export function BoardColumn(p: ColumnProps) {
         <LoadError widget={`${board.title}'s tasks`} failure={p.loadFailure} onRetry={p.onRetry} retrying={p.retrying} variant="compact" />
       ) : view ? (
         <>
+          <BoardRepeatBlock
+            boardId={board.project_id}
+            boardTitle={board.title}
+            rows={view.repeating}
+            all={view.repeatingAll}
+            filtered={view.filtered}
+            phone={phone}
+            toast={p.toast}
+            actionsFor={p.actionsFor}
+          />
           <SortableContext id={board.project_id} items={view.open.map((t) => t.task_id)} strategy={verticalListSortingStrategy}>
             <ul ref={drop.setNodeRef} aria-label={`${board.title} tasks`} className="flex min-h-16 flex-col gap-2">
               {view.open.map((task) => (

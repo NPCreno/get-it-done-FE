@@ -73,6 +73,23 @@ export const TaskListItemSchema = z.object({
 export type TaskListItem = z.infer<typeof TaskListItemSchema>;
 
 /** getTasksByProj (raw array). Always has project_id; no user/template/subtask fields. */
+/**
+ * BUG-10: `getTasksByProj?repeats=series` sends one row per repeating task (today's copy, else the next one)
+ * with this block. Dates are the owner's local `YYYY-MM-DD`. `missed` = open copies of the last 7 days.
+ */
+export const RepeatInfoSchema = z.object({
+  template_id: z.string(),
+  every: z.enum(["Day", "Week", "Month"]),
+  days: z.array(z.string()).nullable().default(null),
+  month_day: z.number().int().nullable().default(null),
+  occurrence_date: z.string(),
+  due_today: z.boolean(),
+  done_today: z.boolean(),
+  next_date: z.string().nullable(),
+  missed: z.array(z.object({ task_id: z.string(), date: z.string() })).default([]),
+});
+export type RepeatInfo = z.infer<typeof RepeatInfoSchema>;
+
 export const ProjectTaskSchema = z.object({
   id: z.string(), // a uuid since OPS-04 (BUG-05)
   task_id: z.string(),
@@ -92,6 +109,9 @@ export const ProjectTaskSchema = z.object({
   position: z.string().nullable().default(null),
   /** FEAT-15 boards: the subtasks, for the card's "1/4". Defaulted for an older backend. */
   subInstances: z.array(SubTaskSchema).default([]),
+  /** BUG-10: the series rows only (with `repeats=series`); null on every other row and from an older backend. */
+  template_id: z.string().nullable().default(null),
+  repeat: RepeatInfoSchema.nullable().default(null),
 });
 export type ProjectTask = z.infer<typeof ProjectTaskSchema>;
 

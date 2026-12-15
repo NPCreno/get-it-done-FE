@@ -34,12 +34,17 @@ const INITIAL_VALUES: ITaskFormValues = {
   assignee_id: UNASSIGNED,
 };
 
+/** BUG-10: "+ New repeating" starts with Repeat on, daily. */
+const REPEAT_ON = { isRecurring: true, repeat_every: "Day" } as const;
+
 export interface OpenTaskEditor {
   mode: SaveMode;
   /** The task being edited (update mode). */
   task?: ITask;
   /** The project a created task belongs to. Replaced on every open; never carried over. */
   projectId?: string;
+  /** BUG-10: "+ New repeating" opens the creator with Repeat already on (daily). */
+  recurring?: boolean;
 }
 
 /**
@@ -70,7 +75,7 @@ export function useTaskEditor(toast: ToastController) {
     });
 
   const open = useCallback(
-    ({ mode, task, projectId }: OpenTaskEditor) => {
+    ({ mode, task, projectId, recurring }: OpenTaskEditor) => {
       const edited = mode === "update" ? task ?? null : null;
       resetForm({
         values: edited
@@ -87,7 +92,7 @@ export function useTaskEditor(toast: ToastController) {
             }
           : // R5 (board 14): a new task starts with Priority unset ("Select priority"). UX-06: a new task is
             // always Pending, so the creator has no Status field.
-            { ...INITIAL_VALUES, priority: "", status: NEW_TASK_STATUS },
+            { ...INITIAL_VALUES, ...(recurring ? REPEAT_ON : {}), priority: "", status: NEW_TASK_STATUS },
       });
       setSelectedTaskData(edited);
       setSession({ open: true, mode, task: edited, projectId });
