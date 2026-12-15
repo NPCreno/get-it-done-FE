@@ -14,7 +14,7 @@ export default function DashboardPage() {
   const prefs = usePreferences();
   const bulletin = prefs.data?.dashboardMode === "bulletin";
   return (
-    <MainLayout>
+    <MainLayout wide={bulletin}>
       <DashboardView
         notice={
           <>

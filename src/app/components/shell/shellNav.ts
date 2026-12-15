@@ -59,4 +59,6 @@ export const SHELL_CLASSES = {
   scroll: "relative flex-1 overflow-y-auto overflow-x-hidden",
   content: "px-4 pb-12 pt-6 md:p-8 desk:px-12 desk:py-10",
   wrap: "mx-auto flex w-full max-w-[1040px] flex-col gap-6",
+  /** FEAT-16f: the Bulletin dashboard's canvas fills the screen. */
+  wrapWide: "flex w-full flex-col gap-6",
 } as const;

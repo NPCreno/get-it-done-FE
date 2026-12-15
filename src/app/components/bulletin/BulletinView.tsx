@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Eye, EyeOff, LayoutGrid } from "lucide-react";
-import { BULLETIN_GRID as G, type Layout, type Upload, type Widget, type WidgetType } from "@/app/contracts/bulletin";
+import type { Layout, Upload, Widget, WidgetType } from "@/app/contracts/bulletin";
 import type { Project } from "@/app/contracts/responses";
 import type { ToastController } from "@/hooks/toastController";
 import { resetWidgets } from "@/lib/bulletin/layout";
@@ -36,7 +36,8 @@ function useWidth() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const ro = new ResizeObserver(([e]) => setWidth(Math.min(G.width, Math.floor(e.contentRect.width))));
+    // FEAT-16f: the canvas fills the content column (no 1040 px cap).
+    const ro = new ResizeObserver(([e]) => setWidth(Math.floor(e.contentRect.width)));
     ro.observe(el);
     return () => ro.disconnect();
   }, []);

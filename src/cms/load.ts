@@ -123,7 +123,12 @@ async function fetchUpdates(draft: boolean): Promise<UpdatesContent> {
 
 const cachedHome = unstable_cache(() => fetchHome(false), ["cms-home"], { tags: [CMS_TAGS.home], revalidate: false });
 const cachedDeveloper = unstable_cache(() => fetchDeveloper(false), ["cms-developer"], { tags: [CMS_TAGS.developer], revalidate: false });
-const cachedUpdates = unstable_cache(() => fetchUpdates(false), ["cms-updates"], { tags: [CMS_TAGS.releases, CMS_TAGS.updatesPage], revalidate: false });
+// The key carries the newest code release: a release added in code (and seeded into the CMS by a migration that runs
+// outside Next, so it can't expire the tag) starts a fresh cache entry instead of serving the old list.
+const cachedUpdates = unstable_cache(() => fetchUpdates(false), ["cms-updates", sortReleases(CODE_RELEASES)[0]?.version ?? ""], {
+  tags: [CMS_TAGS.releases, CMS_TAGS.updatesPage],
+  revalidate: false,
+});
 
 /** UPD-01: the code release history (the fallback), newest first. */
 export const CODE_UPDATES: UpdatesContent = { settings: CODE_UPDATES_SETTINGS, releases: sortReleases(CODE_RELEASES) };

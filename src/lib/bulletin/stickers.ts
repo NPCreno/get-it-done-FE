@@ -35,7 +35,7 @@ export function shiftLayer(stickers: readonly Sticker[], id: string, by: 1 | -1)
   return stickers.map((s) => byId.get(s.id) as Sticker);
 }
 
-/** Size, rotation and position kept inside the limits and the 1040 px board. */
+/** Size, rotation and position kept inside the limits; x is on the 1040 px design width (FEAT-16f draws it scaled). */
 export function clampSticker(s: Sticker): Sticker {
   const size = Math.round(Math.min(S.maxSize, Math.max(S.minSize, s.size)));
   let rotate = Math.round(s.rotate) % 360;
