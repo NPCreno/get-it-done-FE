@@ -3,7 +3,7 @@ import type { Release, UpdatesSettings } from "../types";
 /**
  * UPD-01: the code content for `/updates`. It is the fallback while the CMS is off or unreachable (CMS-01's rule:
  * the site never depends on the CMS) and what the `seed_releases` migration copies into the CMS once.
- * v1.0.0 to v1.9.1 come from the repository's version tags and the project board: the dates are the days each
+ * v1.0.0 to v1.9.2 come from the repository's version tags and the project board: the dates are the days each
  * release went live (Asia/Manila). Kept light on purpose: a few public, user-facing lines per release.
  * No personal data here.
  */
@@ -17,6 +17,18 @@ export const CODE_UPDATES_SETTINGS: UpdatesSettings = {
 };
 
 export const CODE_RELEASES: Release[] = [
+  {
+    version: "1.9.2",
+    releaseDate: "2026-12-15",
+    releaseType: "patch",
+    headline: "Bulletin widgets that fit their size, and a Text widget",
+    changes: [
+      { type: "improved", area: "today", side: "app", text: "Trend, streak, calendar and distribution widgets now rearrange themselves to fit the size you give them" },
+      { type: "new", area: "today", side: "both", text: "A Text widget for headings, quotes, labels and handwritten notes on your Bulletin" },
+      { type: "new", area: "today", side: "app", text: "Duplicate a sticker, bring it to the front or send it to the back, and rotate it with the keyboard" },
+      { type: "improved", area: "today", side: "app", text: "Squarer widget corners, and the streak flame animates on long streaks" },
+    ],
+  },
   {
     version: "1.9.1",
     releaseDate: "2026-12-15",
