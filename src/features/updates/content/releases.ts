@@ -3,7 +3,7 @@ import type { Release, UpdatesSettings } from "../types";
 /**
  * UPD-01: the code content for `/updates`. It is the fallback while the CMS is off or unreachable (CMS-01's rule:
  * the site never depends on the CMS) and what the `seed_releases` migration copies into the CMS once.
- * v1.0.0 to v1.9.2 come from the repository's version tags and the project board: the dates are the days each
+ * v1.0.0 to v1.9.3 come from the repository's version tags and the project board: the dates are the days each
  * release went live (Asia/Manila). Kept light on purpose: a few public, user-facing lines per release.
  * No personal data here.
  */
@@ -17,6 +17,18 @@ export const CODE_UPDATES_SETTINGS: UpdatesSettings = {
 };
 
 export const CODE_RELEASES: Release[] = [
+  {
+    version: "1.9.3",
+    releaseDate: "2026-12-16",
+    releaseType: "patch",
+    headline: "Repeating tasks no longer fill your project",
+    changes: [
+      { type: "fixed", area: "projects", side: "both", text: "A repeating task now shows once, in its own Repeating section, instead of one row for every upcoming day" },
+      { type: "new", area: "projects", side: "app", text: "Each Board column pins its repeating tasks in a small block at the top, which you can fold away" },
+      { type: "new", area: "projects", side: "both", text: "See the days you missed in the last week and mark each one done or skip it" },
+      { type: "improved", area: "projects", side: "app", text: "Deleting a repeating task asks whether to remove just this one or stop it for good" },
+    ],
+  },
   {
     version: "1.9.2",
     releaseDate: "2026-12-15",
