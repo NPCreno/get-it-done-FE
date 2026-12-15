@@ -45,8 +45,12 @@ export const FORGOT_COPY = {
   back: "Back to log in",
 } as const;
 
+/**
+ * The alert after a reset request. The BE answers the same for every address (no account lookup can be
+ * read from it), so the alert stays conditional too: it never says that an email was sent.
+ */
 export function forgotSentMessage(email: string): string {
-  return `Sent. If ${email} has an account, the link is in that inbox now. Nothing after a few minutes? Check spam, then try again.`;
+  return `If an account uses ${email}, we've sent a reset link there. Nothing after a few minutes? Check spam, then try again.`;
 }
 
 /** Undrawn states kept from today (signup success). */

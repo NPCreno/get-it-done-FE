@@ -61,7 +61,7 @@ describe("board 06 copy, word for word", () => {
     expect(FORGOT_COPY.sendAgain).toBe("Send the link again");
     expect(FORGOT_COPY.back).toBe("Back to log in");
     expect(forgotSentMessage("rence@gmail.com")).toBe(
-      "Sent. If rence@gmail.com has an account, the link is in that inbox now. Nothing after a few minutes? Check spam, then try again."
+      "If an account uses rence@gmail.com, we've sent a reset link there. Nothing after a few minutes? Check spam, then try again."
     );
   });
 
@@ -175,7 +175,8 @@ describe("forgot password", () => {
     const html = renderToStaticMarkup(
       createElement(ForgotPasswordView, { onSend: async () => ({ kind: "sent" as const }), preview: { email: "rence@gmail.com", sentTo: "rence@gmail.com" } })
     );
-    expect(text(html)).toContain("Sent. If rence@gmail.com has an account");
+    expect(text(html)).toContain("If an account uses rence@gmail.com, we've sent a reset link there.");
+    expect(text(html)).not.toContain("Sent.");
     expect(html).toContain('role="status"');
     expect(text(html)).toContain("Send the link again");
     expect(text(html)).toContain("Back to log in");
