@@ -1,0 +1,297 @@
+import type { BoardFilterSet } from "@/app/contracts/responses";
+import type { RepeatInfo } from "@/app/contracts/responses";
+import type { TaskStatus } from "@/app/contracts/enums";
+import { clockTime } from "@/lib/whenLabel";
+
+/**
+ * BUG-10 direction B ("Own section"): the pure rules of repeating tasks on the project page and on boards. The
+ * server sends one row per repeating task (`repeats=series`): its copy for today, else the next one, with a
+ * `repeat` block. Nothing here touches the network or the clock; `today` (the user's `YYYY-MM-DD`) comes in.
+ */
+
+export interface RepeatRowLike {
+  task_id: string;
+  title: string;
+  status: TaskStatus;
+  completedAt?: string | null;
+  repeat?: RepeatInfo | null;
+}
+
+export type RepeatRow<T extends RepeatRowLike> = T & { repeat: RepeatInfo };
+
+/** How many repeating rows show before "Show N more repeating" (BD-Spec). */
+export const REPEAT_PREVIEW = 3;
+/** The board's pinned block shows two before "Show N more" (BD-Boards). */
+export const BOARD_REPEAT_PREVIEW = 2;
+/** Missed days older than this are not shown (the server sends only these). */
+export const MISSED_DAYS = 7;
+
+export const REPEAT_COPY = {
+  heading: "Repeating",
+  newRepeating: "New repeating",
+  subtasksReset: "Ticks reset each repeat",
+  missedFootnote: "Older than 7 days are cleared.",
+  skipAll: "Skip all",
+  notDueHint: "Not due today",
+} as const;
+
+export function isRepeatRow<T extends RepeatRowLike>(t: T): t is RepeatRow<T> {
+  return !!t.repeat;
+}
+
+/** The plain rows and the repeating rows, each in the order they came. */
+export function splitRepeating<T extends RepeatRowLike>(tasks: readonly T[]): { plain: T[]; repeating: RepeatRow<T>[] } {
+  const plain: T[] = [];
+  const repeating: RepeatRow<T>[] = [];
+  for (const t of tasks) {
+    if (isRepeatRow(t)) repeating.push(t);
+    else plain.push(t);
+  }
+  return { plain, repeating };
+}
+
+/** Today's copy is ticked. Read from the row's status, so an optimistic tick shows at once. */
+export function doneToday(t: RepeatRow<RepeatRowLike>): boolean {
+  return t.repeat.due_today && t.status === "Complete";
+}
+
+/** Due today and not ticked yet. */
+export function openToday(t: RepeatRow<RepeatRowLike>): boolean {
+  return t.repeat.due_today && t.status !== "Complete";
+}
+
+/** The section order (BD-Spec): due today and open, then done today, then not due, soonest first. */
+export function sortRepeating<T extends RepeatRowLike>(rows: readonly RepeatRow<T>[]): RepeatRow<T>[] {
+  const rank = (t: RepeatRow<T>) => (openToday(t) ? 0 : doneToday(t) ? 1 : 2);
+  return [...rows].sort((a, b) => {
+    const r = rank(a) - rank(b);
+    if (r) return r;
+    if (a.repeat.occurrence_date !== b.repeat.occurrence_date) return a.repeat.occurrence_date < b.repeat.occurrence_date ? -1 : 1;
+    return a.title.localeCompare(b.title);
+  });
+}
+
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+/** Monday first, as the week is read. */
+const WEEK_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
+const SHORT: Record<string, string> = {
+  Monday: "Mon",
+  Tuesday: "Tue",
+  Wednesday: "Wed",
+  Thursday: "Thu",
+  Friday: "Fri",
+  Saturday: "Sat",
+  Sunday: "Sun",
+};
+
+function parts(date: string): { weekday: number; day: number; month: number } {
+  const [y, m, d] = date.split("-").map(Number);
+  const at = new Date(Date.UTC(y, m - 1, d));
+  return { weekday: at.getUTCDay(), day: d, month: m };
+}
+
+/** "Thu 17" (a local `YYYY-MM-DD`). */
+export function dayLabel(date: string): string {
+  const p = parts(date);
+  return `${WEEKDAYS[p.weekday]} ${p.day}`;
+}
+
+/** "Mon 14 Dec". */
+export function fullDayLabel(date: string): string {
+  const p = parts(date);
+  return `${WEEKDAYS[p.weekday]} ${p.day} ${MONTHS[p.month - 1]}`;
+}
+
+/** The days of a weekly repeat, Monday first, deduplicated. */
+function weekDays(days: readonly string[] | null): string[] {
+  const set = new Set(days ?? []);
+  return WEEK_ORDER.filter((d) => set.has(d));
+}
+
+function ordinal(n: number): string {
+  const tens = n % 100;
+  if (tens >= 11 && tens <= 13) return `${n}th`;
+  return `${n}${{ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
+}
+
+/** The badge (BD-Rows): "Daily", "Weekly · Wed", "Mon, Thu", "Weekdays", "Monthly · 15th". */
+export function repeatBadge(r: Pick<RepeatInfo, "every" | "days" | "month_day">): string {
+  if (r.every === "Day") return "Daily";
+  if (r.every === "Month") return r.month_day ? `Monthly · ${ordinal(r.month_day)}` : "Monthly";
+  const days = weekDays(r.days);
+  if (days.length === 7) return "Daily";
+  if (days.length === 5 && !days.includes("Saturday") && !days.includes("Sunday")) return "Weekdays";
+  if (days.length === 1) return `Weekly · ${SHORT[days[0]]}`;
+  if (days.length === 0) return "Weekly";
+  return days.map((d) => SHORT[d]).join(", ");
+}
+
+/** The delete dialog's "This task repeats daily." words: "daily", "every Wed", "every Mon and Thu". */
+export function repeatsText(r: Pick<RepeatInfo, "every" | "days" | "month_day">): string {
+  if (r.every === "Day") return "daily";
+  if (r.every === "Month") return r.month_day ? `monthly, on the ${ordinal(r.month_day)}` : "monthly";
+  const days = weekDays(r.days).map((d) => SHORT[d]);
+  if (days.length === 7) return "daily";
+  if (days.length === 0) return "weekly";
+  if (days.length === 1) return `every ${days[0]}`;
+  return `every ${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}`;
+}
+
+export interface RepeatMeta {
+  /** "Today" (accent bold), "Done 8:12 · Next Wed 23", "Next Thu 17". */
+  text: string;
+  /** Draw it in the accent colour (due today, open). */
+  accent: boolean;
+}
+
+/** The row's when-words. `tz` reads the tick's clock time (tests pin it). */
+export function repeatMeta(t: RepeatRow<RepeatRowLike>, tz?: string): RepeatMeta {
+  const r = t.repeat;
+  if (openToday(t)) return { text: "Today", accent: true };
+  if (doneToday(t)) {
+    const at = t.completedAt ? `Done ${clockTime(t.completedAt, tz)}` : "Done";
+    return { text: r.next_date ? `${at} · Next ${dayLabel(r.next_date)}` : at, accent: false };
+  }
+  // Not due today: the row is the next copy (or, when the repeat has ended, its last missed one).
+  if (r.next_date === null) return { text: "No more repeats", accent: false };
+  return { text: `Next ${dayLabel(r.occurrence_date)}`, accent: false };
+}
+
+/** "2 missed". */
+export const missedText = (n: number) => `${n} missed`;
+
+/** The section header's counts (BD-Project): "1 due today · 4 total". */
+export function repeatCounts(rows: readonly RepeatRow<RepeatRowLike>[]): string {
+  const due = rows.filter(openToday).length;
+  return `${due} due today · ${rows.length} total`;
+}
+
+/** Three, then everything once expanded; the toggle row's words. */
+export function repeatView<T>(
+  rows: readonly T[],
+  expanded: boolean,
+  preview = REPEAT_PREVIEW,
+  noun = " repeating"
+): { shown: T[]; toggle: string | null } {
+  if (rows.length <= preview) return { shown: [...rows], toggle: null };
+  if (expanded) return { shown: [...rows], toggle: "Show fewer" };
+  return { shown: rows.slice(0, preview), toggle: `Show ${rows.length - preview} more${noun}` };
+}
+
+/**
+ * The block's "all done" line (BD-Boards): every copy due today is ticked and at least one was due.
+ * "Repeating done for today · Next: Water plants, Thu 17", or without a next one, "Repeating done for today".
+ */
+export function allDoneLine(rows: readonly RepeatRow<RepeatRowLike>[]): string | null {
+  if (!rows.some((t) => t.repeat.due_today) || rows.some(openToday)) return null;
+  let next: { title: string; date: string } | null = null;
+  for (const t of rows) {
+    const date = t.repeat.due_today ? t.repeat.next_date : t.repeat.occurrence_date;
+    if (!date) continue;
+    if (!next || date < next.date) next = { title: t.title, date };
+  }
+  return next ? `Repeating done for today · Next: ${next.title}, ${dayLabel(next.date)}` : "Repeating done for today";
+}
+
+/** Days from `today` to Sunday (0 on a Sunday), from a local `YYYY-MM-DD`. */
+function daysToSunday(today: string): number {
+  return (7 - parts(today).weekday) % 7;
+}
+
+function addDays(date: string, n: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const at = new Date(Date.UTC(y, m - 1, d + n));
+  return at.toISOString().slice(0, 10);
+}
+
+export interface RepeatFilterRow extends RepeatRowLike {
+  priority: string;
+  user_id?: string;
+  assignee_id?: string | null;
+}
+
+/**
+ * Does a repeating row pass the board's filters (BD-Boards)? The block ignores Sort. Due: "No date" never
+ * matches (a repeat always has one), "Overdue" = has missed days, "Today" = due today, "This week" = its copy
+ * falls by Sunday. Status: Complete = done today, Pending = not done today, Overdue = has missed days.
+ * "Me": the person who made it (a repeating task has no assignee).
+ */
+export function repeatMatches(t: RepeatRow<RepeatFilterRow>, f: BoardFilterSet, ctx: { today: string; userId: string }): boolean {
+  const r = t.repeat;
+  const missed = r.missed.length > 0;
+  if (f.status.length) {
+    const ok =
+      (f.status.includes("Complete") && doneToday(t)) ||
+      (f.status.includes("Pending") && !doneToday(t)) ||
+      (f.status.includes("Overdue") && missed);
+    if (!ok) return false;
+  }
+  if (f.priority.length && !f.priority.includes(t.priority as never)) return false;
+  if (f.due.length) {
+    const sunday = addDays(ctx.today, daysToSunday(ctx.today));
+    const ok = f.due.some((b) => {
+      if (b === "none") return false;
+      if (b === "overdue") return missed;
+      if (b === "today") return r.due_today;
+      return r.due_today || r.occurrence_date <= sunday;
+    });
+    if (!ok) return false;
+  }
+  if (f.assignee === "me" && (t.assignee_id ?? t.user_id) !== ctx.userId) return false;
+  const q = f.q.trim().toLowerCase();
+  if (q && !t.title.toLowerCase().includes(q)) return false;
+  return true;
+}
+
+/** "Repeating" collapsed state, remembered per project (page) or per board column. */
+export function collapseKey(scope: "page" | "board", projectId: string): string {
+  return `gid:repeating:${scope}:${projectId}`;
+}
+
+export function readCollapsed(key: string, fallback: boolean): boolean {
+  try {
+    const v = globalThis.localStorage?.getItem(key);
+    return v === null || v === undefined ? fallback : v === "1";
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeCollapsed(key: string, collapsed: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(key, collapsed ? "1" : "0");
+  } catch {
+    /* private mode: the choice lasts for this visit only */
+  }
+}
+
+export interface RepeatDeleteCopy {
+  /** "Delete “Sweep floor”?" */
+  title: string;
+  /** "This task repeats daily." */
+  body: string;
+  /** Under "Only this task". */
+  oneDetail: string;
+  /** Under "This and every repeat". */
+  allDetail: string;
+}
+
+/** BD-Rows delete dialog: the same two choices as before, with plain consequences. */
+export function repeatDeleteCopy(t: RepeatRow<RepeatRowLike>): RepeatDeleteCopy {
+  const r = t.repeat;
+  const day = fullDayLabel(r.occurrence_date);
+  let oneDetail: string;
+  if (r.due_today) {
+    const back = r.next_date ? (r.next_date === addDays(r.occurrence_date, 1) ? "tomorrow" : `on ${dayLabel(r.next_date)}`) : null;
+    oneDetail = back ? `Removes today, ${day}. It comes back ${back}.` : `Removes today, ${day}.`;
+  } else {
+    oneDetail = `Removes ${day}. The repeats after it stay.`;
+  }
+  return {
+    title: `Delete “${t.title}”?`,
+    body: `This task repeats ${repeatsText(r)}.`,
+    oneDetail,
+    allDetail: "Stops it for good. Past ticks stay in your history.",
+  };
+}

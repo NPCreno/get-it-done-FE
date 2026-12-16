@@ -15,6 +15,7 @@ import {
   type PendingDelete,
 } from "./deleteConfirmState";
 import type { TaskEditor } from "./useTaskEditor";
+import type { RepeatDeleteCopy } from "@/lib/repeating";
 
 /**
  * Single and recurring task deletion. The caller owns the toast controller and the editor;
@@ -35,6 +36,7 @@ export function useTaskDelete(
   const [taskTemplateIdToDelete, setTaskTemplateIdToDelete] = useState<string>("");
   const [taskIdToDelete, setTaskIdToDelete] = useState<string>("");
   const [recurringTitle, setRecurringTitle] = useState<string>("");
+  const [recurringCopy, setRecurringCopy] = useState<RepeatDeleteCopy | null>(null);
   const [showConfirmation, setShowConfirmation] = useState(false);
   const [pending, setPending] = useState<PendingDelete | null>(null);
 
@@ -61,9 +63,11 @@ export function useTaskDelete(
   const requestDelete = (taskId: string, title: string) => setPending((p) => requestDeleteState(p, taskId, title));
 
   // Opens the "this one or all" dialog for a recurring task.
-  const requestRecurringDelete = (taskTemplateId: string, taskId: string, title = "") => {
+  // BUG-10: the project page and boards pass the dialog's plain consequences ("Removes today, Wed 16 Dec. …").
+  const requestRecurringDelete = (taskTemplateId: string, taskId: string, title = "", copy: RepeatDeleteCopy | null = null) => {
     setTaskTemplateIdToDelete(taskTemplateId);
     setRecurringTitle(title);
+    setRecurringCopy(copy);
     setTaskIdToDelete(taskId);
     setShowConfirmation(true);
   };
@@ -104,6 +108,8 @@ export function useTaskDelete(
       open: showConfirmation,
       /** UX-06: the subject card's name. */
       taskTitle: recurringTitle,
+      /** BUG-10: the series row's own words, when it came from one. */
+      copy: recurringCopy,
       close: () => setShowConfirmation(false),
       // The recurring dialog already asked, so "this one" deletes directly.
       deleteThisOnly: () => {

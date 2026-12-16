@@ -17,6 +17,8 @@ export interface AboutProps {
   onEdit: () => void;
   onManageMembers: () => void;
   onOpenChat: (() => void) | null;
+  /** BUG-10: how many repeating tasks the project has ("Repeating: 4"); hidden at 0. */
+  repeating?: number;
 }
 
 /**
@@ -24,11 +26,12 @@ export interface AboutProps {
  * on; each hidden when it has nothing), then "Edit details" (owner). Not drawn, kept features under it: the
  * members (up to five avatars, "+n", "Manage" for the owner) and "Open chat" with the unread count.
  */
-export function ProjectAbout({ summary, now, isOwner, people, unread, onEdit, onManageMembers, onOpenChat }: AboutProps) {
+export function ProjectAbout({ summary, now, isOwner, people, unread, onEdit, onManageMembers, onOpenChat, repeating = 0 }: AboutProps) {
   const rows: [string, string][] = [["Started", shortDate(summary.createdAt, now)]];
   if (summary.due_date) rows.push(["Aiming for", shortDate(summary.due_date, now)]);
   if (summary.sessions > 0) rows.push(["Sessions", `${summary.sessions} this project`]);
   if (summary.lastWorkedAt) rows.push(["Last worked on", lastWorkedLabel(summary.lastWorkedAt, now)]);
+  if (repeating > 0) rows.push(["Repeating", String(repeating)]);
   const preview = people ? membersPreview(people) : null;
 
   return (

@@ -47,7 +47,7 @@ describe("UPD-01 release ordering", () => {
     const versions = CODE_RELEASES.map((r) => r.version);
     expect(new Set(versions).size).toBe(versions.length);
     expect(versions.every(isVersion)).toBe(true);
-    expect(sortReleases(CODE_RELEASES).map((r) => r.version)).toEqual(["1.9.2", "1.9.1", "1.9.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
+    expect(sortReleases(CODE_RELEASES).map((r) => r.version)).toEqual(["1.9.3", "1.9.2", "1.9.1", "1.9.0", "1.8.0", "1.7.0", "1.6.0", "1.5.0", "1.4.0", "1.3.0", "1.2.0", "1.1.0", "1.0.0"]);
     for (const r of CODE_RELEASES) {
       expect(r.changes.length).toBeGreaterThan(0);
       expect(r.headline.length).toBeLessThanOrEqual(120);
