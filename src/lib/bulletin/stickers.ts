@@ -60,7 +60,10 @@ export function duplicateSticker(stickers: readonly Sticker[], id: string, rand:
   return [...stickers, copy];
 }
 
-/** Size, rotation and position kept inside the limits; x is on the 1040 px design width (FEAT-16f draws it scaled). */
+/**
+ * Size, rotation and position kept inside the limits; x is on the 1040 px design width (FEAT-16f draws it scaled).
+ * FEAT-16h: a sticker may stick out up to `overhang` px past any edge of the board.
+ */
 export function clampSticker(s: Sticker): Sticker {
   const size = Math.round(Math.min(S.maxSize, Math.max(S.minSize, s.size)));
   let rotate = Math.round(s.rotate) % 360;
@@ -70,8 +73,8 @@ export function clampSticker(s: Sticker): Sticker {
     ...s,
     size,
     rotate,
-    x: Math.round(Math.min(G.width - size, Math.max(0, s.x))),
-    y: Math.round(Math.min(BOARD_HEIGHT - size, Math.max(0, s.y))),
+    x: Math.round(Math.min(G.width - size + S.overhang, Math.max(-S.overhang, s.x))),
+    y: Math.round(Math.min(BOARD_HEIGHT - size + S.overhang, Math.max(-S.overhang, s.y))),
   };
 }
 
@@ -100,4 +103,15 @@ export function stickerHost<T extends { left: number; top: number; width: number
   const cx = s.x + s.size / 2;
   const cy = s.y + s.size / 2;
   return rects.find((r) => cx >= r.left && cx <= r.left + r.width && cy >= r.top && cy <= r.top + r.height) ?? null;
+}
+
+/**
+ * FEAT-16h: a sticker resized to `size` around its own centre (the corner handle), kept inside the limits.
+ * `scale` is the drawn width / design width (x is on the design width, size and y are px).
+ */
+export function resizeSticker(s: Sticker, size: number, scale = 1): Sticker {
+  const next = Math.min(S.maxSize, Math.max(S.minSize, size));
+  const cx = s.x * scale + s.size / 2;
+  const cy = s.y + s.size / 2;
+  return clampSticker({ ...s, size: next, x: (cx - next / 2) / scale, y: cy - next / 2 });
 }
