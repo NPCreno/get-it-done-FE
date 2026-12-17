@@ -131,6 +131,12 @@ export const ROUTES: readonly Route[] = [
     if (!m) return fail(400, "Invalid month or year");
     return ownUser(c) ?? envelope(analytics.distribution(c.store, m.month, m.year), "Task distribution retrieved successfully");
   }),
+  // UX-07: the months of a year whose distribution has a count.
+  r("GET", "/tasks/task-distribution/:userId/months", (c) => {
+    const year = integer(c.query.year, 1970, 9999);
+    if (year === null) return fail(400, "Invalid year");
+    return ownUser(c) ?? envelope(analytics.distributionMonths(c.store, year), "Task distribution months retrieved successfully");
+  }),
   r("GET", "/tasks/streak/:userId", (c) => {
     const tz = zoneOf(c);
     if (!tz) return fail(400, "Invalid tz");
