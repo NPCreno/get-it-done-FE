@@ -2,6 +2,7 @@ import { apiClient, apiPath } from "@/lib/apiClient";
 import { browserTimeZone } from "@/lib/whenLabel";
 import type { TaskStatus } from "../contracts/enums";
 import {
+  distributionMonthsPath,
   monthPath,
   reviewMonthPath,
   streakPath,
@@ -13,6 +14,7 @@ import {
 } from "./paths";
 import {
   DashboardDataSchema,
+  DistributionMonthsSchema,
   DistributionSchema,
   MonthSchema,
   MovedTaskSchema,
@@ -127,6 +129,15 @@ export const getTaskDistributionData = (
     schema: DistributionSchema.array(),
     signal: opts?.signal,
     fallbackError: "Failed to load task distribution",
+  });
+
+/** UX-07: the local months (1-12, ascending) of `year` whose task distribution has a count. */
+export const getTaskDistributionMonths = (userId: string, year: string, tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(distributionMonthsPath(userId), {
+    query: { year, tz },
+    schema: DistributionMonthsSchema,
+    signal: opts?.signal,
+    fallbackError: "Failed to load task distribution months",
   });
 
 export const getStreakCount = (userId: string, tz: string, opts?: { signal?: AbortSignal }) =>

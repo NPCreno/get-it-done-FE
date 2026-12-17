@@ -6,35 +6,31 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useFormState } from "@/app/context/FormProvider";
 import type { ITaskDistribution } from "@/app/interface/ITaskDistribution";
 import { CardRefreshFailure, CardStatus, type CardLoad } from "./CardStatus";
+import { useDistributionMonths } from "@/lib/query/queries";
 import { DASH_COPY, distributionCaption, monthLabel } from "./dashboardCopy";
+import { monthOptions } from "./monthOptions";
 import { DASH_CARD, DASH_CH, DASH_CS, DASH_SM, DASH_SUB } from "./dashClasses";
 import { donutSegments } from "./donut";
 import { useWidgetSize, type WidgetSize } from "./widgetSize";
 
-/** This year's months up to the current one, as the select's options ("1".."12"). */
-function monthsSoFar(now = new Date()): { value: string; label: string }[] {
-  return Array.from({ length: now.getMonth() + 1 }, (_, i) => ({
-    value: String(i + 1),
-    label: monthLabel(`${now.getFullYear()}-${String(i + 1).padStart(2, "0")}`),
-  }));
-}
-
 /**
  * Board 18 "Task Distribution": the month select (`.sel`), a 150 px donut with the month's total in the centre
  * and "Completed tasks" under it, or "No data yet". Segments take the chart tokens in order (board: --d1, --d2).
+ * UX-07: the select lists only the months with completed tasks (`monthOptions`), plus the selected one.
  */
-function MonthSelect() {
-  const { selectedMonth, setSelectedMonth } = useFormState();
+function MonthSelect({ className }: { className: string }) {
+  const { selectedMonth, setSelectedMonth, selectedYear } = useFormState();
+  const months = useDistributionMonths(selectedYear);
   return (
     <Select value={selectedMonth} onValueChange={(m) => /^(?:[1-9]|1[0-2])$/.test(m) && setSelectedMonth(m)}>
       <SelectTrigger
         aria-label="Select month"
-        className="h-8 min-h-8 w-auto shrink-0 gap-1.5 rounded-[4px] border-th-edge bg-transparent px-2 text-xs font-semibold text-th-ink-hd"
+        className={`h-8 min-h-8 w-auto shrink-0 gap-1.5 border-th-edge bg-transparent text-xs font-semibold text-th-ink-hd ${className}`}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent align="end">
-        {monthsSoFar().map((m) => (
+        {monthOptions(months.data, selectedMonth).map((m) => (
           <SelectItem key={m.value} value={m.value} className="text-xs">
             {m.label}
           </SelectItem>
@@ -103,7 +99,7 @@ function BulletinDistribution({ data, load, size }: { data: ITaskDistribution[];
     <section aria-labelledby="dash-dist" className={`${DASH_CARD} ${DASH_SM} min-h-0`}>
       <div className="flex items-center justify-between gap-2">
         <h2 id="dash-dist" className={`${DASH_CH} truncate`}>{DASH_COPY.distribution.heading}</h2>
-        <MonthSelect />
+        <MonthSelect className="rounded-[4px] px-2" />
       </div>
       {!settled ? (
         <CardStatus load={load} widget="task distribution" />
@@ -145,7 +141,7 @@ export default function DistributionCard({ data, load }: { data: ITaskDistributi
 }
 
 function LegacyDistribution({ data, load }: { data: ITaskDistribution[]; load: CardLoad }) {
-  const { selectedMonth, setSelectedMonth } = useFormState();
+  const { selectedMonth } = useFormState();
   const settled = load.state.status === "ready" || load.state.status === "empty";
   const total = data.reduce((n, d) => n + d.value, 0);
   const segments = donutSegments(data.map((d) => d.value), 60);
@@ -156,21 +152,7 @@ function LegacyDistribution({ data, load }: { data: ITaskDistribution[]; load: C
           <h2 id="dash-dist" className={DASH_CH}>{DASH_COPY.distribution.heading}</h2>
           <p className={DASH_CS}>{DASH_COPY.distribution.sub}</p>
         </div>
-        <Select value={selectedMonth} onValueChange={(m) => /^(?:[1-9]|1[0-2])$/.test(m) && setSelectedMonth(m)}>
-          <SelectTrigger
-            aria-label="Select month"
-            className="h-8 min-h-8 w-auto shrink-0 gap-1.5 rounded-lg border-th-edge bg-transparent px-2.5 text-xs font-semibold text-th-ink-hd"
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent align="end">
-            {monthsSoFar().map((m) => (
-              <SelectItem key={m.value} value={m.value} className="text-xs">
-                {m.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <MonthSelect className="rounded-lg px-2.5" />
       </div>
       {!settled ? (
         <CardStatus load={load} widget="task distribution" />

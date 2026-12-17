@@ -30,6 +30,7 @@ import {
   changePasswordPath,
   deleteAccountPath,
   streakPath,
+  distributionMonthsPath,
   todayPath,
   monthPath,
   reviewMonthPath,
@@ -97,6 +98,8 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   accountDelete: { build: () => deleteAccountPath(), values: {} },
   // R6 (BE R6a)
   tasksStreak: { build: () => streakPath(ID), values: { user_id: ID } },
+  // UX-07
+  tasksDistributionMonths: { build: () => distributionMonthsPath(ID), values: { user_id: ID } },
   tasksToday: { build: () => todayPath(ID), values: { user_id: ID } },
   tasksMonth: { build: () => monthPath(ID), values: { user_id: ID } },
   // RD-5 (BE RD-5a)
