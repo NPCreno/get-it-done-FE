@@ -37,7 +37,7 @@ import { useSharingEnabled } from "@/lib/sharing";
 import { openTimerDialog } from "@/lib/timerDialog";
 import { timerService } from "@/lib/timerService";
 import { cn } from "@/lib/utils";
-import { repeatDeleteCopy, splitRepeating } from "@/lib/repeating";
+import { repeatDeleteCopy, showRepeatingSection, splitRepeating } from "@/lib/repeating";
 import ProjectEditorDialog from "./ProjectEditorDialog";
 import { ProjectAbout } from "./ProjectAbout";
 import { HEADING, LABEL_H } from "./ProjectRow";
@@ -346,7 +346,8 @@ function ProjectBody(p: BodyProps) {
 
       <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_280px] desk:items-start desk:gap-12">
         <div className="flex min-w-0 flex-col gap-8">
-          {tasksReady && repeating.length > 0 ? (
+          {/* UX-08: also with none yet (not on an archived project), so the first repeating task can be added. */}
+          {tasksReady && showRepeatingSection(repeating.length, summary.status) ? (
             <RepeatingSection
               projectId={summary.project_id}
               rows={repeating}

@@ -29,6 +29,8 @@ export const MISSED_DAYS = 7;
 export const REPEAT_COPY = {
   heading: "Repeating",
   newRepeating: "New repeating",
+  /** UX-08: the section on a project with no repeating task yet, so the first one can be added. */
+  none: "None yet",
   subtasksReset: "Ticks reset each repeat",
   missedFootnote: "Older than 7 days are cleared.",
   skipAll: "Skip all",
@@ -162,7 +164,16 @@ export function repeatMeta(t: RepeatRow<RepeatRowLike>, tz?: string): RepeatMeta
 export const missedText = (n: number) => `${n} missed`;
 
 /** The section header's counts (BD-Project): "1 due today · 4 total". */
+/**
+ * UX-08: the project page's Repeating section shows when the project has repeating tasks, and also with none
+ * on a project that isn't archived, because its "+ New repeating" is the way to add the first one.
+ */
+export function showRepeatingSection(count: number, projectStatus: string): boolean {
+  return count > 0 || projectStatus !== "archived";
+}
+
 export function repeatCounts(rows: readonly RepeatRow<RepeatRowLike>[]): string {
+  if (rows.length === 0) return REPEAT_COPY.none;
   const due = rows.filter(openToday).length;
   return `${due} due today · ${rows.length} total`;
 }

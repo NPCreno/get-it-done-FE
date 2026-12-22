@@ -68,7 +68,7 @@ describe("UX-06 assignee on a task", () => {
 describe("UX-06 status on create", () => {
   it("a new task is Pending and the create form has no Status field", () => {
     expect(src("app/components/tasks/useTaskEditor.ts")).toContain('export const NEW_TASK_STATUS = "Pending";');
-    expect(src("app/components/tasks/useTaskEditor.ts")).toContain("status: NEW_TASK_STATUS }");
+    expect(src("app/components/tasks/useTaskEditor.ts")).toContain("status: NEW_TASK_STATUS,");
     expect(src("app/components/modals/taskModal.tsx")).toMatch(/\{isUpdate \? \(\s*<div data-field="status"/);
   });
 });
