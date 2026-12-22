@@ -13,6 +13,9 @@ import { useToastController } from "@/hooks/useToastController";
 import type { ToastController } from "@/hooks/toastController";
 import type { Today } from "@/app/contracts/responses";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
+import WidgetBoundary from "@/app/components/errors/WidgetBoundary";
+import { WIDGET_LABELS } from "@/app/components/bulletin/catalog";
+import type { WidgetType } from "@/app/contracts/bulletin";
 import DashboardHeader from "./DashboardHeader";
 import DistributionCard from "./DistributionCard";
 import MonthCard from "./MonthCard";
@@ -25,8 +28,8 @@ import WrapDialog from "./WrapDialog";
 import { useDashboardData } from "./useDashboardData";
 
 /**
- * The dashboard body, without a layout. `/dashboard` wraps it in `MainLayout`; `/demo` renders it
- * inside its own shell. It must stay free of layout-only hooks (profile, notifications, token
+ * The dashboard body, without a layout. `/dashboard` renders it inside the signed-in layout (`MainLayout`);
+ * `/demo` renders it inside its own shell. It must stay free of layout-only hooks (profile, notifications, token
  * reads): the lint override in `.eslintrc.json` enforces that for this folder.
  * `notice` (RD-3): a card the signed-in dashboard puts under the header (the one-time "New: pick a look");
  * /demo passes none.
@@ -52,6 +55,19 @@ export interface DashboardBulletinContext {
   cards: Record<"taskBoard" | "trend" | "distribution" | "streak" | "month" | "wins", ReactNode>;
   projects: ReturnType<typeof useDashboardData>["projectOptions"];
   toast: ToastController;
+}
+
+/** ARCH-04: wraps each card in its own error boundary, named as the Bulletin catalog names it. */
+function guardCards<K extends WidgetType>(raw: Record<K, ReactNode>): Record<K, ReactNode> {
+  const out = {} as Record<K, ReactNode>;
+  for (const key of Object.keys(raw) as K[]) {
+    out[key] = (
+      <WidgetBoundary key={key} name={WIDGET_LABELS[key].name}>
+        {raw[key]}
+      </WidgetBoundary>
+    );
+  }
+  return out;
 }
 
 export interface DashboardViewProps {
@@ -100,7 +116,8 @@ export default function DashboardView({ notice, prompt, monthReviewHref, bulleti
   };
 
   // The Today cards, once: the legacy grid places them, and FEAT-16's Bulletin places them where the user put them.
-  const cards: DashboardBulletinContext["cards"] = {
+  // ARCH-04: each card has its own error boundary, so one card that throws leaves the rest of Today working.
+  const cards = guardCards<keyof DashboardBulletinContext["cards"]>({
     wins: (
       <WinsStrip
         today={data.today}
@@ -144,7 +161,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref, bulleti
         reviewHref={monthReviewHref?.(data.month)}
       />
     ),
-  };
+  });
 
   return (
     // R1: the task rows below show the done moment's toast ("Done. That's N today." with Undo) here.
