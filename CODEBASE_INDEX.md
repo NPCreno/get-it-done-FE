@@ -30,6 +30,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(frontend)/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
 
 ## Proxy and BFF
+- `src/lib/csp.ts` — SEC-10: the Content Security Policy (`cspFor`, `sitePolicy`, `adminPolicy`, `LOCKED_POLICY`, `newNonce`, `apiSources`, `parseCspReport`); the proxy sends it, `src/app/api/csp-report/route.ts` logs violations. Tests `src/__tests__/csp.test.ts`
 - `src/proxy.ts` — NEXT-16: Next 16's Proxy (formerly `middleware.ts`, export `proxy`, Node runtime). open routes first (`isOpenRoute`), then the public-route allowlist, `jwtVerify`, proactive and expired-token refresh. Its `config.matcher` skips `public/` files by extension; `src/__tests__/middlewareMatcher.test.ts` pins which paths run it
 - `src/__tests__/proxyRefresh.test.ts` — NEXT-16: the proxy's silent refresh (expired or missing access token, proactive refresh, no refresh for a prefetch, waking vs rejected backend) through the real `proxy` with only `refreshWithBackend` stubbed
 - `src/app/api/auth/session.ts` — edge-safe shared session helpers: `BACKEND_COLD_START_MS` (55 s, UX-03), `refreshWithBackend` (ok / invalid / unavailable; `timeoutMs`, 10 s for the proxy), `setSessionCookies`, `clearSessionCookies`, `revokeWithBackend`, `backendAuthHeaders`, `isSameOrigin`
