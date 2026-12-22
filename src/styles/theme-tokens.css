@@ -196,8 +196,9 @@
   --dash-row-bl: 0px;
   --dash-row-bt: 1px;
   --dash-row-r: 0px;
-  --dash-row-pl: 2px;
-  --dash-row-pr: 2px;
+  /* UX-08: room between the row's hover fill and the check (was 2px, the fill touched the circle). */
+  --dash-row-pl: 12px;
+  --dash-row-pr: 12px;
   --dash-row-py: 6px;
   --dash-pill-r: 999px;
   --dash-pill-px: 9px;
@@ -286,8 +287,9 @@
   --dash-row-bl: 0px;
   --dash-row-bt: 1px;
   --dash-row-r: 0px;
-  --dash-row-pl: 2px;
-  --dash-row-pr: 2px;
+  /* UX-08: room between the row's hover fill and the check (was 2px, the fill touched the circle). */
+  --dash-row-pl: 12px;
+  --dash-row-pr: 12px;
   --dash-row-py: 6px;
   --dash-pill-r: 999px;
   --dash-pill-px: 9px;

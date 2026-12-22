@@ -37,7 +37,8 @@ export default function TaskEditorDialog({
       ),
     [overview.data]
   );
-  const keepId = editor.mode === "update" ? editor.assigneeProjectId : undefined;
+  // UX-08: a project the dialog is fixed to stays listed even if it is archived (or else the field reads empty).
+  const keepId = editor.projectLocked ? editor.assigneeProjectId : undefined;
   const sharedProjects = useMemo<SharedProjectOption[]>(
     () =>
       selectableProjects(shared.data ?? [], archived, keepId).map((p) => ({
@@ -72,6 +73,7 @@ export default function TaskEditorDialog({
         />
       }
       preselectedProject={preselectedProject}
+      projectLocked={editor.projectLocked}
       isUpdate={editor.mode === "update"}
       isLoading={editor.isLoading}
       submitWaiting={editor.mode === "create" && assigneePending}
