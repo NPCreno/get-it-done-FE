@@ -29,6 +29,8 @@ const authApiRoutes = [
   "/api/auth/recover",
   "/api/auth/password-reset",
 ];
+// OPS-11: Vercel Cron calls these with no session; each handler checks `Authorization: Bearer CRON_SECRET` itself.
+const cronApiRoutes = ["/api/cron"];
 // Every other route is protected by default.
 
 const REFRESH_WINDOW_SECONDS = 60;
@@ -135,6 +137,11 @@ async function route(req: NextRequest, pass: Pass): Promise<NextResponse | Respo
 
   const token = req.cookies.get("access_token")?.value;
   const refreshToken = req.cookies.get("refresh_token")?.value;
+
+  // Cron endpoints check their own secret and never touch cookies
+  if (cronApiRoutes.some(route => isRoute(pathname, route))) {
+    return NextResponse.next();
+  }
 
   // Auth endpoints handle their own cookies
   if (authApiRoutes.some(route => isRoute(pathname, route))) {

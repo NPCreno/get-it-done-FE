@@ -42,6 +42,7 @@ import {
   dashboardLayoutPath,
   uploadsPath,
   uploadPath,
+  uploadsReferencedPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -117,6 +118,7 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   uploadsList: { build: () => uploadsPath(), values: {} },
   uploadCreate: { build: () => uploadsPath(), values: {} },
   uploadDelete: { build: () => uploadPath(ID), values: { id: ID } },
+  uploadsReferenced: { build: () => uploadsReferencedPath(), values: {} },
 };
 
 describe("request path builders match the vendored contract routes", () => {
