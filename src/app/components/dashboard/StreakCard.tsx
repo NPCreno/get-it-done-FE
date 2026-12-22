@@ -73,6 +73,9 @@ function BulletinStreak({ streak, load, size, week }: { streak: Streak | undefin
 }
 
 
+/** UX-07: the body fills the card under the heading and sits in its middle (the card stretches to its row). */
+const STREAK_BODY = "flex w-full flex-1 flex-col items-center justify-center gap-2";
+
 const SN = "text-th-ink-hd [font-family:var(--dash-sn-f)] [font-weight:var(--dash-sn-w)] [font-size:var(--dash-sn-s)] [line-height:var(--dash-sn-lh)]";
 
 /**
@@ -93,15 +96,15 @@ export default function StreakCard({ streak, load, week }: { streak: Streak | un
       {!streak ? (
         <CardStatus load={load} widget="productivity streak" />
       ) : streak.count === 0 ? (
-        <>
+        <div className={STREAK_BODY}>
           <div aria-hidden="true" className="relative grid size-[72px] place-items-center">
             <LegacyFlame count={0} size={60} />
           </div>
           <p className={SN}>{DASH_COPY.streak.emptyTitle}</p>
           <p className={DASH_SUB}>{DASH_COPY.streak.emptyBody}</p>
-        </>
+        </div>
       ) : (
-        <>
+        <div className={STREAK_BODY}>
           <div aria-hidden="true" className="relative grid size-[72px] place-items-center">
             <LegacyFlame count={streak.count} size={60} />
             <span className="absolute -right-1.5 -top-1 size-[30px] rounded-full bg-[color:var(--chart-5)] text-[14px] font-extrabold leading-[30px] text-dash-on-badge [font-family:var(--dash-f-body)]">
@@ -123,7 +126,7 @@ export default function StreakCard({ streak, load, week }: { streak: Streak | un
               <p className={DASH_CS}>{progress}</p>
             </>
           )}
-        </>
+        </div>
       )}
       <CardRefreshFailure load={load} widget="productivity streak" />
     </section>

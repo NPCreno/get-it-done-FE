@@ -253,6 +253,9 @@ export const DistributionSchema = z.object({
 });
 export type Distribution = z.infer<typeof DistributionSchema>;
 
+/** UX-07: task-distribution/:user_id/months, the local months (1-12) with a count. */
+export const DistributionMonthsSchema = z.number().int().min(1).max(12).array();
+
 export const HeatmapCellSchema = z.object({
   date: DateOnly,
   value: Count,

@@ -67,6 +67,9 @@ export const focusSessionsPath = () => "/focus-sessions";
 // R6 (BE R6a): the Today page's analytics on local days (`?tz=`).
 export const streakPath = (userId: string) => apiPath`/tasks/streak/${userId}`;
 
+// UX-07: the months of a year whose task distribution has a count (`?year=&tz=`).
+export const distributionMonthsPath = (userId: string) => apiPath`/tasks/task-distribution/${userId}/months`;
+
 export const todayPath = (userId: string) => apiPath`/tasks/today/${userId}`;
 
 export const monthPath = (userId: string) => apiPath`/tasks/month/${userId}`;
