@@ -4,6 +4,8 @@ One line per significant source file. Paths are relative to the repo root.
 
 ## Pages (`src/app/`)
 - `src/app/(frontend)/layout.tsx` — root layout (async server component): reads the `gid_appearance` cookie and renders `<html data-theme data-mode data-pref>` plus the `next/font` variables and the inline no-flash script; wraps children in `FormProvider` → `AppearanceSync` → `QueryProvider` (RD-1)
+- `src/app/(frontend)/error.tsx`, `not-found.tsx` — ARCH-04: the site's catch-all route error and `notFound()` page (full screen, under the root layout); `(marketing)/error.tsx`, `(marketing)/not-found.tsx` the same inside the marketing shell (not-found with the code header)
+- `src/app/global-error.tsx` — ARCH-04: a failing root layout (own `<html>`, the site's CSS, fonts and the appearance cookie); `src/app/global-not-found.tsx` — any unmatched URL (`experimental.globalNotFound`, two root layouts), 404 in the visitor's appearance
 - `src/app/(frontend)/fonts.ts` — `next/font/google`: Lato (300–900) and Rancho preloaded; Poppins, Instrument Serif and Manrope as variables, not preloaded (RD-1)
 - `src/app/(frontend)/(marketing)/` — RD-6 marketing pages (plan 58): `layout.tsx` (Field notes wrapper + `MK_MODE_SCRIPT`, `ModeSync`, `WarmUp`, footer, sticky bar), `page.tsx` (`/`, metadata), `pricing/page.tsx` + `pricing/pricing.content.ts` (`/pricing`), `home.content.ts` (Payload-shaped `homeBlocks`, `header`, `footer`), `mkClasses.ts` (`MK` class strings), `parts.tsx` (`withEm`, `Icon`, `CtaLink`, `LogoMark`), `modeScript.ts` (`applyDeviceMode`, `MK_MODE_SCRIPT`), `seo.ts` (`OG_IMAGE`, `OG_ALT`), `marketing.css` (`--mk-*` tokens), `og-fonts/` (the OG image's TTFs + `OFL.txt`); `blocks/` (`Hero`, `FeatureSplit`, `HabitShowcase`, `FeatureIndex`, `Steps`, `CtaBand`, `RenderBlocks`; `visuals/TodaysWinsPreview`, `winsSample.ts`, `DayWrapCard`, `MonthCalendarCard`); `globals/` (`MarketingHeader`, `MarketingMenu`, `MarketingFooter`, `StickyCtaBar`, `stickyVisible.ts`, `ModeSync`, `WarmUp`); tests in `__tests__/marketing.test.ts`
 - `src/app/(frontend)/(marketing)/updates/` — UPD-01 release history: `page.tsx` (`/updates`), `[version]/page.tsx` (`/updates/x.y.z`, `dynamicParams = true`, 404 for unknown or draft), `actions.ts` (`loadOlderReleases` server action), `_components/` (`UpdatesPage`, client `UpdatesBody` with the type filter, version rail and Show older, `ReleaseEntry`, `ChangeRow`/`ChangeGroups`, `CopyLinkButton`/`UpdatesAnnouncer`, `parts` (`TypeTag`, `ReleaseTypeBadge`, icons))
@@ -17,11 +19,12 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(frontend)/(auth)/signup/page.tsx` — signup page (R2): `AuthLayout` + `SignupForm`, then today's "Congratulations!" state and the redirect
 - `src/app/(frontend)/(auth)/forgot-password/page.tsx` — FEAT-12 + FEAT-02: server component; reads `emailEnabled` (`readEmailResetEnabled`) and renders `ForgotPasswordTabs` (email link + recovery code, `?method=`), or only `RecoveryResetView` when email is off; redirects to `/login` only if `PASSWORD_RESET_ENABLED` is off
 - `src/app/(frontend)/(auth)/reset-password/page.tsx` — FEAT-02: the email link's page (`ResetPasswordView`), metadata `referrer: no-referrer` and `robots` noindex; an `openRoutes` entry
-- `src/app/(frontend)/(routes)/dashboard/page.tsx` — dashboard: `<MainLayout><DashboardView/></MainLayout>` only
-- `src/app/(frontend)/(routes)/projects/page.tsx` — projects: `<MainLayout><ProjectsView/></MainLayout>` only
-- `src/app/(frontend)/(routes)/notifications/page.tsx` — wraps `components/notifications/NotificationsView` (R4, board 10) in `MainLayout`
-- `src/app/(frontend)/(routes)/profileSettings/page.tsx` — wraps `components/settings/SettingsView` (R4, board 11) in `MainLayout`
-- `src/app/(frontend)/(routes)/month/page.tsx` — RD-5 "My month": wraps `components/month/MonthReviewView` (board 19) in `MainLayout` and `Suspense` (`?month=`)
+- `src/app/(frontend)/(routes)/layout.tsx` — ARCH-04: the signed-in segment layout, mounts `MainLayout` once (full width on Today in Bulletin mode, `shellWide`); `error.tsx` (route error inside the shell) and `loading.tsx` (the theme loader overlay) sit beside it
+- `src/app/(frontend)/(routes)/dashboard/page.tsx` — dashboard: `<DashboardView/>` only (the shell is the segment layout's)
+- `src/app/(frontend)/(routes)/projects/page.tsx` — projects: `<ProjectsView/>` in `Suspense` only
+- `src/app/(frontend)/(routes)/notifications/page.tsx` — renders `components/notifications/NotificationsView` (R4, board 10) in `Suspense`
+- `src/app/(frontend)/(routes)/profileSettings/page.tsx` — renders `components/settings/SettingsView` (R4, board 11)
+- `src/app/(frontend)/(routes)/month/page.tsx` — RD-5 "My month": renders `components/month/MonthReviewView` (board 19) in `Suspense` (`?month=`)
 - `src/app/(frontend)/dev/r5/` — dev only (`page.dev.tsx`, `R5Preview.tsx`): board 14's task creator frames with the board's data (`?page=kit|empty|recurring|errors`; `CalendarTodayContext` pins today to 16 Nov 2026)
 - `src/app/(frontend)/dev/r4/` — dev only (`page.dev.tsx`): boards 10 and 11 with the boards' data on an in-browser transport (`?page=notifications|settings`)
 - `src/app/(frontend)/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
@@ -107,7 +110,8 @@ Modals (`modals/`)
 - `confirmation.tsx` — confirmation dialog
 
 Layout and navigation
-- `MainLayout.tsx` — every signed-in page's layout: feeds the R1 shell (profile, notification stream, unread counts, wake banner, Pomodoro mini)
+- `errors/` — ARCH-04: `RouteError.tsx` (`RouteError` for `error.tsx`/`global-error.tsx`, `RouteMessage` for `not-found.tsx`; places app/page/section), `WidgetBoundary.tsx` (one card's or Bulletin widget's boundary, `catchError`, `WidgetFallback`), pure `errorCopy.ts` (`ERROR_COPY`, `pageNameFor`, `errorReference`, `shellWide`); tests `errors/__tests__/arch04.test.ts`
+- `MainLayout.tsx` — every signed-in page's layout (mounted by `(routes)/layout.tsx`): feeds the R1 shell (profile, notification stream, unread counts, wake banner, Pomodoro mini)
 - `shell/AppShell.tsx` — R1 board 07 shell, presentational (also `/demo`): 248 px sidebar ≥ 1200, 76 px rail 768–1199, top bar with bell and account menu, sheet below 768, content max 1040; `shell/shellNav.ts` — nav entries (Today, Projects, Notifications, Settings), `bellLabel`, `countLabelFor`, `shellLayoutAt`, `SHELL_CLASSES` (scroll box `relative`, BUG-06); `shell/LogoTile.tsx`; `shell/ShellPomodoro.tsx` — the Pomodoro mini and dialog in the top bar; tests in `shell/__tests__/shell.test.ts`, `__tests__/bug05.test.ts`, `__tests__/bug06.test.ts`
 - `ui/` — R1 board 02 kit: `button.tsx`, `field.tsx` (`TextField`, `Input`, `FieldHint`, `controlClasses`), `select.tsx`, `display.tsx` (`InlineAlert`, `Card`, `Badge`, `Avatar`, `ProgressBar`, `DailySegments`, `EmptyState`), `controls.tsx` (`Tabs`, `NavItem`, `isActivePath`, `Switch`, `RadioCards`), `overlay.tsx` (`Dialog`, `ConfirmDialog`, `Sheet`), `toast.tsx` (`ToastView`, `TOAST_REGION_CLASSES`), `DoneCheck.tsx` + `doneMoment.ts` (the done moment); tests in `ui/__tests__/`
 - `src/app/(frontend)/dev/kit/` — `/dev/kit` gallery (`page.dev.tsx`, development only; `KitGallery.tsx`)
@@ -207,6 +211,7 @@ shadcn (`shadcn/`)
 
 ## Root config
 - `package.json`, `pnpm-lock.yaml`, `next.config.*`, `tailwind.config.*`, `tsconfig.json`, `Dockerfile`, `.env.example`, `codegraph.json`
+- `vercel.json` — OPS-10: Vercel Functions region `sin1` (Singapore, next to Neon and Render)
 - `eslint.config.mjs` — NEXT-16 flat ESLint 9 config (`pnpm lint` = `eslint .`): `eslint-config-next` core-web-vitals + typescript, jsx-a11y recommended rules, `no-console`, the DEMO-01 `no-restricted-imports` block; react-hooks 7's React Compiler rules off; ignores `.next/`, `.claude/`, `.codegraph/`
 
 ## CMS (CMS-01, plan 62, Payload 3)

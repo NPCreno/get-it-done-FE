@@ -26,6 +26,8 @@ const nextConfig = (phase) => {
     htmlLimitedBots: /.*/,
     // CMS-01: no X-Powered-By on any page (withPayload would otherwise add "Next.js, Payload" everywhere).
     poweredByHeader: false,
+    // ARCH-04: two root layouts (site, CMS admin), so an unmatched URL gets `src/app/global-not-found.tsx`.
+    experimental: { globalNotFound: true },
     images: {
       // CMS-01: portfolio images uploaded to Vercel Blob.
       remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],

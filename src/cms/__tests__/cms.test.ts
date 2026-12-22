@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { CODE_DEVELOPER, CODE_HOME } from "../codeContent";
 import { blobEnabled, cmsEnabled, isCmsRoute, isFirstUserPath, uploadsAllowed } from "../enabled";
 import { describeCmsError, isConnectFailureLog } from "../errors";
@@ -589,7 +591,7 @@ describe("loadWithFallback: the site never depends on the CMS", () => {
     vi.useFakeTimers();
     try {
       const log = vi.fn();
-      const pending = loadWithFallback({ label: "developer", enabled: true, fetch: () => new Promise(() => {}), fallback, log, timeoutMs: 3000 });
+      const pending = loadWithFallback({ label: "developer", enabled: true, fetch: () => new Promise(() => {}), fallback, log, timeoutMs: 3000, keepAlive: vi.fn() });
       await vi.advanceTimersByTimeAsync(2999);
       expect(log).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
@@ -598,6 +600,82 @@ describe("loadWithFallback: the site never depends on the CMS", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("OPS-10: a timed-out read keeps running after the response and notes when it finishes", async () => {
+    vi.useFakeTimers();
+    try {
+      const log = vi.fn();
+      const note = vi.fn();
+      const keepAlive = vi.fn();
+      let finish!: (v: typeof cms) => void;
+      let clock = 0;
+      const pending = loadWithFallback({
+        label: "home",
+        enabled: true,
+        fetch: () => new Promise<typeof cms>((resolve) => (finish = resolve)),
+        fallback,
+        log,
+        note,
+        keepAlive,
+        now: () => clock,
+        timeoutMs: 3000,
+      });
+      clock = 3000;
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await pending).toBe(fallback);
+      expect(keepAlive).toHaveBeenCalledTimes(1);
+      clock = 7400;
+      finish(cms);
+      await keepAlive.mock.calls[0][0];
+      expect(note).toHaveBeenCalledWith("[cms] home: finished after 7400 ms, past the timeout");
+      expect(log).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("OPS-10: a timed-out read that fails later logs one more line, without connection details", async () => {
+    vi.useFakeTimers();
+    try {
+      const log = vi.fn();
+      const keepAlive = vi.fn();
+      let fail!: (err: unknown) => void;
+      const pending = loadWithFallback({
+        label: "updates",
+        enabled: true,
+        fetch: () => new Promise<typeof cms>((_, reject) => (fail = reject)),
+        fallback,
+        log,
+        note: vi.fn(),
+        keepAlive,
+        timeoutMs: 3000,
+      });
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await pending).toBe(fallback);
+      fail(Object.assign(new Error("duplicate key at postgres://u:p@db.example/getitdone_cms"), { code: "23505" }));
+      await keepAlive.mock.calls[0][0];
+      expect(log).toHaveBeenCalledTimes(2);
+      expect(log.mock.calls[1][0]).toBe("[cms] updates: Error (23505) after the timeout");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("OPS-10: an error before the limit keeps nothing alive; a synchronous throw takes the error path", async () => {
+    const keepAlive = vi.fn();
+    const log = vi.fn();
+    const fetch = () => {
+      throw Object.assign(new Error("boom"), { code: "ECONNREFUSED" });
+    };
+    expect(await loadWithFallback({ label: "home", enabled: true, fetch, fallback, log, keepAlive })).toBe(fallback);
+    expect(keepAlive).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith("[cms] home: Error (ECONNREFUSED); serving the code content");
+  });
+
+  it("OPS-10: functions run in Singapore (sin1), next to the Neon CMS database and the Render backend", () => {
+    const vercel = JSON.parse(readFileSync(path.resolve(process.cwd(), "vercel.json"), "utf8")) as { regions?: string[] };
+    expect(vercel.regions).toEqual(["sin1"]);
   });
 
   it("a failed Payload start is described without its message; a wrapped driver code is kept", () => {

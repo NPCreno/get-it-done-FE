@@ -1,5 +1,6 @@
 import { unstable_cache } from "next/cache";
 import { draftMode } from "next/headers";
+import { after } from "next/server";
 import { cache } from "react";
 import type { Payload } from "payload";
 import { CODE_RELEASES, CODE_UPDATES_SETTINGS } from "../features/updates/content/releases";
@@ -32,19 +33,52 @@ export type LoadOptions<T> = {
   fallback: T;
   timeoutMs?: number;
   log?: (line: string) => void;
+  /** OPS-10: after a timeout, keeps the unfinished read running once the response is sent (default `after()`). */
+  keepAlive?: (work: Promise<void>) => void;
+  /** OPS-10: one line when a read that timed out finishes later (default `console.warn`). */
+  note?: (line: string) => void;
+  now?: () => number;
 };
 
-/** The fallback rule, pure apart from the timer: disabled, a failure or a timeout gives `fallback`. */
-export async function loadWithFallback<T>({ label, enabled, fetch, fallback, timeoutMs = CMS_TIMEOUT_MS, log = logError }: LoadOptions<T>): Promise<T> {
+/**
+ * The fallback rule, pure apart from the timer: disabled, a failure or a timeout gives `fallback`.
+ *
+ * OPS-10: a timeout doesn't drop the read. It keeps running after the response (`keepAlive`), so a cold start's
+ * Payload init (and any `prodMigrations`) finishes and the published content lands in `unstable_cache`; the next
+ * visitor gets it from the cache. Before this, the read died with the request, so the cache never filled and the
+ * pending migrations started over on every cold start.
+ */
+export async function loadWithFallback<T>({
+  label,
+  enabled,
+  fetch,
+  fallback,
+  timeoutMs = CMS_TIMEOUT_MS,
+  log = logError,
+  keepAlive = keepAliveAfterResponse,
+  note = logNote,
+  now = Date.now,
+}: LoadOptions<T>): Promise<T> {
   if (!enabled) return fallback;
+  const started = now();
+  // A synchronous throw becomes a rejection, so it takes the error path like any other failure.
+  const work = new Promise<T>((resolve) => resolve(fetch()));
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new CmsTimeoutError(timeoutMs)), timeoutMs);
     });
-    return await Promise.race([fetch(), timeout]);
+    return await Promise.race([work, timeout]);
   } catch (err) {
     log(`[cms] ${label}: ${describeCmsError(err)}; serving the code content`);
+    if (err instanceof CmsTimeoutError) {
+      keepAlive(
+        work.then(
+          () => note(`[cms] ${label}: finished after ${now() - started} ms, past the timeout`),
+          (late: unknown) => log(`[cms] ${label}: ${describeCmsError(late)} after the timeout`),
+        ),
+      );
+    }
     return fallback;
   } finally {
     clearTimeout(timer);
@@ -53,6 +87,19 @@ export async function loadWithFallback<T>({ label, enabled, fetch, fallback, tim
 
 function logError(line: string) {
   console.error(line);
+}
+
+function logNote(line: string) {
+  console.warn(line);
+}
+
+/** Outside a request (a script, a test) there is nothing to keep alive: the work runs on as a plain promise. */
+function keepAliveAfterResponse(work: Promise<void>) {
+  try {
+    after(work);
+  } catch {
+    // not in a request scope
+  }
 }
 
 /** `next build` never reads the CMS: nothing at build time connects to its database or runs its migrations. */
