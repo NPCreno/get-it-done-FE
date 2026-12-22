@@ -247,3 +247,53 @@
   color: transparent;
   -webkit-text-fill-color: transparent;
 }
+
+/* UX-09 the done check, designer direction C "Ripple" (see `components/ui/doneMoment.ts` for the timeline).
+   States: data-state on|off (done or not), data-phase idle|checking|unchecking (the click's animation). */
+.gid-check { --gc-c: 94.2478px; }
+.gid-check .gc-ring { stroke: var(--text-secondary); fill: transparent; transition: stroke 120ms ease-out, fill 120ms ease-out, opacity 150ms ease-in-out; }
+.gid-check .gc-sweep { stroke: var(--done-fill); }
+.gid-check .gc-fill { fill: var(--done-fill); transform-box: fill-box; transform-origin: center; }
+.gid-check .gc-tick { stroke: var(--on-done-fill); }
+.gid-check .gc-ripple { stroke: var(--done-fill); opacity: 0; transform-box: fill-box; transform-origin: center; }
+.gid-check .gc-pop { transform-box: fill-box; transform-origin: center; transition: transform 80ms ease-out; }
+.gid-check[data-state="off"] .gc-sweep { stroke-dashoffset: var(--gc-c); }
+.gid-check[data-state="off"] .gc-fill { transform: scale(0); }
+.gid-check[data-state="off"] .gc-tick { stroke-dashoffset: 20; }
+.gid-check[data-state="on"] .gc-sweep, .gid-check[data-state="on"] .gc-tick { stroke-dashoffset: 0; }
+.gid-check[data-state="on"] .gc-ring { stroke: var(--done-fill); }
+/* Hover (web): ring to the done colour with a soft fill. Pressed: scale 0.9. */
+@media (hover: hover) {
+  .gid-check[data-state="off"][data-phase="idle"]:enabled:hover .gc-ring {
+    stroke: var(--done-fill);
+    fill: color-mix(in srgb, var(--done-fill) 18%, transparent);
+  }
+}
+.gid-check:enabled:active .gc-pop { transform: scale(0.9); }
+/* Checking: 0–150 sweep, 150–220 fill, 200–340 tick, 210–360 ripple. */
+.gid-check[data-phase="checking"] .gc-ring { opacity: .5; stroke: var(--text-secondary); fill: transparent; }
+.gid-check[data-phase="checking"] .gc-sweep { animation: gc-sweep 150ms ease-in-out both; }
+.gid-check[data-phase="checking"] .gc-fill { animation: gc-fill 70ms 150ms cubic-bezier(.2, .8, .2, 1) both; }
+.gid-check[data-phase="checking"] .gc-tick { animation: gc-tick 140ms 200ms ease-out both; }
+.gid-check[data-phase="checking"] .gc-ripple { animation: gc-ripple 150ms 210ms ease-out both; }
+/* Unchecking: the ring sweeps back (150 ms ease-in), fill and tick fade (100 ms); no ripple. */
+.gid-check[data-phase="unchecking"] .gc-sweep { animation: gc-unsweep 150ms ease-in both; }
+.gid-check[data-phase="unchecking"] .gc-fill { transform: scale(1); animation: gc-fade-out 100ms ease-out both; }
+.gid-check[data-phase="unchecking"] .gc-tick { stroke-dashoffset: 0; animation: gc-fade-out 100ms ease-out both; }
+@keyframes gc-sweep { from { stroke-dashoffset: var(--gc-c); } to { stroke-dashoffset: 0; } }
+@keyframes gc-unsweep { from { stroke-dashoffset: 0; } to { stroke-dashoffset: var(--gc-c); } }
+@keyframes gc-fill { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes gc-tick { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+@keyframes gc-ripple { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.9); } }
+@keyframes gc-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes gc-fade-in { from { opacity: 0; } to { opacity: 1; } }
+/* Reduced motion: a 100 ms crossfade to the end state; no sweep, ripple or scale. */
+@media (prefers-reduced-motion: reduce) {
+  .gid-check .gc-pop, .gid-check .gc-ring { transition: none; }
+  .gid-check:enabled:active .gc-pop { transform: none; }
+  .gid-check[data-phase] .gc-sweep, .gid-check[data-phase] .gc-fill, .gid-check[data-phase] .gc-tick, .gid-check[data-phase] .gc-ripple { animation: none; }
+  .gid-check[data-phase="checking"] .gc-ring { opacity: 1; }
+  .gid-check[data-phase="checking"] .gc-on { animation: gc-fade-in 100ms linear both; }
+  .gid-check[data-phase="unchecking"] .gc-sweep { stroke-dashoffset: 0; }
+  .gid-check[data-phase="unchecking"] .gc-on { animation: gc-fade-out 100ms linear both; }
+}
