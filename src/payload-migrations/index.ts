@@ -7,6 +7,7 @@ import * as migration_20261214_055100_seed_releases from './20261214_055100_seed
 import * as migration_20261214_055200_header_updates_link from './20261214_055200_header_updates_link';
 import * as migration_20261214_055017_updates_releases from './20261214_055017_updates_releases';
 import * as migration_20261215_123000_seed_releases_v1_9 from './20261215_123000_seed_releases_v1_9';
+import * as migration_20261222_040000_case_study_v1_9 from './20261222_040000_case_study_v1_9';
 
 export const migrations = [
   {
@@ -53,5 +54,10 @@ export const migrations = [
     up: migration_20261215_123000_seed_releases_v1_9.up,
     down: migration_20261215_123000_seed_releases_v1_9.down,
     name: '20261215_123000_seed_releases_v1_9',
+  },
+  {
+    up: migration_20261222_040000_case_study_v1_9.up,
+    down: migration_20261222_040000_case_study_v1_9.down,
+    name: '20261222_040000_case_study_v1_9',
   },
 ];
