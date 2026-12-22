@@ -206,6 +206,7 @@ shadcn (`shadcn/`)
 
 ## Root config
 - `package.json`, `pnpm-lock.yaml`, `next.config.*`, `tailwind.config.*`, `tsconfig.json`, `Dockerfile`, `.env.example`, `codegraph.json`
+- `vercel.json` — OPS-10: Vercel Functions region `sin1` (Singapore, next to Neon and Render)
 - `eslint.config.mjs` — NEXT-16 flat ESLint 9 config (`pnpm lint` = `eslint .`): `eslint-config-next` core-web-vitals + typescript, jsx-a11y recommended rules, `no-console`, the DEMO-01 `no-restricted-imports` block; react-hooks 7's React Compiler rules off; ignores `.next/`, `.claude/`, `.codegraph/`
 
 ## CMS (CMS-01, plan 62, Payload 3)
