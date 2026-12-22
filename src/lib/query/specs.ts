@@ -5,6 +5,7 @@ import {
   getStreakCount,
   getTaskCompletionTrend,
   getTaskDistributionData,
+  getTaskDistributionMonths,
   getTasksByProject,
   getTasksByUser,
   getToday,
@@ -88,6 +89,11 @@ export const trendSpec = (id: string, r: { start: string; end: string }, tz: str
 export const distributionSpec = (id: string, month: string, year: string, tz: string) => ({
   queryKey: qk.distribution(id, month, year, tz),
   queryFn: async ({ signal }: Ctx) => unwrap(await getTaskDistributionData(id, month, year, tz, { signal })),
+});
+
+export const distributionMonthsSpec = (id: string, year: string, tz: string) => ({
+  queryKey: qk.distributionMonths(id, year, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getTaskDistributionMonths(id, year, tz, { signal })),
 });
 
 export const streakSpec = (id: string, tz: string) => ({

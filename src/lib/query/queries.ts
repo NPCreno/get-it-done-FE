@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useFormState } from "@/app/context/FormProvider";
 import { getAccessToken, getWeekRange, parseJwt } from "@/app/utils/utils";
 import {
+  distributionMonthsSpec,
   distributionSpec,
   monthSpec,
   reviewMonthSpec,
@@ -105,6 +106,13 @@ export function useTaskDistribution(month: string, year: string) {
   const id = useSessionUserId();
   const tz = browserTimeZone();
   return useQuery({ ...distributionSpec(id ?? "", month, year, tz), enabled: !!id, placeholderData: keepPreviousData });
+}
+
+/** UX-07: the months of `year` whose distribution has a count (the month select's options). */
+export function useDistributionMonths(year: string) {
+  const id = useSessionUserId();
+  const tz = browserTimeZone();
+  return useQuery({ ...distributionMonthsSpec(id ?? "", year, tz), enabled: !!id, placeholderData: keepPreviousData });
 }
 
 export function useStreak() {
