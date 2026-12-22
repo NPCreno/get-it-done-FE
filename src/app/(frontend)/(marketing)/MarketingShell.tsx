@@ -14,11 +14,22 @@ import { MK_MODE_SCRIPT } from "./modeScript";
  * (with its own `aria-current`); the footer, the sticky bar and the client islands are shared here.
  * CMS-01: the layout loads the `header` and `footer` globals and passes them in (this part stays synchronous).
  */
-export function MarketingShell({ header, footer, children }: { header: HeaderContent; footer: FooterContent; children?: ReactNode }) {
+export function MarketingShell({
+  header,
+  footer,
+  nonce,
+  children,
+}: {
+  header: HeaderContent;
+  footer: FooterContent;
+  /** SEC-10: the request's CSP nonce, so the inline script may run. */
+  nonce?: string;
+  children?: ReactNode;
+}) {
   return (
     // suppressHydrationWarning: the inline script may set data-mode to dark before React hydrates.
     <div data-theme="field" data-mode="light" className={MK.root} suppressHydrationWarning>
-      <script dangerouslySetInnerHTML={{ __html: MK_MODE_SCRIPT }} />
+      <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: MK_MODE_SCRIPT }} />
       <ModeSync />
       <WarmUp />
       {children}
