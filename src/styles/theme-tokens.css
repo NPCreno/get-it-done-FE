@@ -25,6 +25,10 @@
 /* ---------------------------------------------------------------- type and shape */
 
 [data-theme="classic"] {
+  /* UX-09 (check design C "Ripple"): the done check's fill and tick. Classic: the amber accent; Calm and
+     Field: their completed green. Every pairing is an existing, contrast-tested one. */
+  --done-fill: var(--accent-fill);
+  --on-done-fill: var(--on-accent);
   /* RD-5 board 19: the wrap dialog's radius (Classic and Calm: --r-card + 6), a calendar day's radius, and the
      title's emphasis (Field notes sets "wrap" / "in review" in italic). */
   --mr-dw-r: 16px;
@@ -116,6 +120,10 @@
 }
 
 [data-theme="calm"] {
+  /* UX-09 (check design C "Ripple"): the done check's fill and tick. Classic: the amber accent; Calm and
+     Field: their completed green. Every pairing is an existing, contrast-tested one. */
+  --done-fill: var(--completed);
+  --on-done-fill: var(--on-completed);
   /* RD-5 board 19: the wrap dialog's radius (Classic and Calm: --r-card + 6), a calendar day's radius, and the
      title's emphasis (Field notes sets "wrap" / "in review" in italic). */
   --mr-dw-r: 20px;
@@ -195,7 +203,8 @@
   --dash-mt-lh: 22px;
   --dash-row-bl: 0px;
   --dash-row-bt: 1px;
-  --dash-row-r: 0px;
+  /* UX-09: the hover fill has radius 8 (designer's C states board). */
+  --dash-row-r: 8px;
   /* UX-08: room between the row's hover fill and the check (was 2px, the fill touched the circle). */
   --dash-row-pl: 12px;
   --dash-row-pr: 12px;
@@ -207,6 +216,10 @@
 }
 
 [data-theme="field"] {
+  /* UX-09 (check design C "Ripple"): the done check's fill and tick. Classic: the amber accent; Calm and
+     Field: their completed green. Every pairing is an existing, contrast-tested one. */
+  --done-fill: var(--completed);
+  --on-done-fill: var(--on-completed);
   /* RD-5 board 19: the wrap dialog's radius (Classic and Calm: --r-card + 6), a calendar day's radius, and the
      title's emphasis (Field notes sets "wrap" / "in review" in italic). */
   --mr-dw-r: 24px;
@@ -286,7 +299,8 @@
   --dash-mt-lh: 28px;
   --dash-row-bl: 0px;
   --dash-row-bt: 1px;
-  --dash-row-r: 0px;
+  /* UX-09: the hover fill has radius 8 (designer's C states board). */
+  --dash-row-r: 8px;
   /* UX-08: room between the row's hover fill and the check (was 2px, the fill touched the circle). */
   --dash-row-pl: 12px;
   --dash-row-pr: 12px;

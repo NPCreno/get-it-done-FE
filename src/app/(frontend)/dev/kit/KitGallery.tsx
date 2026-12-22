@@ -61,7 +61,7 @@ function TaskCard({ stage }: { stage: 1 | 2 | 3 | 4 }) {
   return (
     <Card className="px-1">
       <div className="flex min-h-14 items-center gap-2 py-1.5 pl-1 pr-4">
-        <DoneCheck done={done} title="Reply to Marta about the lease" onToggle={() => {}} freezeBurst={stage === 3} />
+        <DoneCheck done={done} title="Reply to Marta about the lease" onToggle={() => {}} freezePhase={stage === 2 ? "checking" : undefined} />
         <div className="min-w-0 flex-1">
           <p className={stage === 4 ? doneTitleClasses(true) : undefined}>Reply to Marta about the lease</p>
           <div className="flex flex-wrap gap-x-3 gap-y-1 font-body text-sm leading-5 text-secondary">

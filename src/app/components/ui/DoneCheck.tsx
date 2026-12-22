@@ -1,86 +1,92 @@
 "use client";
 import * as React from "react";
-import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { BURST_DOTS, DONE_TIMING, burstDirection, doneCheckLabel } from "./doneMoment";
+import { CHECK_GEOMETRY as G, doneCheckLabel, phaseMs, type CheckPhase } from "./doneMoment";
 
 export interface DoneCheckProps {
   done: boolean;
-  /** The task's title: the button is named "Mark done: <title>" / "Mark not done: <title>". */
+  /** The task's title: the checkbox is named "Mark <title> done". */
   title: string;
   onToggle: () => void;
   disabled?: boolean;
   className?: string;
-  /** Gallery only: draw the burst frozen mid-way (board 02 frame 3). */
-  freezeBurst?: boolean;
+  /** Gallery only: draw a phase frozen (the kit page shows the sequence). */
+  freezePhase?: Exclude<CheckPhase, "idle">;
 }
 
+const prefersReducedMotion = () =>
+  typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /**
- * The done moment's check (board 02). A 44 px button around a 24 px circle: an outline (`border-strong`) while
- * open; on done it fills `completed` in 120 ms, the tick (`on-completed`) draws in 200 ms, and six `accent`
- * dots move 8 px out and fade from 120 to 440 ms. The burst plays only when THIS click marks it done, never on
- * load or for a task that was already done. Reduced motion: no burst, the check appears filled.
+ * The done check, UX-09 direction C "Ripple": a 44 px checkbox around a ring (r 15, 2.5 px, `text-secondary`).
+ * Checking plays 360 ms: the ring sweeps round in the done colour, the fill scales in, the tick draws and a
+ * ripple ring grows out and fades. Unchecking sweeps back in 150 ms with no ripple. A tap while either plays
+ * is ignored, so a quick double tap can't toggle twice. The motion only plays for THIS click, never on load or
+ * for a task that was already done. Reduced motion: a 100 ms crossfade. The CSS lives in `globals.css`
+ * (`.gid-check`); colours are `--done-fill` / `--on-done-fill` per theme.
  */
-export function DoneCheck({ done, title, onToggle, disabled, className, freezeBurst }: DoneCheckProps) {
-  const reduce = useReducedMotion();
-  // Bumped by the click that marks the task done; a new key replays the burst once.
-  const [burst, setBurst] = React.useState(0);
-  const animate = !reduce;
-  const s = (ms: number) => ms / 1000;
+export function DoneCheck({ done, title, onToggle, disabled, className, freezePhase }: DoneCheckProps) {
+  const [phase, setPhase] = React.useState<CheckPhase>("idle");
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  React.useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const shown = freezePhase ?? phase;
+  const { box, r, ring, circumference, tick } = G;
+  const c = box / 2;
 
   return (
     <button
       type="button"
-      aria-label={doneCheckLabel(done, title)}
-      aria-pressed={done}
+      role="checkbox"
+      aria-checked={done}
+      aria-label={doneCheckLabel(title)}
       disabled={disabled}
+      data-state={done ? "on" : "off"}
+      data-phase={shown}
       onClick={() => {
-        if (!done) setBurst((n) => n + 1);
+        if (phase !== "idle") return; // a tap during the animation is ignored (no double toggle)
+        const next: CheckPhase = done ? "unchecking" : "checking";
+        setPhase(next);
+        timer.current = setTimeout(() => setPhase("idle"), phaseMs(next, prefersReducedMotion()));
         onToggle();
       }}
       className={cn(
-        "relative grid size-11 shrink-0 place-items-center rounded-full bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-45",
+        "gid-check relative grid size-11 shrink-0 place-items-center rounded-full bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-45",
         "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
         className
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          "grid size-6 place-items-center rounded-full border-2 text-on-completed",
-          animate ? "transition-colors duration-fast ease-in-soft" : "",
-          done ? "border-completed bg-completed" : "border-border-strong bg-transparent"
-        )}
-      >
-        {done ? (
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
-            <motion.path
-              d="M20 6 9 17l-5-5"
-              initial={animate && burst > 0 ? { pathLength: 0 } : false}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: s(DONE_TIMING.tickMs), ease: [0.2, 0.8, 0.2, 1] }}
+      <svg width={box} height={box} viewBox={`0 0 ${box} ${box}`} aria-hidden="true" className="overflow-visible">
+        <circle className="gc-ripple" cx={c} cy={c} r={r} fill="none" strokeWidth={2} />
+        <g className="gc-pop">
+          <circle className="gc-ring" cx={c} cy={c} r={r} strokeWidth={ring} />
+          <g className="gc-on">
+            <circle
+              className="gc-sweep"
+              cx={c}
+              cy={c}
+              r={r}
+              fill="none"
+              strokeWidth={ring}
+              strokeDasharray={circumference}
+              transform={`rotate(-90 ${c} ${c})`}
             />
-          </svg>
-        ) : null}
-      </span>
-      {done && (freezeBurst || (animate && burst > 0)) ? (
-        <span key={burst} aria-hidden="true" className="pointer-events-none absolute inset-0" data-burst="">
-          {BURST_DOTS.map((dot, i) => {
-            const d = burstDirection(dot);
-            const back = { x: -d.x * DONE_TIMING.burstDistancePx, y: -d.y * DONE_TIMING.burstDistancePx };
-            return (
-              <motion.span
-                key={i}
-                className="absolute size-[5px] rounded-full bg-accent"
-                style={dot}
-                initial={freezeBurst ? false : { ...back, opacity: 1 }}
-                animate={freezeBurst ? { x: 0, y: 0, opacity: 1 } : { x: 0, y: 0, opacity: 0 }}
-                transition={{ delay: s(DONE_TIMING.burstDelayMs), duration: s(DONE_TIMING.burstMs), ease: [0.2, 0.8, 0.2, 1] }}
-              />
-            );
-          })}
-        </span>
-      ) : null}
+            <circle className="gc-fill" cx={c} cy={c} r={r} />
+            <path
+              className="gc-tick"
+              d={tick}
+              fill="none"
+              strokeWidth={3}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              pathLength={20}
+              strokeDasharray={20}
+            />
+          </g>
+        </g>
+      </svg>
     </button>
   );
 }

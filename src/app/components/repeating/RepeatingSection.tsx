@@ -5,7 +5,7 @@ import { canDeleteTask } from "@/app/components/tasks/assignee";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
 import { Button } from "@/app/components/ui/button";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
-import { doneTitleClasses } from "@/app/components/ui/doneMoment";
+import { NOT_DUE_CHECK, doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import type { ITask } from "@/app/interface/ITask";
 import type { ToastController } from "@/hooks/toastController";
@@ -148,7 +148,7 @@ export function RepeatTaskRow({
               type="button"
               disabled
               aria-label={`${task.title}: not due today`}
-              className="size-[22px] rounded-full border-2 border-dashed border-border-strong opacity-70"
+              className={NOT_DUE_CHECK}
             />
           </span>
         )}
