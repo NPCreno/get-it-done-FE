@@ -15,6 +15,7 @@ import { installApiTransport, type ApiTransportRequest } from "@/lib/apiTranspor
 import { completePhone } from "@/lib/bulletin/layout";
 import { createQueryClient } from "@/lib/query/client";
 import { SharingContext } from "@/lib/sharing";
+import { DONE, STAR, SUN } from "./stickers";
 
 /*
  * DEV-05 /dev/bulletin: the Bulletin dashboard on the demo's in-browser fake API (no backend), with a made-up
@@ -22,16 +23,6 @@ import { SharingContext } from "@/lib/sharing";
  * stickers (inline SVG, so no upload or Blob store). Development only (page.dev.tsx). No board widget: the demo
  * API has no tasks-by-project route.
  */
-
-const svg = (body: string) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${body}</svg>`)}`;
-
-const STAR = svg('<polygon points="100,12 126,72 190,78 142,122 156,186 100,152 44,186 58,122 10,78 74,72" fill="#F6C344" stroke="#B9851C" stroke-width="6" stroke-linejoin="round"/>');
-const DONE = svg(
-  '<circle cx="100" cy="100" r="88" fill="#5BB98B" stroke="#2F7D57" stroke-width="8"/><text x="100" y="116" text-anchor="middle" font-family="Georgia, serif" font-size="48" font-weight="700" fill="#fff">Done!</text>'
-);
-const SUN = svg(
-  '<g stroke="#F29E4C" stroke-width="12" stroke-linecap="round"><line x1="100" y1="8" x2="100" y2="38"/><line x1="100" y1="162" x2="100" y2="192"/><line x1="8" y1="100" x2="38" y2="100"/><line x1="162" y1="100" x2="192" y2="100"/><line x1="35" y1="35" x2="56" y2="56"/><line x1="144" y1="144" x2="165" y2="165"/><line x1="35" y1="165" x2="56" y2="144"/><line x1="144" y1="56" x2="165" y2="35"/></g><circle cx="100" cy="100" r="46" fill="#FFD36E" stroke="#F29E4C" stroke-width="8"/>'
-);
 
 const upload = (id: string, url: string): Upload => ({ id, kind: "sticker", url, bytes: url.length, width: 200, height: 200, createdAt: "2026-12-20T09:00:00.000Z" });
 const UPLOADS: Upload[] = [upload("upl-star", STAR), upload("upl-done", DONE), upload("upl-sun", SUN)];

@@ -13,6 +13,8 @@ const APP = join(process.cwd(), "src/app");
 const EXEMPT: Record<string, string> = {
   // The demo's sample projects: project colours are data, like PROJECT_COLORS (src/lib/projectColors.ts).
   "(frontend)/demo/fake/seed.ts": "demo project colours (data)",
+  // DEV-05: /dev/bulletin's sample stickers are inline SVG art (development only). Data only.
+  "(frontend)/dev/bulletin/stickers.ts": "dev sample sticker art (data)",
   // RD-6: board 21's sample task titles ("Send invoice #0418", "Review PR #212") read as hex to the gate. Data only.
   "(frontend)/(marketing)/blocks/visuals/winsSample.ts": "homepage sample task titles (data, not colours)",
   // RD-6: next/og renders the OG image without CSS variables, so plan 58 §6's Field notes palette is written out.
