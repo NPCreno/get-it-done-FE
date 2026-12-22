@@ -41,6 +41,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/api/auth/login/route.ts` — BFF login, sets httpOnly refresh cookie and readable access cookie
 - `src/app/api/auth/logout/route.ts` — BFF logout, revokes the token family on the BE, clears cookies
 - `src/app/api/auth/__tests__/coldStart.test.ts` — UX-03: the 55 s constant and `maxDuration = 60` in the login, signup, refresh and decision routes
+- `src/app/api/cron/upload-sweep/route.ts` — OPS-11 daily Vercel Cron (`vercel.json`): `CRON_SECRET` bearer, lists `bulletin/` in Blob, asks BE `POST /internal/uploads/referenced`, deletes unrecorded files older than 24 h when `UPLOAD_SWEEP_DELETE=true` (else reports); pure rules `src/lib/bulletin/uploadSweep.ts`; tests beside both and `src/__tests__/proxyCron.test.ts`
 - `src/app/api/oauth/decision/route.ts` (+ `payload.ts`: `buildDecisionBody`, `bearerToken`, `toDecisionResponse`) — FEAT-07d consent decision BFF, same-origin only, forwards to BE `POST /oauth/authorize`
 
 ## Browser API client (`src/lib/`)

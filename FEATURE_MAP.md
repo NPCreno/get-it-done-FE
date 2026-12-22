@@ -142,3 +142,8 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Every response the proxy answers carries a CSP (`src/lib/csp.ts`): a per-request script nonce on the site, a Report-Only policy on `/admin`, a locked one on `/cms-api` and `/cms-media`.
 - Browsers report violations to `POST /api/csp-report`; each becomes one `[csp]` line in the Vercel logs.
 - `CSP_REPORT_ONLY=true` (Vercel env) switches the site policy to Report-Only.
+
+## Upload sweep (OPS-11)
+- A daily Vercel Cron job (3 AM Manila) runs `GET /api/cron/upload-sweep` with `CRON_SECRET`; without the right secret it is a 404.
+- It lists the `bulletin/` folder in Vercel Blob, asks the backend which files an upload record still uses, and deletes the rest that are older than 24 h (at most 500 a run). CMS media is never touched.
+- Report only until `UPLOAD_SWEEP_DELETE=true` (Vercel env); `?dryRun=1` always reports. If the backend can't answer, nothing is deleted.
