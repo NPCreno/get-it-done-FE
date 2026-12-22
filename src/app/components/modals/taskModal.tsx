@@ -6,7 +6,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { Button } from "@/app/components/ui/button";
 import { Switch } from "@/app/components/ui/controls";
 import { assigneeAfterProjectChange } from "@/app/components/tasks/assignee";
-import { showProjectField } from "@/app/components/tasks/projectFieldRules";
+import { projectFieldValue, showProjectField } from "@/app/components/tasks/projectFieldRules";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
 import {
   firstInvalidField,
@@ -33,6 +33,8 @@ interface taskModalProps {
   /** FEAT-09: the Assignee field (it loads the project's members itself). */
   assigneeField?: React.ReactNode;
   preselectedProject?: IProject | null;
+  /** UX-08: opened from a project or editing: the Project field shows that project and can't change. */
+  projectLocked?: boolean;
   isUpdate?: boolean;
   handleUpdateTask: (values: FormValues) => void;
   isLoading?: boolean;
@@ -110,6 +112,7 @@ export default function TaskModal({
   sharedProjects = [],
   assigneeField,
   preselectedProject,
+  projectLocked = false,
   isUpdate,
   isLoading,
   submitWaiting = false,
@@ -253,11 +256,7 @@ export default function TaskModal({
               <InputBox
                 type="dropdown"
                 label={F.project.label}
-                value={{
-                  name: preselectedProject ? preselectedProject.title : formik.values.project_title,
-                  color: preselectedProject ? preselectedProject.color : formik.values.project_color,
-                  project_id: preselectedProject ? preselectedProject.project_id : formik.values.project_id,
-                }}
+                value={projectFieldValue(projectOptions, formik.values, preselectedProject)}
                 onSelect={(option) => {
                   formik.setFieldValue("project_title", option.name);
                   formik.setFieldValue("project_color", option.color ?? "");
@@ -271,7 +270,7 @@ export default function TaskModal({
                 placeholder={F.project.placeholder}
                 dropdownptions={projectOptions}
                 error={formik.errors.project}
-                disabled={preselectedProject ? true : false}
+                disabled={Boolean(preselectedProject) || projectLocked}
               />
             </div>
             ) : null}

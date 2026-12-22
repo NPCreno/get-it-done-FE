@@ -38,7 +38,9 @@ export interface RepeatRowActions {
 /**
  * BUG-10 B "Own section" (BD-Project): the project's repeating tasks, one row each, above Up next. The order is
  * fixed (due today and open, done today, not due by date) and ignores any sort. Three show, then
- * "Show N more repeating"; the section collapses, and remembers that per project.
+ * "Show N more repeating"; the section collapses, and remembers that per project. UX-08: with no repeating task
+ * yet it is just the heading, "None yet" and "+ New repeating" (no list, no collapse button), so the first one
+ * can be added.
  */
 export function RepeatingSection({
   projectId,
@@ -67,6 +69,7 @@ export function RepeatingSection({
     });
   };
   const listId = `repeating-${projectId}`;
+  const empty = rows.length === 0;
 
   return (
     <section aria-labelledby="repeating-h">
@@ -79,18 +82,20 @@ export function RepeatingSection({
           <Plus aria-hidden="true" strokeWidth={2} className="!size-4" />
           {REPEAT_COPY.newRepeating}
         </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-expanded={!collapsed}
-          aria-controls={listId}
-          aria-label={collapsed ? "Show repeating tasks" : "Hide repeating tasks"}
-          onClick={toggle}
-        >
-          <ChevronDown aria-hidden="true" strokeWidth={2} className={cn("transition-transform", collapsed && "-rotate-90")} />
-        </Button>
+        {empty ? null : (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-expanded={!collapsed}
+            aria-controls={listId}
+            aria-label={collapsed ? "Show repeating tasks" : "Hide repeating tasks"}
+            onClick={toggle}
+          >
+            <ChevronDown aria-hidden="true" strokeWidth={2} className={cn("transition-transform", collapsed && "-rotate-90")} />
+          </Button>
+        )}
       </div>
-      {collapsed ? null : (
+      {collapsed || empty ? null : (
         <ul id={listId} className="rounded-card border border-border bg-surface-raised">
           {view.shown.map((task) => (
             <RepeatTaskRow key={task.task_id} task={task} sessions={sessions[task.task_id] ?? 0} toast={toast} actions={actions} />

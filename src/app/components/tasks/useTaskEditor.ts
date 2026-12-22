@@ -11,6 +11,7 @@ import type { ToastController } from "@/hooks/toastController";
 import { useCreateTask, useSetTaskAssignee, useUpdateTask } from "@/lib/query/mutations";
 import { settled } from "@/lib/query/unwrap";
 import { assigneeChange, UNASSIGNED } from "./assignee";
+import { todayStartIso } from "./taskDefaults";
 import { outcomeOf, outcomeOfException, outcomeWithAssignee, showToast, type SaveMode } from "./taskSaveOutcome";
 
 /** UX-06: the status every new task starts with (the create form doesn't ask). */
@@ -91,8 +92,16 @@ export function useTaskEditor(toast: ToastController) {
               assignee_id: edited.assignee_id ?? UNASSIGNED,
             }
           : // R5 (board 14): a new task starts with Priority unset ("Select priority"). UX-06: a new task is
-            // always Pending, so the creator has no Status field.
-            { ...INITIAL_VALUES, ...(recurring ? REPEAT_ON : {}), priority: "", status: NEW_TASK_STATUS },
+            // always Pending, so the creator has no Status field. UX-08: opened from a project, the task
+            // starts in that project; the Start date (required once Repeat is on) starts as today.
+            {
+              ...INITIAL_VALUES,
+              ...(recurring ? REPEAT_ON : {}),
+              priority: "",
+              status: NEW_TASK_STATUS,
+              project_id: projectId ?? "",
+              start_date: todayStartIso(),
+            },
       });
       setSelectedTaskData(edited);
       setSession({ open: true, mode, task: edited, projectId });
@@ -149,6 +158,10 @@ export function useTaskEditor(toast: ToastController) {
     }
   }, [userData, validateForm, setSubmitting, session, updateTask, setAssignee, createTask, values, toast, close]);
 
+  // UX-08: the Project field is fixed when the dialog was opened from a project, and when editing (the task's
+  // project can't change here: the update body has no project).
+  const projectLocked = session.mode === "update" ? Boolean(session.task?.project_id) : Boolean(session.projectId);
+
   // FEAT-09: the project the assignee is chosen from. Edit: the task's own (it can't move here).
   const assigneeProjectId =
     session.mode === "update" ? session.task?.project_id || undefined : session.projectId || values.project_id || undefined;
@@ -158,6 +171,7 @@ export function useTaskEditor(toast: ToastController) {
     mode: session.mode,
     isLoading,
     assigneeProjectId,
+    projectLocked,
     formik: {
       values,
       errors: errors as ITaskFormErrors,
