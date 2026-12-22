@@ -3,7 +3,7 @@ import type { Release, UpdatesSettings } from "../types";
 /**
  * UPD-01: the code content for `/updates`. It is the fallback while the CMS is off or unreachable (CMS-01's rule:
  * the site never depends on the CMS) and what the `seed_releases` migration copies into the CMS once.
- * v1.0.0 to v1.9.3 come from the repository's version tags and the project board: the dates are the days each
+ * v1.0.0 to v1.9.5 come from the repository's version tags and the project board: the dates are the days each
  * release went live (Asia/Manila). Kept light on purpose: a few public, user-facing lines per release.
  * No personal data here.
  */
@@ -17,6 +17,28 @@ export const CODE_UPDATES_SETTINGS: UpdatesSettings = {
 };
 
 export const CODE_RELEASES: Release[] = [
+  {
+    version: "1.9.5",
+    releaseDate: "2026-12-22",
+    releaseType: "patch",
+    headline: "Tasks added from a project stay in that project",
+    changes: [
+      { type: "fixed", area: "projects", side: "app", text: "A task you add or edit from a project page now shows that project, instead of an empty Project field" },
+      { type: "improved", area: "projects", side: "app", text: "A repeating task's start date begins as today" },
+      { type: "improved", area: "projects", side: "app", text: "Projects with no repeating tasks yet show a New repeating button" },
+      { type: "fixed", area: "today", side: "app", text: "More room around task rows on the Calm and Field notes looks" },
+    ],
+  },
+  {
+    version: "1.9.4",
+    releaseDate: "2026-12-22",
+    releaseType: "patch",
+    headline: "A shorter month list and a tidier streak card",
+    changes: [
+      { type: "improved", area: "today", side: "both", text: "The Task Distribution month picker lists only months where you finished something" },
+      { type: "fixed", area: "today", side: "app", text: "The Productivity Streak card's content now sits in the middle of the card" },
+    ],
+  },
   {
     version: "1.9.3",
     releaseDate: "2026-12-16",
