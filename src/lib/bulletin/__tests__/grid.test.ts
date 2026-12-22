@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { clampRect, freeSpot, overlaps, placeWidget, pxToCells, rectToPx, viewRows } from "../grid";
 import { addWidget, canAdd, completePhone, defaultLayout, movePhone, removeWidget, wideProblem } from "../layout";
-import { addSticker, clampSticker, duplicateSticker, layers, sendToEnd, shiftLayer } from "../stickers";
+import { addSticker, clampSticker, duplicateSticker, layers, resizeSticker, sendToEnd, shiftLayer } from "../stickers";
 import type { Sticker, Widget } from "@/app/contracts/bulletin";
 
 const w = (id: string, type: Widget["type"], x: number, y: number, ww: number, h: number): Widget => ({
@@ -120,14 +120,25 @@ describe("stickers", () => {
   });
 
   it("clamps size, rotation and position, and stops at 10", () => {
+    // FEAT-16h: up to 40 px past any edge.
     expect(clampSticker({ ...s("a", 1), size: 500, rotate: 270, x: 2000, y: -5 })).toMatchObject({
       size: 240,
       rotate: -90,
-      x: 800,
-      y: 0,
+      x: 840,
+      y: -5,
     });
+    expect(clampSticker({ ...s("a", 1), x: -100, y: -100 })).toMatchObject({ x: -40, y: -40 });
     const ten = Array.from({ length: 10 }, (_, i) => s(`s${i}`, i + 1));
     expect(addSticker(ten, "u", { x: 0, y: 0 })).toBeNull();
     expect(addSticker([], "u", { x: 10, y: 10 })?.[0]).toMatchObject({ z: 1, size: 96, uploadId: "u" });
+  });
+
+  it("resizes around the centre, inside the size limits (FEAT-16h)", () => {
+    const a = { ...s("a", 1), x: 200, y: 200, size: 100 };
+    expect(resizeSticker(a, 140)).toMatchObject({ size: 140, x: 180, y: 180 });
+    expect(resizeSticker(a, 10)).toMatchObject({ size: 48, x: 226, y: 226 });
+    expect(resizeSticker(a, 999).size).toBe(240);
+    // At half scale x is on the design width: the centre stays put on screen.
+    expect(resizeSticker(a, 140, 0.5)).toMatchObject({ size: 140, x: 160, y: 180 });
   });
 });

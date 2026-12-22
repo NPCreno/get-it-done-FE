@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { BringToFront, Copy, GripVertical, MoreHorizontal, MoveDiagonal2, RotateCw, SendToBack, Trash2, X } from "lucide-react";
+import { BringToFront, Copy, GripVertical, MoreHorizontal, MoveDiagonal2, PenLine, RotateCw, SendToBack, Trash2, X } from "lucide-react";
 import { WidgetSizeContext } from "@/app/components/dashboard/widgetSize";
-import { BULLETIN_GRID as G, MAX_STICKERS, WIDGET_SIZES, type Layout, type Sticker, type Upload, type Widget } from "@/app/contracts/bulletin";
+import { BULLETIN_GRID as G, MAX_STICKERS, STICKER_LIMITS, WIDGET_SIZES, type Layout, type Sticker, type Upload, type Widget } from "@/app/contracts/bulletin";
 import { placeWidget, pxToCells, rectToPx, rowsToPx, viewRows, type Rect } from "@/lib/bulletin/grid";
 import { removeWidget } from "@/lib/bulletin/layout";
-import { clampSticker, duplicateSticker, sendToEnd, shiftLayer } from "@/lib/bulletin/stickers";
+import { clampSticker, duplicateSticker, resizeSticker, sendToEnd, shiftLayer } from "@/lib/bulletin/stickers";
 import { SOFTEN_STYLE, backgroundStyle } from "./background";
 import { WIDGET_LABELS, sizeLabel } from "./catalog";
+import { TextEditContext } from "./TextWidget";
 
 const CTL =
   "grid size-11 place-items-center rounded-[var(--dash-r-ctl)] border border-solid border-th-edge bg-surface-raised text-th-ink-hd shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
@@ -15,6 +16,8 @@ const CTL =
 type Drag = { id: string; mode: "move" | "resize"; startX: number; startY: number; from: Rect; preview: Widget[] | null; limit: string | null };
 type StickerDrag = { id: string; startX: number; startY: number; from: { x: number; y: number }; moved: boolean };
 type Spin = { id: string; cx: number; cy: number; a0: number; from: number };
+/** FEAT-16h: the sticker's corner resize handle, around its centre (client px). */
+type Grow = { id: string; cx: number; cy: number; d0: number; from: number };
 
 /** FEAT-16f: space between the canvas edge and the widgets. */
 export const BOARD_PAD = 10;
@@ -81,6 +84,8 @@ export default function BulletinBoard(p: BulletinBoardProps) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [sDrag, setSDrag] = useState<StickerDrag | null>(null);
   const [spin, setSpin] = useState<Spin | null>(null);
+  const [grow, setGrow] = useState<Grow | null>(null);
+  const [textEdit, setTextEdit] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
   const hoverOff = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -103,6 +108,10 @@ export default function BulletinBoard(p: BulletinBoardProps) {
   useEffect(() => () => {
     if (hoverOff.current) clearTimeout(hoverOff.current);
   }, []);
+  // Typing in a Text widget ends with the edit (or on the Stickers tab).
+  useEffect(() => {
+    if (!editing || p.stickerMode) setTextEdit(null);
+  }, [editing, p.stickerMode]);
 
   const wide = drag?.preview ?? layout.wide;
   const stickers = layout.stickers;
@@ -189,6 +198,9 @@ export default function BulletinBoard(p: BulletinBoardProps) {
       const next = clampSticker({ ...s, rotate: s.rotate + (e.shiftKey ? -15 : 15) });
       setSticker(next);
       p.announce(`Rotated to ${next.rotate} degrees.`);
+    } else if (e.key === "+" || e.key === "=" || e.key === "-") {
+      e.preventDefault();
+      resizeBy(s, e.key === "-" ? -8 : 8);
     } else if (e.key === "]" || e.key === "[") {
       e.preventDefault();
       p.onChange({ ...layout, stickers: shiftLayer(stickers, s.id, e.key === "]" ? 1 : -1) });
@@ -272,8 +284,47 @@ export default function BulletinBoard(p: BulletinBoardProps) {
     p.announce(`Rotated to ${next.rotate} degrees.`);
   };
 
-  /** Where a sticker sits on the inner board, in px. */
-  const stickerBox = (s: Sticker) => ({ left: Math.min(s.x * scale, Math.max(0, width - s.size)), top: s.y, size: s.size });
+  // ---- FEAT-16h sticker resize handle (on its corner): drag away from the centre to grow; the shape keeps its ratio.
+  const resizeBy = (s: Sticker, by: number) => {
+    const next = resizeSticker(s, s.size + by, scale);
+    setSticker(next);
+    p.announce(next.size === s.size ? "Sticker is at its size limit." : `Sticker size ${next.size} px.`);
+  };
+  const startGrow = (e: PointerEvent, s: Sticker, cx: number, cy: number) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    const box = boardRef.current?.getBoundingClientRect();
+    if (!box) return;
+    const ax = box.left + BOARD_PAD + cx;
+    const ay = box.top + BOARD_PAD + cy;
+    p.onSelectSticker(s.id);
+    setGrow({ id: s.id, cx: ax, cy: ay, d0: Math.max(1, Math.hypot(e.clientX - ax, e.clientY - ay)), from: s.size });
+  };
+  const moveGrow = (e: PointerEvent) => {
+    if (!grow) return;
+    const s = stickers.find((x) => x.id === grow.id);
+    if (!s) return;
+    const d = Math.hypot(e.clientX - grow.cx, e.clientY - grow.cy);
+    setSticker(resizeSticker(s, (grow.from * d) / grow.d0, scale));
+  };
+  const endGrow = () => {
+    if (!grow) return;
+    const s = stickers.find((x) => x.id === grow.id);
+    if (s) p.announce(`Sticker size ${s.size} px.`);
+    setGrow(null);
+  };
+  const onGrowKey = (e: KeyboardEvent, s: Sticker) => {
+    const by = e.key === "ArrowRight" || e.key === "ArrowUp" ? 8 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -8 : 0;
+    if (!by) return;
+    e.preventDefault();
+    resizeBy(s, by);
+  };
+
+  /** Where a sticker sits on the inner board, in px. FEAT-16h: up to `overhang` px past the edge. */
+  const O = STICKER_LIMITS.overhang;
+  const stickerBox = (s: Sticker) => ({ left: Math.max(-O, Math.min(s.x * scale, width - s.size + O)), top: s.y, size: s.size });
 
   const stickerEl = (s: Sticker) => {
     const u = p.uploads?.find((x) => x.id === s.uploadId);
@@ -325,7 +376,7 @@ export default function BulletinBoard(p: BulletinBoardProps) {
   };
 
   // ---- the hovered (or selected) sticker's controls: above every widget and sticker, never rotated.
-  const activeId = editing && p.stickerMode && !sDrag ? (spin?.id ?? menu ?? hover ?? p.selectedSticker) : null;
+  const activeId = editing && p.stickerMode && !sDrag ? (spin?.id ?? grow?.id ?? menu ?? hover ?? p.selectedSticker) : null;
   const active = activeId ? stickers.find((x) => x.id === activeId) : undefined;
   const activeUpload = active ? p.uploads?.find((u) => u.id === active.uploadId) : undefined;
   const controls = (() => {
@@ -342,6 +393,11 @@ export default function BulletinBoard(p: BulletinBoardProps) {
     const half = (b.size / 2) * (Math.abs(Math.cos(t)) + Math.abs(Math.sin(t)));
     const barTop = Math.min(cy + half + 30, Math.max(0, height - 2 * BOARD_PAD - 44));
     const rotating = spin?.id === active.id;
+    const growing = grow?.id === active.id;
+    // FEAT-16h the resize handle: on the top-right corner, turning with the sticker.
+    const h = b.size / 2;
+    const gx = cx + h * (Math.cos(t) + Math.sin(t));
+    const gy = cy + h * (Math.sin(t) - Math.cos(t));
     const ghost = active.z < 0 && p.selectedSticker === active.id;
     const keep = {
       onPointerEnter: () => showControls(active.id),
@@ -377,6 +433,32 @@ export default function BulletinBoard(p: BulletinBoardProps) {
         >
           <RotateCw aria-hidden="true" className="size-4" />
         </button>
+        <button
+          type="button"
+          aria-label={`Resize sticker, now ${active.size} px. Drag the corner, or use the arrow keys.`}
+          title="Resize"
+          {...keep}
+          onPointerDown={(e) => startGrow(e, active, cx, cy)}
+          onPointerMove={moveGrow}
+          onPointerUp={endGrow}
+          onPointerCancel={() => setGrow(null)}
+          onKeyDown={(e) => onGrowKey(e, active)}
+          className={`pointer-events-auto absolute grid size-6 -translate-x-1/2 -translate-y-1/2 cursor-nesw-resize touch-none place-items-center rounded-full border-2 border-solid shadow-md focus-visible:outline-2 focus-visible:outline-focus-ring ${
+            growing ? "border-white" : "border-[color:var(--bb-pick)] bg-white"
+          }`}
+          style={{ left: gx, top: gy, background: growing ? PICK : undefined }}
+        >
+          <MoveDiagonal2 aria-hidden="true" className={`size-3 rotate-90 ${growing ? "text-white" : "text-neutral-800"}`} />
+        </button>
+        {growing && (
+          <span
+            aria-hidden="true"
+            className="absolute -translate-x-1/2 rounded-[4px] px-1.5 py-0.5 text-xs font-bold text-white shadow-sm"
+            style={{ left: gx, top: gy - 34, background: PICK }}
+          >
+            {active.size} px
+          </span>
+        )}
         {rotating && (
           <span
             aria-hidden="true"
@@ -386,7 +468,7 @@ export default function BulletinBoard(p: BulletinBoardProps) {
             {active.rotate}°
           </span>
         )}
-        {!rotating && (
+        {!rotating && !growing && (
           <div
             role="toolbar"
             aria-label={`Sticker layer, ${active.z > 0 ? "in front of" : "behind"} the widgets`}
@@ -454,14 +536,15 @@ export default function BulletinBoard(p: BulletinBoardProps) {
       ref={boardRef}
       // `isolation: isolate`: the widgets' and stickers' z-indexes stay inside the board, so every dialog
       // (add task, timers, confirms) opens above them.
-      className="relative isolate max-w-full overflow-hidden rounded-[var(--dash-r-card)]"
+      // FEAT-16h: not clipped, so stickers and long text can run past the edge; the background is clipped instead.
+      className="relative isolate max-w-full rounded-[var(--dash-r-card)]"
       style={{ height, width: p.width }}
       onPointerDown={(e) => {
         if (editing && p.stickerMode && (e.target === e.currentTarget || (e.target as HTMLElement).dataset.boardInner !== undefined)) p.onSelectSticker(null);
       }}
     >
       {bg && (
-        <div aria-hidden="true" className="absolute inset-0" style={bg}>
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden rounded-[var(--dash-r-card)]" style={bg}>
           {layout.background?.kind === "image" && layout.background.soften && <div className="absolute inset-0" style={SOFTEN_STYLE} />}
         </div>
       )}
@@ -476,23 +559,27 @@ export default function BulletinBoard(p: BulletinBoardProps) {
           }}
         />
       )}
+      <TextEditContext.Provider value={editing && !p.stickerMode ? { editingId: textEdit, setEditingId: setTextEdit } : null}>
       {!p.hideStickers && stickers.map(stickerEl)}
       {wide.map((w) => {
         const r = rectToPx(w, width);
         const dragging = drag?.id === w.id;
         const limit = dragging ? drag.limit : null;
         const resizing = dragging && drag.mode === "resize";
+        const typing = w.type === "text" && textEdit === w.id;
         return (
           <div
             key={w.id}
             // A Text widget being typed in rises above its neighbours so its floating toolbar shows.
             className={`absolute ${dragging ? "opacity-90 shadow-lg" : "transition-[left,top,width,height] duration-150"} ${editing && p.stickerMode ? "pointer-events-none" : ""} has-[[data-text-editing]]:!z-[250]`}
             style={{ left: r.left, top: r.top, width: r.width, height: r.height, zIndex: dragging ? 200 : 100 }}
+            onDoubleClick={w.type === "text" && editing && !p.stickerMode ? () => setTextEdit(w.id) : undefined}
           >
-            <div className={`size-full [&>*]:h-full ${w.type === "text" ? "" : "overflow-hidden"}`} inert={editing && w.type !== "note" && w.type !== "text" ? true : undefined}>
+            {/* FEAT-16h: a Text widget is inert like the others while the layout is edited, until you type in it. */}
+            <div className={`size-full [&>*]:h-full ${w.type === "text" ? "" : "overflow-hidden"}`} inert={editing && w.type !== "note" && !typing ? true : undefined}>
               <WidgetSizeContext.Provider value={{ w: w.w, h: w.h }}>{p.renderWidget(w)}</WidgetSizeContext.Provider>
             </div>
-            {editing && !p.stickerMode && (
+            {editing && !p.stickerMode && !typing && (
               <>
                 <div
                   className={`pointer-events-none absolute inset-0 rounded-[var(--dash-r-card)] ${
@@ -527,6 +614,11 @@ export default function BulletinBoard(p: BulletinBoardProps) {
                     {sizeLabel(w.type, w.w, w.h)}
                   </span>
                 </div>
+                {w.type === "text" && (
+                  <button type="button" className={`${CTL} absolute right-14 top-2`} aria-label="Edit text" title="Edit text (or double-click)" onClick={() => setTextEdit(w.id)}>
+                    <PenLine aria-hidden="true" className="size-5" />
+                  </button>
+                )}
                 <button
                   type="button"
                   className={`${CTL} absolute right-2 top-2`}
@@ -555,6 +647,7 @@ export default function BulletinBoard(p: BulletinBoardProps) {
           </div>
         );
       })}
+      </TextEditContext.Provider>
       {controls}
       </div>
     </div>

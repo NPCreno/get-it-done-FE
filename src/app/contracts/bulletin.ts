@@ -56,7 +56,8 @@ export const PHONE_SIZES = ["full", "half"] as const;
 export const BACKGROUND_KINDS = ["theme", "pattern", "image"] as const;
 export const BACKGROUND_THEMES = ["wash", "warm", "cool", "deep"] as const;
 export const BACKGROUND_PATTERNS = ["dots", "grid", "lines", "confetti"] as const;
-export const STICKER_LIMITS = { minSize: 48, maxSize: 240, rotateMax: 180, zMax: 50 } as const;
+/** FEAT-16h `overhang`: a sticker may stick out past the board's edge by up to this many px. */
+export const STICKER_LIMITS = { minSize: 48, maxSize: 240, rotateMax: 180, zMax: 50, overhang: 40 } as const;
 export const MAX_STICKERS = 10;
 export const UPLOAD_KINDS = ["sticker", "background"] as const;
 export type UploadKind = (typeof UPLOAD_KINDS)[number];
@@ -107,8 +108,8 @@ export type Background = z.infer<typeof BackgroundSchema>;
 export const StickerSchema = z.object({
   id,
   uploadId: z.string().max(100),
-  x: int.min(0),
-  y: int.min(0),
+  x: int.min(-STICKER_LIMITS.overhang),
+  y: int.min(-STICKER_LIMITS.overhang),
   size: int.min(STICKER_LIMITS.minSize).max(STICKER_LIMITS.maxSize),
   rotate: int.min(-STICKER_LIMITS.rotateMax).max(STICKER_LIMITS.rotateMax),
   z: int.min(-STICKER_LIMITS.zMax).max(STICKER_LIMITS.zMax).refine((v) => v !== 0),

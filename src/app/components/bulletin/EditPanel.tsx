@@ -5,7 +5,6 @@ import {
   BACKGROUND_PATTERNS,
   BACKGROUND_THEMES,
   MAX_STICKERS,
-  STICKER_LIMITS,
   UPLOAD_LIMITS,
   WIDGET_SIZES,
   type Background,
@@ -296,7 +295,7 @@ function StickersTab(p: EditPanelProps) {
           <span className={DASH_CS}>Up to 1 MB each, {UPLOAD_LIMITS.sticker.count} in your library.</span>
         </div>
         <p className={DASH_CS}>
-          Drag one anywhere on the board, on the background or on a widget. Up to {MAX_STICKERS} on a board.
+          Drag one anywhere on the board, on the background or on a widget, even a little past the edge. Resize it from its corner handle. Up to {MAX_STICKERS} on a board.
         </p>
         {lib.length > 0 && (
           <ul className="flex flex-wrap gap-2">
@@ -333,16 +332,6 @@ function StickersTab(p: EditPanelProps) {
             <button type="button" className={BTN} onClick={() => update({ ...sel, rotate: sel.rotate + 15 })}>
               <RotateCw aria-hidden="true" className="size-4" /> Rotate
             </button>
-            <label className="flex min-h-11 items-center gap-2 text-sm text-th-ink-hd">
-              Size
-              <input
-                type="range"
-                min={STICKER_LIMITS.minSize}
-                max={STICKER_LIMITS.maxSize}
-                value={sel.size}
-                onChange={(e) => update({ ...sel, size: Number(e.target.value) })}
-              />
-            </label>
             <button
               type="button"
               className={BTN}
