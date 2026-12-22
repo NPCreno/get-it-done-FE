@@ -8,6 +8,7 @@ import { localMediaType, serveLocalMedia } from "../localMedia";
 import { loadWithFallback } from "../load";
 import { mediaSrc, toDeveloperContent, toMediaImage, toMediaRowImage, toProject, toTile } from "../map/developer";
 import { fillPortfolioMedia, MEDIA_SLUGS, type FillMediaApi, type LatestProject } from "../seed/fillMedia";
+import { fillCaseStudyCopy, type FillCaseStudyApi, type LatestCaseStudy } from "../seed/fillCaseStudy";
 import { attachPortfolioMedia, describePortfolioMedia, isUploadOf, masterFileName, portfolioShots, type PortfolioMediaApi, type PortfolioShot } from "../seed/portfolioMedia";
 import { shotsDir } from "../portfolioMedia";
 import { MEDIA_SIZES, MEDIA_UPLOAD_HINT } from "../collections/media";
@@ -740,5 +741,42 @@ describe("/cms-media (local uploads only)", () => {
   it("404 when off (Blob in use, or the CMS off) or when the file is missing", async () => {
     expect((await serveLocalMedia("a.png", { enabled: false })).status).toBe(404);
     expect((await serveLocalMedia("missing-file.png", { enabled: true, dir: "/nonexistent-dir" })).status).toBe(404);
+  });
+});
+
+describe("DEV-04: the case study copy migration (only empty built and highlights, idempotent)", () => {
+  type Stored = LatestCaseStudy & { slug: string };
+  const db = (docs: Stored[]) => {
+    const updates: { id: LatestCaseStudy["id"]; draft: boolean }[] = [];
+    const api: FillCaseStudyApi = {
+      findLatest: async (slug) => docs.find((d) => d.slug === slug),
+      update: async (id, data, { draft }) => {
+        updates.push({ id, draft });
+        Object.assign(docs.find((d) => d.id === id)!, data);
+      },
+    };
+    return { api, updates, docs };
+  };
+  const code = CODE_DEVELOPER.content.projects.find((p) => p.slug === "get-it-done")!;
+
+  it("fills Get It Done's empty built and highlights from the code content, then a second run changes nothing", async () => {
+    const { api, updates, docs } = db([{ id: 1, slug: "get-it-done", _status: "published", built: [], highlights: null }]);
+    expect(await fillCaseStudyCopy(api, CODE_DEVELOPER)).toBe(true);
+    expect(updates).toEqual([{ id: 1, draft: false }]);
+    expect(docs[0].built).toEqual(code.built);
+    expect(docs[0].highlights).toEqual(code.highlights);
+    expect(await fillCaseStudyCopy(api, CODE_DEVELOPER)).toBe(false);
+    expect(updates).toHaveLength(1);
+  });
+
+  it("never replaces an editor's copy; a newer draft gets the copy as a draft only; a missing project is skipped", async () => {
+    const editors = [{ title: "Mine.", body: "Editor's words." }];
+    const kept = db([{ id: 1, slug: "get-it-done", _status: "published", built: editors }]);
+    expect(await fillCaseStudyCopy(kept.api, CODE_DEVELOPER)).toBe(false);
+    expect(kept.docs[0].built).toBe(editors);
+    const draft = db([{ id: 2, slug: "get-it-done", _status: "draft" }]);
+    expect(await fillCaseStudyCopy(draft.api, CODE_DEVELOPER)).toBe(true);
+    expect(draft.updates).toEqual([{ id: 2, draft: true }]);
+    expect(await fillCaseStudyCopy(db([]).api, CODE_DEVELOPER)).toBe(false);
   });
 });
