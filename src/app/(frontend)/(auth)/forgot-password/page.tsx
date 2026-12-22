@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import AuthLayout from "@/app/components/auth/AuthLayout";
@@ -5,6 +6,8 @@ import ForgotPasswordTabs from "@/app/components/auth/ForgotPasswordTabs";
 import { readEmailResetEnabled } from "@/app/api/auth/password-reset/status";
 import { resetMethodOf } from "@/lib/emailReset";
 import { PASSWORD_RESET_ENABLED } from "@/lib/passwordReset";
+
+export const metadata: Metadata = { title: "Reset your password | Get It Done" };
 
 /**
  * FEAT-12 (plan 68b §2) and FEAT-02 (plan 69b §2): reset a forgotten password in board 06's auth layout. When

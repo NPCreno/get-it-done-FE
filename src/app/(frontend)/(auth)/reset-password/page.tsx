@@ -8,6 +8,7 @@ import ResetPasswordView from "@/app/components/auth/ResetPasswordView";
  * and it is never indexed. An open route (`openRoutes`): no redirect, signed in or not.
  */
 export const metadata: Metadata = {
+  title: "Set a new password | Get It Done",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
 };
