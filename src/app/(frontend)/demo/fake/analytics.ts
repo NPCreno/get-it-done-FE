@@ -64,6 +64,11 @@ export function distribution(store: DemoStore, month: number, year: number) {
     }));
 }
 
+/** UX-07: the months (1-12) of `year` whose distribution has a count. */
+export function distributionMonths(store: DemoStore, year: number): number[] {
+  return Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => distribution(store, m, year).some((d) => d.value > 0));
+}
+
 /** The demo's streak milestones (the BE reads its own from notification.rules.json). */
 export const DEMO_STREAK_MILESTONES = [1, 3, 5, 7, 14, 30] as const;
 

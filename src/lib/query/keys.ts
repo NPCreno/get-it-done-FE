@@ -96,6 +96,9 @@ export const qk = {
     [...u(id), "analytics", "trend", r.start, r.end, tz] as const,
   distribution: (id: string, month: string, year: string, tz: string) =>
     [...u(id), "analytics", "distribution", year, month, tz] as const,
+  /** UX-07: under "distribution", so whatever refreshes the distribution refreshes its months too. */
+  distributionMonths: (id: string, year: string, tz: string) =>
+    [...u(id), "analytics", "distribution", year, "months", tz] as const,
   streak: (id: string, tz: string) => [...u(id), "analytics", "streak", tz] as const,
   /**
    * R6 today's wins. `localDate` (YYYY-MM-DD in `tz`) is the one key value the request does not send: it makes the
