@@ -103,10 +103,10 @@ describe("DEV-01c: case study layout (no holes)", () => {
     expect(tiles.map((t) => `${t.kind}:${t.lg}`)).toEqual(["header:8", "role:4", "screens:12", "built:7", "highlights:5", "stack:5", "team:4", "nextTime:3", "sibling:6", "contact:6"]);
   });
 
-  it("Get It Done is the header, the Screens tile (DEV-02), the Stack tile and the bottom row", () => {
+  it("Get It Done is the header, the Screens tile (DEV-02), What I built and highlights (DEV-04), the Stack tile and the bottom row", () => {
     const data = getDeveloperData();
     const p = findProject(data, "get-it-done")!;
-    expect(caseStudyTiles(p, data).map((t) => `${t.kind}:${t.lg}:${t.md}`)).toEqual(["header:12:6", "screens:12:6", "stack:12:6", "sibling:6:3", "contact:6:3"]);
+    expect(caseStudyTiles(p, data).map((t) => `${t.kind}:${t.lg}:${t.md}`)).toEqual(["header:12:6", "screens:12:6", "built:7:6", "highlights:5:6", "stack:12:6", "sibling:6:3", "contact:6:3"]);
     // The screens are a case-study body, so the profile tile now links to it.
     expect(hasCaseStudyBody(p)).toBe(true);
     expect(hasCaseStudyBody(findProject(data, "stash-it")!)).toBe(true);

@@ -38,7 +38,7 @@ const DAY_H = "font-btn [font-weight:var(--w-btn)] text-sm leading-5 text-second
 
 /**
  * Board 10 (plan 55-R4b §1). The tab lives in the URL (`?tab=unread`) and is the API's `filter`. Rows group by
- * local day; scrolling to the end loads the next page (today's cursor). `/notifications` wraps it in `MainLayout`.
+ * local day; scrolling to the end loads the next page (today's cursor). `/notifications` renders inside the signed-in layout (`MainLayout`).
  */
 export default function NotificationsView({ clock = () => new Date() }: {
   /** The dev board preview pins "today" to the board's Wednesday; the app uses the real clock. */

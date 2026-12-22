@@ -1,5 +1,4 @@
 "use client";
-import MainLayout from "@/app/components/MainLayout";
 import DashboardView from "@/app/components/dashboard/DashboardView";
 import BulletinView from "@/app/components/bulletin/BulletinView";
 import NewLooksCard from "@/app/components/appearance/NewLooksCard";
@@ -14,20 +13,18 @@ export default function DashboardPage() {
   const prefs = usePreferences();
   const bulletin = prefs.data?.dashboardMode === "bulletin";
   return (
-    <MainLayout wide={bulletin}>
-      <DashboardView
-        notice={
-          <>
-            <NewLooksCard />
-            {/* FEAT-12: no usable recovery codes yet. Never in /demo (DemoBody passes no notice). */}
-            <RecoveryNudge />
-          </>
-        }
-        prompt={(ctx) => <TodayPrompts {...ctx} />}
-        monthReviewHref={monthReviewHref}
-        holdLoader={prefs.isPending}
-        bulletin={bulletin ? (ctx) => <BulletinView {...ctx} /> : undefined}
-      />
-    </MainLayout>
+    <DashboardView
+      notice={
+        <>
+          <NewLooksCard />
+          {/* FEAT-12: no usable recovery codes yet. Never in /demo (DemoBody passes no notice). */}
+          <RecoveryNudge />
+        </>
+      }
+      prompt={(ctx) => <TodayPrompts {...ctx} />}
+      monthReviewHref={monthReviewHref}
+      holdLoader={prefs.isPending}
+      bulletin={bulletin ? (ctx) => <BulletinView {...ctx} /> : undefined}
+    />
   );
 }

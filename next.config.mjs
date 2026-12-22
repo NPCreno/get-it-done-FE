@@ -26,6 +26,8 @@ const nextConfig = (phase) => {
     htmlLimitedBots: /.*/,
     // CMS-01: no X-Powered-By on any page (withPayload would otherwise add "Next.js, Payload" everywhere).
     poweredByHeader: false,
+    // ARCH-04: two root layouts (site, CMS admin), so an unmatched URL gets `src/app/global-not-found.tsx`.
+    experimental: { globalNotFound: true },
     images: {
       // CMS-01: portfolio images uploaded to Vercel Blob.
       remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
@@ -36,15 +38,14 @@ const nextConfig = (phase) => {
     },
     async headers() {
       return [
-        // FEAT-07d: the OAuth consent page must never be framed (clickjacking an Allow click).
+        // FEAT-07d: the OAuth consent page must never be framed (clickjacking an Allow click). SEC-10: its CSP
+        // (with frame-ancestors 'none') comes from the proxy with the rest of the site's (`src/lib/csp.ts`).
         {
           source: '/oauth/:path*',
-          headers: [
-            { key: 'X-Frame-Options', value: 'DENY' },
-            { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
-          ],
+          headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
         },
-        // CMS-01: the Payload admin may frame only itself (its live preview); nobody else may frame it.
+        // CMS-01: the Payload admin may frame only itself (its live preview); nobody else may frame it. SEC-10: this
+        // enforced frame-ancestors stays while the admin's full policy is Report-Only (the proxy sends that one).
         {
           source: '/admin/:path*',
           headers: [

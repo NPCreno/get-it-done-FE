@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { CODE_DEVELOPER, CODE_HOME } from "../codeContent";
 import { blobEnabled, cmsEnabled, isCmsRoute, isFirstUserPath, uploadsAllowed } from "../enabled";
 import { describeCmsError, isConnectFailureLog } from "../errors";
@@ -8,6 +10,7 @@ import { localMediaType, serveLocalMedia } from "../localMedia";
 import { loadWithFallback } from "../load";
 import { mediaSrc, toDeveloperContent, toMediaImage, toMediaRowImage, toProject, toTile } from "../map/developer";
 import { fillPortfolioMedia, MEDIA_SLUGS, type FillMediaApi, type LatestProject } from "../seed/fillMedia";
+import { fillCaseStudyCopy, type FillCaseStudyApi, type LatestCaseStudy } from "../seed/fillCaseStudy";
 import { attachPortfolioMedia, describePortfolioMedia, isUploadOf, masterFileName, portfolioShots, type PortfolioMediaApi, type PortfolioShot } from "../seed/portfolioMedia";
 import { shotsDir } from "../portfolioMedia";
 import { MEDIA_SIZES, MEDIA_UPLOAD_HINT } from "../collections/media";
@@ -589,7 +592,7 @@ describe("loadWithFallback: the site never depends on the CMS", () => {
     vi.useFakeTimers();
     try {
       const log = vi.fn();
-      const pending = loadWithFallback({ label: "developer", enabled: true, fetch: () => new Promise(() => {}), fallback, log, timeoutMs: 3000 });
+      const pending = loadWithFallback({ label: "developer", enabled: true, fetch: () => new Promise(() => {}), fallback, log, timeoutMs: 3000, keepAlive: vi.fn() });
       await vi.advanceTimersByTimeAsync(2999);
       expect(log).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(1);
@@ -598,6 +601,82 @@ describe("loadWithFallback: the site never depends on the CMS", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("OPS-10: a timed-out read keeps running after the response and notes when it finishes", async () => {
+    vi.useFakeTimers();
+    try {
+      const log = vi.fn();
+      const note = vi.fn();
+      const keepAlive = vi.fn();
+      let finish!: (v: typeof cms) => void;
+      let clock = 0;
+      const pending = loadWithFallback({
+        label: "home",
+        enabled: true,
+        fetch: () => new Promise<typeof cms>((resolve) => (finish = resolve)),
+        fallback,
+        log,
+        note,
+        keepAlive,
+        now: () => clock,
+        timeoutMs: 3000,
+      });
+      clock = 3000;
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await pending).toBe(fallback);
+      expect(keepAlive).toHaveBeenCalledTimes(1);
+      clock = 7400;
+      finish(cms);
+      await keepAlive.mock.calls[0][0];
+      expect(note).toHaveBeenCalledWith("[cms] home: finished after 7400 ms, past the timeout");
+      expect(log).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("OPS-10: a timed-out read that fails later logs one more line, without connection details", async () => {
+    vi.useFakeTimers();
+    try {
+      const log = vi.fn();
+      const keepAlive = vi.fn();
+      let fail!: (err: unknown) => void;
+      const pending = loadWithFallback({
+        label: "updates",
+        enabled: true,
+        fetch: () => new Promise<typeof cms>((_, reject) => (fail = reject)),
+        fallback,
+        log,
+        note: vi.fn(),
+        keepAlive,
+        timeoutMs: 3000,
+      });
+      await vi.advanceTimersByTimeAsync(3000);
+      expect(await pending).toBe(fallback);
+      fail(Object.assign(new Error("duplicate key at postgres://u:p@db.example/getitdone_cms"), { code: "23505" }));
+      await keepAlive.mock.calls[0][0];
+      expect(log).toHaveBeenCalledTimes(2);
+      expect(log.mock.calls[1][0]).toBe("[cms] updates: Error (23505) after the timeout");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("OPS-10: an error before the limit keeps nothing alive; a synchronous throw takes the error path", async () => {
+    const keepAlive = vi.fn();
+    const log = vi.fn();
+    const fetch = () => {
+      throw Object.assign(new Error("boom"), { code: "ECONNREFUSED" });
+    };
+    expect(await loadWithFallback({ label: "home", enabled: true, fetch, fallback, log, keepAlive })).toBe(fallback);
+    expect(keepAlive).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith("[cms] home: Error (ECONNREFUSED); serving the code content");
+  });
+
+  it("OPS-10: functions run in Singapore (sin1), next to the Neon CMS database and the Render backend", () => {
+    const vercel = JSON.parse(readFileSync(path.resolve(process.cwd(), "vercel.json"), "utf8")) as { regions?: string[] };
+    expect(vercel.regions).toEqual(["sin1"]);
   });
 
   it("a failed Payload start is described without its message; a wrapped driver code is kept", () => {
@@ -740,5 +819,42 @@ describe("/cms-media (local uploads only)", () => {
   it("404 when off (Blob in use, or the CMS off) or when the file is missing", async () => {
     expect((await serveLocalMedia("a.png", { enabled: false })).status).toBe(404);
     expect((await serveLocalMedia("missing-file.png", { enabled: true, dir: "/nonexistent-dir" })).status).toBe(404);
+  });
+});
+
+describe("DEV-04: the case study copy migration (only empty built and highlights, idempotent)", () => {
+  type Stored = LatestCaseStudy & { slug: string };
+  const db = (docs: Stored[]) => {
+    const updates: { id: LatestCaseStudy["id"]; draft: boolean }[] = [];
+    const api: FillCaseStudyApi = {
+      findLatest: async (slug) => docs.find((d) => d.slug === slug),
+      update: async (id, data, { draft }) => {
+        updates.push({ id, draft });
+        Object.assign(docs.find((d) => d.id === id)!, data);
+      },
+    };
+    return { api, updates, docs };
+  };
+  const code = CODE_DEVELOPER.content.projects.find((p) => p.slug === "get-it-done")!;
+
+  it("fills Get It Done's empty built and highlights from the code content, then a second run changes nothing", async () => {
+    const { api, updates, docs } = db([{ id: 1, slug: "get-it-done", _status: "published", built: [], highlights: null }]);
+    expect(await fillCaseStudyCopy(api, CODE_DEVELOPER)).toBe(true);
+    expect(updates).toEqual([{ id: 1, draft: false }]);
+    expect(docs[0].built).toEqual(code.built);
+    expect(docs[0].highlights).toEqual(code.highlights);
+    expect(await fillCaseStudyCopy(api, CODE_DEVELOPER)).toBe(false);
+    expect(updates).toHaveLength(1);
+  });
+
+  it("never replaces an editor's copy; a newer draft gets the copy as a draft only; a missing project is skipped", async () => {
+    const editors = [{ title: "Mine.", body: "Editor's words." }];
+    const kept = db([{ id: 1, slug: "get-it-done", _status: "published", built: editors }]);
+    expect(await fillCaseStudyCopy(kept.api, CODE_DEVELOPER)).toBe(false);
+    expect(kept.docs[0].built).toBe(editors);
+    const draft = db([{ id: 2, slug: "get-it-done", _status: "draft" }]);
+    expect(await fillCaseStudyCopy(draft.api, CODE_DEVELOPER)).toBe(true);
+    expect(draft.updates).toEqual([{ id: 2, draft: true }]);
+    expect(await fillCaseStudyCopy(db([]).api, CODE_DEVELOPER)).toBe(false);
   });
 });

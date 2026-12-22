@@ -18,6 +18,7 @@ Browser → Vercel edge → Next.js proxy → page or BFF route handler → Rail
   5. A valid token with under 60 seconds left triggers a proactive refresh; if that refresh fails the request continues.
   6. An expired token triggers a refresh. Any other verification error (bad signature, malformed token, wrong claims) clears cookies and redirects to `/login`.
 - **Signing:** the proxy uses `JWT_SECRET` (server-only, required at startup) and `HS256`. The backend signs with the same secret.
+- **Content Security Policy (SEC-10):** `src/lib/csp.ts`, sent by the proxy on every response it answers. Site pages run only scripts from this origin carrying the request's nonce; styles stay `'unsafe-inline'`; `connect-src` is this origin, the API (https + wss), Vercel Blob and the Lottie fire. `/admin` is Report-Only for now; `/cms-api` and `/cms-media` are locked. Violations are logged by `POST /api/csp-report`.
 - **Security boundary:** the proxy only decides what to render. The backend `AuthorizeGuard` verifies the Bearer token on every protected endpoint.
 
 ## Session refresh (rotation-safe)
@@ -30,7 +31,7 @@ Browser → Vercel edge → Next.js proxy → page or BFF route handler → Rail
 ## OAuth consent (FEAT-07d)
 - The BE is the OAuth authorization server for MCP connectors, but its authorization endpoint is the FE page `/oauth/authorize`, because the user's session lives on the FE domain.
 - The page checks the parameters (display only), then sends the raw parameters and the decision through the same-origin BFF `POST /api/oauth/decision`, which forwards them with the user's access token. The BE re-validates everything and returns `redirect_to`; the page navigates only to `https:` or loopback `http:` URLs.
-- `next.config.mjs` `headers()` forbids framing `/oauth/:path*` (`X-Frame-Options: DENY`, `frame-ancestors 'none'`).
+- Framing `/oauth/:path*` is forbidden: `next.config.mjs` sends `X-Frame-Options: DENY` and the proxy's CSP has `frame-ancestors 'none'` (SEC-10).
 - The client opens the page cross-site, so the `SameSite=Strict` session cookies are not sent and the proxy shows `/login?next=…` even to a signed-in user. The login page checks the session in the browser (`resumeConsentIfSignedIn`) and continues with a same-origin navigation, which sends the cookies.
 - `apiClient` sends cookies to same-origin BFF routes only (the proxy guards them like pages); backend calls stay `credentials: "omit"`.
 
@@ -50,7 +51,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - `projectsRequests.ts` → `ProjectsController` (`/projects/*`)
 - `taskRequests.ts` → `TaskController` (`/tasks/*`)
 - Notifications: a paged list plus read state (source of truth), and one SSE stream per tab that only signals "refetch". See `CLAUDE.md`. The same stream carries `chat` (FEAT-08) and `tasks` (FEAT-09: `{project_id}`, refetch that project's tasks, my board and the dashboard) events. Unknown notification types are dropped from the list, never fatal.
-- `chatRequests.ts` → `ChatController` (`/chat/*`, FEAT-05) plus one WebSocket per tab at `/chat/ws` (`chatSocket.ts`). Unlike notifications, a chat event carries the message and patches the cache directly; only a (re)connect refetches. When SEC-10 adds a CSP, `connect-src` must allow the API's `wss:` origin.
+- `chatRequests.ts` → `ChatController` (`/chat/*`, FEAT-05) plus one WebSocket per tab at `/chat/ws` (`chatSocket.ts`). Unlike notifications, a chat event carries the message and patches the cache directly; only a (re)connect refetches. SEC-10's CSP `connect-src` allows the API's `wss:` origin (`apiSources` in `src/lib/csp.ts`).
 
 ## Transport contract (DATA-02)
 - The backend is the runtime boundary (global ValidationPipe, whitelisted DTOs, server-derived identity). The FE mirrors its contract in `src/app/contracts/` and checks it two ways: request bodies are validated with zod before sending (`requestSchema`, failure kind `invalid_request`, nothing is sent), and unwrapped responses are validated after (`schema`, failure kind `invalid_response`).
@@ -81,6 +82,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - Board 01's role tokens are the vocabulary in every theme block of `src/styles/theme-tokens.css`; the RD-1/RD-2 base tokens alias onto them and shadcn's variables map onto them. Tailwind exposes them under board 01's keys (`bg-surface`, `text-primary`, `bg-accent-fill`, …). Contrast for every board-01 pairing is a unit test.
 - `components/ui/` is the kit (board 02). Screens move to it batch by batch (plan 54, R2–R6); in R1 only the shell, the toast and the task rows' done check use it.
 - `components/shell/AppShell` is the one app frame (board 07), presentational so `/demo` can use it with no data hooks; `MainLayout` supplies the signed-in data. Breakpoints: 768 (`md:`) and 1200 (`desk:`).
+- ARCH-04: `(routes)/layout.tsx` mounts `MainLayout` once for every signed-in page, so the shell (and the notification stream) stays across navigations. Failures stay contained at three levels: each Today card and Bulletin widget has its own boundary (`WidgetBoundary`, Next's `catchError`, reset in place); a page that throws shows `RouteError` inside the shell (`(routes)/error.tsx`, Try again uses Next 16's `retry`); a failing root layout shows `global-error.tsx`. `loading.tsx` shows the theme loader while a page's code loads. `notFound()` lands on `(frontend)/not-found.tsx` or the marketing one; an unmatched URL on `global-not-found.tsx`. Production messages never show the error text, only a server digest as a reference.
 - Development-only pages use the `page.dev.tsx` extension, which `next.config.mjs` enables only for `next dev`.
 
 ## Projects, project page and focus sessions (R3, plan 55-R3b)
@@ -112,7 +114,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - **Read path:** async pages → `src/cms/load.ts` → Payload Local API (`overrideAccess`, published only) → pure mappers (`src/cms/map/`) → the same views as before. Wrapped in `unstable_cache` (tags `cms-home`, `cms-developer`; UPD-01 `cms:releases` + `cms:updates-page` for `/updates`) and React `cache`. `/updates` reads every published release in one cached call; "Show older" is a server action that slices that same cached list. Off / error / 3 s timeout / build phase → `CODE_HOME` / `CODE_DEVELOPER`, one log line.
 - **Write path:** editors at `/admin` → Payload REST `/cms-api` → Postgres (`DATABASE_URI_CMS`, separate from the BE's) → `afterChange` hooks → `revalidateTag(tag, { expire: 0 })` + `revalidatePath` on publish or unpublish.
 - **Preview:** `/cms-preview` checks the editor session and a same-site path, enables draft mode, redirects; draft reads skip the cache; `PreviewRefresh` listens for Payload's postMessage.
-- **Security:** editors-only access on every collection and global, GraphQL off, `/admin` framed only by itself, editor cookies `gid-cms-*` (Lax, Secure in production, 2 h), login lockout, first-user routes 404 in production, the proxy 404s every CMS route while off. Migrations run via `prodMigrations`; the build never connects.
+- **Security:** editors-only access on every collection and global, GraphQL off, `/admin` framed only by itself, editor cookies `gid-cms-*` (Lax, Secure in production, 2 h), login lockout, first-user routes 404 in production, the proxy 404s every CMS route while off. Migrations run via `prodMigrations`; the build never connects. A read that passes the 3 s limit keeps running after the response (`after()`, OPS-10), so the migrations and the cache fill finish. Functions run in `sin1`, next to Neon and Render (`vercel.json`).
 - **CMS down:** pages fall back as above; `/admin` shows a fixed "unavailable" line and `/cms-api` answers 503, each after one `payloadReady()` check; Payload's own connection error output is suppressed so no log names the database host.
 - **Media:** Vercel Blob (`BLOB_READ_WRITE_TOKEN`), or `./media` locally via `/cms-media/[file]`.
 
