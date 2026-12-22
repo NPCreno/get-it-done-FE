@@ -137,3 +137,8 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Three styles (FEAT-10, design canvas boards 17A–D): Dial (wedge on a 60-minute face), Ticket (big number, drain bar, four round pips) and Horizon (full-screen dialog, a sun moves along a line; "Leave focus" closes it and the timer keeps running). `modals/pomodoro.tsx` uses `components/pomodoro/usePomodoroController` for behaviour and picks the face by `pomodoroStyleOf(userData)`; the dashboard button shows the style's mini. No choice, and always in `/demo`, means the Dial
 - The ticket's pips come from `timerService.completedFocusRounds` (client only): +1 when a focus round reaches 0, back to 0 after a long break or a state older than 24 h. Nothing auto-advances; the "Next: …" line only suggests
 - State persisted in `localStorage` key `pomodoroTimerState`
+
+## Content Security Policy (SEC-10)
+- Every response the proxy answers carries a CSP (`src/lib/csp.ts`): a per-request script nonce on the site, a Report-Only policy on `/admin`, a locked one on `/cms-api` and `/cms-media`.
+- Browsers report violations to `POST /api/csp-report`; each becomes one `[csp]` line in the Vercel logs.
+- `CSP_REPORT_ONLY=true` (Vercel env) switches the site policy to Report-Only.
