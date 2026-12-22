@@ -125,6 +125,11 @@ Vercel. The backend is a separate NestJS service on Render (repo `get-it-done-BE
 - GitHub Actions `.github/workflows/ci.yml` runs `pnpm lint`, `pnpm typecheck` and `pnpm test` on every PR and on pushes to `main`. The build is covered by Vercel preview deployments; `contract:check` needs the sibling BE checkout, so it stays local.
 - Test pyramid: pure units (mappers, load-state policy, query layer) in vitest with a node environment. There is no DOM or e2e layer. New features add tests at the lowest level that covers them.
 
+## Upload sweep (OPS-11)
+- `/api/cron/upload-sweep` (GET, `vercel.json` cron `0 19 * * *` = 3 AM Manila, production only): lists `bulletin/` in Vercel Blob (CMS media is another prefix and never listed), asks the BE `POST /internal/uploads/referenced` (internal secret, 1000 addresses a call) which files a record still uses, and deletes the rest that are older than `UPLOAD_SWEEP.graceHours` (24 h; a client upload token lasts 10 min), at most 500 a run. Strays come from uploads never recorded, best-effort deletes that failed, and accounts the BE purged
+- Report only unless `UPLOAD_SWEEP_DELETE=true`, and `?dryRun=1` always reports; the answer has counts and, in a dry run, up to 50 stray paths. Any BE failure deletes nothing (502). The proxy lets `/api/cron/*` through (`cronApiRoutes`); the route checks `CRON_SECRET` with a constant-time compare and answers 404 otherwise
+- Pure rules in `src/lib/bulletin/uploadSweep.ts`; tests `src/lib/bulletin/__tests__/uploadSweep.test.ts`, `src/app/api/cron/upload-sweep/__tests__/route.test.ts`, `src/__tests__/proxyCron.test.ts`
+
 ## Environment
 - `NEXT_PUBLIC_API_URL` — backend base URL, compiled into browser code
 - `NEXT_PUBLIC_SITE_URL` — optional public origin for canonical, OG, robots and sitemap URLs; unset or not http(s) = `https://get-it-done-fe.vercel.app`
@@ -133,6 +138,7 @@ Vercel. The backend is a separate NestJS service on Render (repo `get-it-done-BE
 - `TRUSTED_PROXY=vercel` — Vercel settings only; allows reading Vercel IP headers
 - `DATABASE_URI_CMS`, `PAYLOAD_SECRET` (≥ 32 chars) — server-only, optional: both set turns the CMS on (its own Postgres; locally Docker on 5433, database `getitdone_cms`). `BLOB_READ_WRITE_TOKEN` — optional, Vercel Blob for media
 - `next build` fails if `NEXT_PUBLIC_API_URL` is unset or not an absolute http(s) URL
+- `CRON_SECRET` (≥ 16 chars) — server-only, Production; Vercel Cron sends it as `Authorization: Bearer …`. Unset = `/api/cron/*` answers 404. `UPLOAD_SWEEP_DELETE=true` — server-only, optional: lets the upload sweep delete (anything else = report only)
 
 ## CodeGraph
 The repo is indexed (`.codegraph/`). Query with `codegraph_explore` and `projectPath` set to this repo. Auto-sync runs through the file watcher; run `codegraph sync` only if symbols look missing.

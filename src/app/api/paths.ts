@@ -102,3 +102,6 @@ export const dashboardLayoutPath = () => "/dashboard/layout";
 export const uploadsPath = () => "/uploads";
 
 export const uploadPath = (uploadId: string) => apiPath`/uploads/${uploadId}`;
+
+// OPS-11: the daily storage sweep asks which bulletin files a record still uses (server only, internal secret).
+export const uploadsReferencedPath = () => "/internal/uploads/referenced";

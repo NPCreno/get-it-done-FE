@@ -66,6 +66,8 @@ export const UPLOAD_LIMITS: Record<UploadKind, { bytes: number; pixels: number; 
 };
 export const UPLOAD_HOST_SUFFIX = ".public.blob.vercel-storage.com";
 export const UPLOAD_PATH_PREFIX = "bulletin";
+/** OPS-11: addresses per "which are still recorded" call, and how old a stray file must be before the sweep deletes it. */
+export const UPLOAD_SWEEP = { referencedMax: 1000, graceHours: 24 } as const;
 export const BULLETIN_MESSAGES = {
   stale: "Your layout changed somewhere else. Reload to see it.",
   uploadLimit: "You have reached the limit for this kind of image. Delete one first.",
