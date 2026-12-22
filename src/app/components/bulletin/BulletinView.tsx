@@ -15,6 +15,7 @@ import FocusWidget from "./FocusWidget";
 import NoteWidget from "./NoteWidget";
 import PhoneDashboard, { WIDGET_NAME } from "./PhoneDashboard";
 import TextWidget from "./TextWidget";
+import WidgetBoundary from "@/app/components/errors/WidgetBoundary";
 import { useImageUpload } from "./useImageUpload";
 
 const BTN =
@@ -144,7 +145,7 @@ export default function BulletinView({ cards, projects, toast }: BulletinViewPro
   const projectName = (id?: string) => projects.find((p) => p.project_id === id)?.title ?? undefined;
   const nameOf = (w: Widget) => WIDGET_NAME(w, projectName(w.config.projectId));
 
-  const renderWidget = (w: Widget): ReactNode => {
+  const renderInner = (w: Widget): ReactNode => {
     switch (w.type) {
       case "board": {
         const name = projectName(w.config.projectId);
@@ -184,6 +185,17 @@ export default function BulletinView({ cards, projects, toast }: BulletinViewPro
         return cards[w.type];
     }
   };
+
+  // ARCH-04: one widget that throws shows its own fallback in its frame; the board and the other widgets stay.
+  // Today's cards already carry their boundary (DashboardView), so only the Bulletin-only widgets get one here.
+  const renderWidget = (w: Widget): ReactNode =>
+    w.type === "board" || w.type === "note" || w.type === "text" || w.type === "focus" ? (
+      <WidgetBoundary key={w.id} name={nameOf(w)}>
+        {renderInner(w)}
+      </WidgetBoundary>
+    ) : (
+      renderInner(w)
+    );
 
   const toggleHide = () => {
     const next = !hideStickers;

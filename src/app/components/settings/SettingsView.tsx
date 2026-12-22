@@ -20,7 +20,7 @@ const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] 
 /**
  * Board 11 (plan 55-R4b §2), at `/profileSettings` (the nav says "Settings"): Account, Appearance (board 20's
  * groups), Notifications, Password, FEAT-12's Recovery codes, then FEAT-07's two sections (not drawn), then Delete account. Log out lives
- * in the account menu (R1), not here. `page.tsx` wraps it in `MainLayout`.
+ * in the account menu (R1), not here. The signed-in layout wraps it in `MainLayout`.
  */
 export default function SettingsView() {
   const toast = useToastController();

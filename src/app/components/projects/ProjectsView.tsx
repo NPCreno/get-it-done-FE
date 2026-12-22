@@ -47,7 +47,7 @@ const isEmptyOverview = (d: ProjectsOverview) => d.projects.length === 0 && d.sh
 /**
  * The projects list (board 08, plan 55-R3b §1). One request (`/projects/overview`) feeds the subtitle, the tabs,
  * the week line, the rows and "Shared with me". Every row is a link to `/projects/[id]`; the old cards and
- * the view-project modal are gone. `/projects` wraps it in `MainLayout`.
+ * the view-project modal are gone. `/projects` renders inside the signed-in layout (`MainLayout`).
  */
 export default function ProjectsView() {
   const toast = useToastController();
