@@ -104,6 +104,9 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - `profileSettings/page.tsx` → `components/settings/SettingsView`: Account (name, username; read-only email; "Saved at HH:mm"; sends only a changed name or username through `PATCH /user/update/:id`), Appearance, Notifications (switches → `PATCH /users/me/preferences`, optimistic per switch with rollback + error toast; "Timer sound" = `soundFx`, which `timerService.setSoundEnabled` follows), Password ("Last changed in …" from `passwordChangedAt`; dialog → `POST /users/me/password`), API tokens and Connected apps (FEAT-07), Delete account (dialog → `POST /users/me/delete`, then `logOutAndLeave`).
 - Time zone: `useTimeZoneSync` in `MainLayout` reads `GET /users/me/preferences` and PATCHes the device's IANA zone when it differs, once per session (`sessionStorage` `gid_tz_synced`); never in `/demo`.
 
+## Feedback (FEAT-06)
+- Account menu → "Send feedback" → `/feedback?from=<page>` → `components/feedback/FeedbackView`: pick bug / idea / other, write 3 to 2,000 characters, Send → `POST /feedback {category, message, page?}` (201 with the BE's thank-you sentence). 404 = not on this backend yet; 429 = 10 an hour. Rules in `src/lib/feedback.ts`.
+
 ## Project chat (FEAT-05)
 - Sharing: the owner's project page (menu "Members", or "Manage" in About) opens → `chat/MembersDialog.tsx` → `getChatMembers()`, `addChatMember()`, `removeChatMember()` → BE `GET|POST /chat/projects/:project_id/members`, `DELETE /chat/projects/:project_id/members/:user_id`. Add by exact username; at most 20 members.
 - Shared with me: the projects list's "Shared with me" rows come from the overview's `shared`; the task creator still lists `getSharedProjects()` → BE `GET /chat/shared-projects`. Members see the title, color and owner, and the chat, never the tasks. Leave = remove yourself.

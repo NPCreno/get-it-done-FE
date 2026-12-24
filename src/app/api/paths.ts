@@ -102,6 +102,9 @@ export const emailVerificationPath = () => "/users/me/email-verification";
 export const emailVerificationResendPath = () => "/users/me/email-verification/resend";
 export const verifyEmailPath = () => "/auth/verify-email";
 
+// FEAT-06: send feedback as the signed-in user.
+export const feedbackPath = () => "/feedback";
+
 // FEAT-16 bulletin: my saved dashboard layout, and the sticker and background images I uploaded.
 export const dashboardLayoutPath = () => "/dashboard/layout";
 

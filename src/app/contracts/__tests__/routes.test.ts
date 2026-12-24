@@ -46,6 +46,7 @@ import {
   uploadsPath,
   uploadPath,
   uploadsReferencedPath,
+  feedbackPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -120,6 +121,7 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   accountEmailVerificationResend: { build: () => emailVerificationResendPath(), values: {} },
   authVerifyEmail: { build: () => verifyEmailPath(), values: {} },
   // FEAT-16 bulletin
+  feedbackCreate: { build: () => feedbackPath(), values: {} },
   dashboardLayout: { build: () => dashboardLayoutPath(), values: {} },
   dashboardLayoutUpdate: { build: () => dashboardLayoutPath(), values: {} },
   uploadsList: { build: () => uploadsPath(), values: {} },
