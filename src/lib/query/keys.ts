@@ -33,7 +33,10 @@ export function resourceOf(key: readonly unknown[]): string {
     if (b === "messages") return "chat.messages";
     return key.length > 3 ? "projects.detail" : "projects";
   }
-  if (area === "tasks") return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
+  if (area === "tasks") {
+    if (a === "search") return "tasks.search";
+    return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
+  }
   if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month", "review-month"].includes(a as string)) {
     return `analytics.${a as string}`;
   }
@@ -92,6 +95,11 @@ export const qk = {
   oauthGrants: (id: string) => [...u(id), "oauth-grants"] as const,
   /** FEAT-07d one consent request's check: the key holds exactly the forwarded parameters. */
   oauthCheck: (id: string, params: OAuthAuthorizeParams) => [...u(id), "oauth-check", params] as const,
+  /**
+   * FEAT-20 global search. Under `tasks`, so a task or project change (both invalidate `tasks`) refreshes an
+   * open search. `q` is the trimmed query exactly as sent.
+   */
+  search: (id: string, q: string, limit: number) => [...u(id), "tasks", "search", q, limit] as const,
   analytics: (id: string) => [...u(id), "analytics"] as const, // prefix
   summary: (id: string, w: TaskWindow) => [...u(id), "analytics", "summary", w.start, w.end] as const,
   // R6: every analytics key ends in the zone the request sends (`tz`), so a zone change is a new key.

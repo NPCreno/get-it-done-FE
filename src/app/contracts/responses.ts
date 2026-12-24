@@ -624,3 +624,34 @@ export const BoardFiltersSchema = z.object({
   sort: z.enum(BOARD_SORTS).default("manual"),
 });
 export type BoardFilters = z.infer<typeof BoardFiltersSchema>;
+
+/**
+ * FEAT-20 (BE FEAT-20a) `GET /search?q=&limit=`: my tasks (shared projects included, a repeating series once) and
+ * my projects (owned or shared) whose title or description holds every word, best title match first.
+ */
+export const SearchTaskSchema = z.object({
+  task_id: z.string(),
+  title: z.string(),
+  status: z.enum(TASK_STATUSES),
+  priority: z.enum(TASK_PRIORITIES).nullable(),
+  due_date: ApiDate.nullable(),
+  project_id: z.string().nullable(),
+  project_title: z.string().nullable(),
+  project_color: z.string().nullable(),
+  template_id: z.string().nullable(),
+});
+export const SearchProjectSchema = z.object({
+  project_id: z.string(),
+  title: z.string(),
+  color: z.string().nullable(),
+  status: z.enum(PROJECT_STATUSES),
+  shared: z.boolean(),
+});
+export const SearchResultSchema = z.object({
+  query: z.string(),
+  tasks: SearchTaskSchema.array(),
+  projects: SearchProjectSchema.array(),
+});
+export type SearchTask = z.infer<typeof SearchTaskSchema>;
+export type SearchProject = z.infer<typeof SearchProjectSchema>;
+export type SearchResult = z.infer<typeof SearchResultSchema>;

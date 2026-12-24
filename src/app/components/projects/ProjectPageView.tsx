@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Ellipsis, Folder } from "lucide-react";
@@ -10,6 +10,7 @@ import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
 import ChatPanel from "@/app/components/chat/ChatPanel";
 import MembersDialog from "@/app/components/chat/MembersDialog";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
+import LinkedTaskOpener from "@/app/components/search/LinkedTaskOpener";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
 import { RepeatingSection } from "@/app/components/repeating/RepeatingSection";
@@ -88,10 +89,16 @@ export default function ProjectPageView({ projectId }: { projectId: string }) {
   const now = useMemo(() => new Date(), [summaryQuery.dataUpdatedAt, tasksQuery.dataUpdatedAt]);
 
   const summary = summaryState.status === "ready" ? summaryState.data : null;
+  const editorOpen = editor.open;
+  const openLinked = useCallback((task: ITask) => editorOpen({ mode: "update", task }), [editorOpen]);
 
   return (
     <TaskToastContext.Provider value={toast}>
       <ToastHost controller={toast} />
+      {/* FEAT-20: a search result's link opens its task here. */}
+      <Suspense fallback={null}>
+        <LinkedTaskOpener rows={tasksState.status === "ready" ? tasksState.data : undefined} onOpen={openLinked} toast={toast} />
+      </Suspense>
       <div
         className={cn("-mt-2 flex flex-col gap-6 font-body text-base leading-6 md:mb-4 desk:mb-2", pageIn.active && PAGE_IN_CLASS)}
         onAnimationEnd={pageIn.onAnimationEnd}

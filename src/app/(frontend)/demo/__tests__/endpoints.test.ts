@@ -71,6 +71,8 @@ const ALLOW: Record<string, string> = {
   moveTask: "boards are on the projects page, not the dashboard",
   // RD-5 "My month" (/month) and the month card: /demo is Today only (plan 57b §1)
   reviewMonthSpec: "the month in review (/month) is not in the demo, which is Today only",
+  // FEAT-20 global search: the palette lives in MainLayout's top bar; the demo has no MainLayout
+  searchSpec: "global search is in the signed-in top bar only; the demo has no MainLayout",
   getReviewMonth: "the month in review (/month) is not in the demo, which is Today only",
   // FEAT-07d OAuth consent and connected apps (specs.ts and oauthRequests.ts)
   oauthGrantsSpec: "account settings are not in the demo",

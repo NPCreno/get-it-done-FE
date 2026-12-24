@@ -12,6 +12,7 @@ import ServerWakeBanner from "./ServerWakeBanner";
 import EmailVerifyBanner from "./verify/EmailVerifyBanner";
 import AppShell from "./shell/AppShell";
 import ShellPomodoro from "./shell/ShellPomodoro";
+import GlobalSearch from "./search/GlobalSearch";
 import { useAppearanceCookie } from "@/hooks/useAppearance";
 import { withCookieAppearance } from "@/lib/appearance";
 import { logOutAndLeave } from "@/lib/logOut";
@@ -65,7 +66,13 @@ export default function MainLayout({ children, wide = false }: { children: React
     <AppShell
       user={user}
       counts={{ notifications: unread, projects: chatUnread }}
-      topBarExtras={<ShellPomodoro />}
+      topBarExtras={
+        <>
+          {/* FEAT-20: search everything from any page (also Ctrl/Cmd+K and "/"). */}
+          <GlobalSearch />
+          <ShellPomodoro />
+        </>
+      }
       banner={
         <>
           <ServerWakeBanner />

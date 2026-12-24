@@ -38,6 +38,12 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Done moment: a task row's check (`DoneCheck`) → `useTaskDone` → `PATCH` task status Complete → toast "Done. That's N today." (N from `GET` completion trend) with Undo (status back to Pending).
 - Toasts: kit toast, bottom-right / bottom-centre, 5 s, pause on hover, Undo / Retry.
 
+## Global search (FEAT-20, BE FEAT-20a)
+- Every signed-in page: the top bar's Search button (`MainLayout` → `components/search/GlobalSearch`, before the Pomodoro mini; label and shortcut hint from 1200 px), Ctrl/Cmd+K anywhere, or "/" outside a field. The dead search box on Today is gone. Not in `/demo` (no `MainLayout`)
+- Palette (Radix dialog, `LAYER.dialog`): a combobox input with a listbox of Pages (matched on the device: `SEARCH_PAGES` labels and keywords), Projects and Tasks (`GET /search?q=&limit=6`, `useGlobalSearch`: 200 ms pause, from 2 characters, last answer kept while the next loads). Empty input lists every page. Arrows move (wrap), Enter opens, Esc closes, hover highlights
+- A project opens `/projects/:id`; a task opens its project's page, or Today when it has none, with `?task=` (`&series=` for a repeating task) and `LinkedTaskOpener` opens its editor (Today looks it up among all my tasks), then drops the parameters; a task it can't find shows the toast "Couldn't open that task"
+- Results: mine and shared projects' tasks (a repeating series once), projects I own or share ("Shared with you", Finished/Archived), best title match first
+
 ## Marketing pages (RD-6, plan 58)
 - `/` (signed out; signed in → `/dashboard`): `(marketing)/layout.tsx` (Field notes, device light/dark) → `page.tsx` → `MarketingHeader` + `RenderBlocks(homeBlocks)` from `home.content.ts`: hero (Today's wins preview), "At the end of the day, a wrap" (`#f`), "Watch your month fill in.", the five-item feature index, "How it works" (`#h`), the ctaBand. Every CTA goes to `/signup` or `/demo`. Below 1200 the header menu (`MarketingMenu`, a kit `Sheet`); below 768 the sticky CTA bar (`StickyCtaBar`). Footer: tagline and the Product column. No backend call except UX-03's `warmUp()`.
 - `/pricing` (open, signed in or out): `pricing/page.tsx` → `pricing.content.ts`: the Free plan ($0, "Free for now. No card needed."), board 05's five rows, Get Started Free / Try the Demo, three questions.
