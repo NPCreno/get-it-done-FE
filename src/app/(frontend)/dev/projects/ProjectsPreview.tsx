@@ -44,6 +44,19 @@ function next(weekday: number): number {
   return ahead;
 }
 
+/** Days to the next `weekday` after today (1 … 7): a weekly series' real next date, so tomorrow counts. */
+function nextWeekly(weekday: number): number {
+  return (weekday - new Date().getDay() + 7) % 7 || 7;
+}
+
+/** Days to today's date next month, or that month's last day when it is shorter. */
+function nextMonthly(): number {
+  const now = new Date();
+  const [y, m, d] = [now.getFullYear(), now.getMonth(), now.getDate()];
+  const lastDay = new Date(y, m + 2, 0).getDate();
+  return Math.round((Date.UTC(y, m + 1, Math.min(d, lastDay)) - Date.UTC(y, m, d)) / DAY);
+}
+
 const BOARD_08: [string, number, number, string, string | null][] = [
   ["Website refresh", 7, 12, "Write the About page draft", day(0)],
   ["Move flat", 9, 16, "Book the van for the 28th", day(last(5))],
@@ -143,11 +156,11 @@ const TASKS = [
   task("r1", "Check the site analytics", day(0, 9), null, {
     repeat: repeat("tpl-analytics", "Day", { dueToday: true, next: 1, missed: [-2] }),
   }),
-  task("r2", "Back up the CMS content", day(next(5)), null, {
-    repeat: repeat("tpl-backup", "Week", { days: ["Friday"], next: next(5) }),
+  task("r2", "Back up the CMS content", day(nextWeekly(5)), null, {
+    repeat: repeat("tpl-backup", "Week", { days: ["Friday"], next: nextWeekly(5) }),
   }),
   task("r3", "Send the monthly newsletter", day(0, 8), day(0, 9, 12), {
-    repeat: repeat("tpl-newsletter", "Month", { monthDay: new Date().getDate(), dueToday: true, doneToday: true, next: 30 }),
+    repeat: repeat("tpl-newsletter", "Month", { monthDay: new Date().getDate(), dueToday: true, doneToday: true, next: nextMonthly() }),
   }),
   task("t1", "Write the About page draft", day(0), null, { priority: "High", subtasks: [1, 4] }),
   task("t2", "Pick three photos for the homepage", day(0, 12, 30)),

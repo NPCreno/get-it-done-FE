@@ -457,8 +457,8 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     expect(masterFileName("/developer/get-it-done/cover.webp")).toBe("get-it-done-cover.png");
     expect(masterFileName("/developer/stash-it/budgets.webp")).toBe("stash-it-budgets.png");
     const shots = portfolioShots(CODE_DEVELOPER);
-    expect(shots).toHaveLength(13);
-    expect(new Set(shots.map((s) => s.filename)).size).toBe(13);
+    expect(shots).toHaveLength(17);
+    expect(new Set(shots.map((s) => s.filename)).size).toBe(17);
     // The capture script's rule: `get-it-done/cover.webp` → `get-it-done-cover.png`.
     for (const s of shots) expect(s.filename).toBe(`${s.staticSrc.replace(/^\/developer\//, "").replace(".webp", "").replace("/", "-")}.png`);
     expect(shots.find((s) => s.filename === "get-it-done-cover.png")).toMatchObject({ caption: "Today", width: 2880, height: 1800 });
@@ -467,9 +467,9 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
   it("uploads each master once, links every row (the upload wins, staticSrc stays), then a second run changes nothing", async () => {
     const { api, docs, calls } = cms();
     const first = await attachPortfolioMedia(api, CODE_DEVELOPER);
-    expect(first.uploaded).toHaveLength(13);
+    expect(first.uploaded).toHaveLength(17);
     expect(first.linked).toEqual([
-      { slug: "get-it-done", rows: 9, draft: false },
+      { slug: "get-it-done", rows: 13, draft: false },
       { slug: "stash-it", rows: 4, draft: false },
     ]);
     expect(calls.updates).toEqual([
@@ -482,8 +482,8 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     expect(calls.uploads[0]).toMatchObject({ filename: "get-it-done-cover.png", alt: shotsOf("get-it-done")[0].alt, caption: "Today" });
 
     const second = await attachPortfolioMedia(api, CODE_DEVELOPER);
-    expect(second).toEqual({ uploaded: [], reused: [], missing: [], linked: [], kept: 13 });
-    expect(calls.uploads).toHaveLength(13);
+    expect(second).toEqual({ uploaded: [], reused: [], missing: [], linked: [], kept: 17 });
+    expect(calls.uploads).toHaveLength(17);
     expect(calls.updates).toHaveLength(2);
   });
 
@@ -493,7 +493,7 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     const r = await attachPortfolioMedia(api, CODE_DEVELOPER);
     expect(r.reused).toEqual(["get-it-done-cover.png"]);
     expect(calls.uploads.map((u) => u.filename)).not.toContain("get-it-done-cover.png");
-    expect(r.uploaded).toHaveLength(12);
+    expect(r.uploaded).toHaveLength(16);
   });
 
   it("never overwrites a row that has an upload; a newer draft gets the change as a draft only", async () => {
@@ -504,7 +504,7 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     expect(docs[0].media!.images![0].image).toBe(7);
     expect(r.kept).toBe(1);
     expect(r.linked).toEqual([
-      { slug: "get-it-done", rows: 8, draft: false },
+      { slug: "get-it-done", rows: 12, draft: false },
       { slug: "stash-it", rows: 4, draft: true },
     ]);
     expect(calls.updates).toEqual([
@@ -519,7 +519,7 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     const { api, docs, calls } = cms({ "stash-it": { media: own as Stored["media"] } }, new Set(["get-it-done-cover.png"]));
     const r = await attachPortfolioMedia(api, CODE_DEVELOPER);
     expect(r.uploaded).toEqual(["get-it-done-cover.png"]);
-    expect(r.missing).toHaveLength(8);
+    expect(r.missing).toHaveLength(12);
     expect(r.linked).toEqual([{ slug: "get-it-done", rows: 1, draft: false }]);
     expect(docs[1].media).toBe(own);
     expect(docs[0].media!.images!.filter((i) => i.image).length).toBe(1);
@@ -532,8 +532,8 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
   it("prints counts and file names only", async () => {
     const { api } = cms({ "stash-it": { _status: "draft" } });
     const lines = describePortfolioMedia(await attachPortfolioMedia(api, CODE_DEVELOPER));
-    expect(lines[0]).toMatch(/^uploaded 13: get-it-done-cover\.png, /);
-    expect(lines.at(-1)).toBe("linked 13 rows (get-it-done 9, stash-it 4 (draft)); 0 already had an upload");
+    expect(lines[0]).toMatch(/^uploaded 17: get-it-done-cover\.png, /);
+    expect(lines.at(-1)).toBe("linked 17 rows (get-it-done 13, stash-it 4 (draft)); 0 already had an upload");
     expect(lines.join("\n")).not.toMatch(/postgres|secret|token|https?:/i);
   });
 
