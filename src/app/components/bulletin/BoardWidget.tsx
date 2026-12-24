@@ -5,6 +5,7 @@ import { useBoardTasks } from "@/lib/query/boards";
 import { DASH_CARD, DASH_CH, DASH_CS } from "@/app/components/dashboard/dashClasses";
 import { CardStatus } from "@/app/components/dashboard/CardStatus";
 import { loadStateOf } from "@/lib/query/loadState";
+import { isRepeatRow, localDate, missedText, repeatMeta } from "@/lib/repeating";
 
 const PRIORITY_ORDER = { High: 0, Medium: 1, Low: 2 } as const;
 
@@ -26,6 +27,7 @@ export default function BoardWidget({ id, projectId, name }: { id: string; proje
     return { open: openTasks, done: tasks.length - openTasks.length };
   }, [q?.data]);
   const headingId = `bw-board-${id}`;
+  const today = localDate();
   return (
     <section aria-labelledby={headingId} className={`${DASH_CARD} flex h-full flex-col gap-2.5 p-4`}>
       <div className="flex items-baseline justify-between gap-2">
@@ -49,6 +51,9 @@ export default function BoardWidget({ id, projectId, name }: { id: string; proje
               <span className={DASH_CS}>
                 {t.priority}
                 {t.status === "Overdue" ? " · Overdue" : ""}
+                {/* Dec 24 feedback: a repeating task says which day it is due. */}
+                {isRepeatRow(t) ? ` · ${repeatMeta(t, undefined, today).text}` : ""}
+                {isRepeatRow(t) && t.repeat.missed.length > 0 ? ` · ${missedText(t.repeat.missed.length)}` : ""}
               </span>
             </li>
           ))}

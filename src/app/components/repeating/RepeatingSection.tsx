@@ -15,6 +15,7 @@ import {
   doneToday,
   readCollapsed,
   repeatCounts,
+  localDate,
   repeatMeta,
   repeatView,
   sortRepeating,
@@ -133,7 +134,7 @@ export function RepeatTaskRow({
   const [open, setOpen] = useState(false);
   const due = task.repeat.due_today;
   const isDone = due && (done.done || doneToday(task));
-  const meta = repeatMeta(task);
+  const meta = repeatMeta(task, undefined, localDate());
   const subs = subtaskText({ subInstances: task.subInstances ?? [] });
   const subsId = `rsubs-${task.task_id}`;
 

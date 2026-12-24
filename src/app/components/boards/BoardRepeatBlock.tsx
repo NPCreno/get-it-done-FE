@@ -19,6 +19,7 @@ import {
   doneToday,
   openToday,
   readCollapsed,
+  localDate,
   repeatMeta,
   repeatView,
   sortRepeating,
@@ -113,7 +114,7 @@ function BoardRepeatRow({ task, actions, toast }: { task: RepeatTask; actions: C
   const doneHook = useTaskDone(task as ITask, { onError: (m) => toast?.error("Something Went Wrong", m) });
   const due = task.repeat.due_today;
   const isDone = due && (doneHook.done || doneToday(task));
-  const meta = repeatMeta(task);
+  const meta = repeatMeta(task, undefined, localDate());
   const subs = subtaskText({ subInstances: task.subInstances ?? [] });
   return (
     <li className="flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5">

@@ -17,6 +17,8 @@ import { useTaskDone } from './tasks/useTaskDone';
 import { DoneCheck } from './ui/DoneCheck';
 import { doneTitleClasses } from './ui/doneMoment';
 import { PILL_BASE, PILL_PRIORITY, ROW_PRIORITY_EDGE } from './dashboard/dashClasses';
+import { Clock, Repeat } from 'lucide-react';
+import { copyDue } from '@/lib/repeating';
 
 /** UX-06: on a device without hover (phones, tablets) the hover-only Delete button is always shown. */
 export const TOUCH_SHOWS = "[@media(hover:none)]:opacity-100";
@@ -167,6 +169,9 @@ export function TaskItem({
   const priorityColor = ROW_PRIORITY_EDGE[task.priority as string] ?? '';
   // Visible text next to the title so priority never depends on colour alone.
   const priorityChipColor = PILL_PRIORITY[task.priority as string];
+  // Dec 24 feedback: a repeating copy says which day it is due, so today's copy, a missed one and tomorrow's
+  // (same title) can be told apart.
+  const repeatDue = task.template_id ? copyDue(task.due_date) : null;
 
   return (
     <div className="w-full">
@@ -218,6 +223,14 @@ export function TaskItem({
                 </span>
               )}
               </div>
+              {repeatDue && (
+                <p className="inline-flex items-center gap-1 text-xs leading-4 text-th-ink-sub">
+                  <Repeat aria-hidden="true" strokeWidth={2.5} className="size-3 shrink-0" />
+                  <span className="sr-only">Repeats. </span>
+                  {repeatDue.late ? <Clock aria-hidden="true" strokeWidth={2} className="size-3 shrink-0" /> : null}
+                  <span className={repeatDue.late ? 'font-semibold' : undefined}>{repeatDue.text}</span>
+                </p>
+              )}
               {task.description && (
                 <p className="text-xs text-th-ink-faint truncate">
                   {task.description}
