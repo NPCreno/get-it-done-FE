@@ -152,12 +152,12 @@ describe("UX-06c (Qodo review)", () => {
 
   it("confirms sit above panels, scroll on short screens and announce the item", () => {
     const s = src("app/components/ui/overlay.tsx");
-    expect(s).toContain('const CONFIRM_LAYER = "z-[70]"');
+    expect(s).toContain("const CONFIRM_LAYER = LAYER.confirm;");
     expect(s).toContain("max-h-[calc(100dvh-2rem)] overflow-y-auto");
     expect(s).toContain("[@media(max-height:480px)]:overflow-visible");
     expect(s).toContain("<div className={SCROLL_BODY}>");
     expect(s).toMatch(/sr-only"> \{`\$\{subject\.kind\}: \$\{subjectFullName\(subject\.name\)\}`\}/);
-    expect(src("app/components/chat/ChatPanel.tsx")).toContain("z-[60]");
+    expect(src("app/components/chat/ChatPanel.tsx")).toContain("${LAYER.panel}");
   });
 });
 

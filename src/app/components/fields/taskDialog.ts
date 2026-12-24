@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { LAYER } from "@/app/components/ui/layers";
 
 /*
  * R5 (board 14): the "Add new task" dialog's copy, order and class strings, pure so they are tested.
@@ -63,7 +64,7 @@ export function firstInvalidField(errors: Partial<Record<string, unknown>>): Tas
 export const TASK_DIALOG_CLASSES = {
   /** The scrim; centres the dialog with 40 px above and below, or holds the sheet at the bottom. */
   overlay: cn(
-    "fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-scrim px-4 py-10",
+    `fixed inset-0 ${LAYER.dialog} grid place-items-center overflow-y-auto bg-scrim px-4 py-10`,
     "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-slow",
     "max-[599px]:items-end max-[599px]:justify-items-stretch max-[599px]:px-0 max-[599px]:pb-0 max-[599px]:pt-6"
   ),

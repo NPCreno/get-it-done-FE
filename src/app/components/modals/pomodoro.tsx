@@ -1,8 +1,9 @@
 "use client";
+import { useRef } from "react";
 import { useFormState } from "@/app/context/FormProvider";
 import { Dialog } from "@/app/components/shadcn/dialog";
 import { pomodoroStyleOf } from "@/lib/pomodoroStyle";
-import ConfirmationModal from "./confirmation";
+import { ConfirmDialog } from "@/app/components/ui/overlay";
 import DialTimer from "../pomodoro/DialTimer";
 import TicketTimer from "../pomodoro/TicketTimer";
 import HorizonTimer from "../pomodoro/HorizonTimer";
@@ -26,20 +27,24 @@ export default function PomodoroModal({ onClose }: PomodoroModalProps) {
   const ctl = usePomodoroController();
   const Face = FACES[pomodoroStyleOf(userData)];
   const pending = ctl.confirm.pending;
+  // Keeps the confirm's words while it fades out after Cancel or Switch.
+  const shown = useRef(pending);
+  if (pending) shown.current = pending;
+  const asked = shown.current ? titleCase(shown.current) : "";
 
   return (
     <>
-      {pending && (
-        <ConfirmationModal
-          onClose={ctl.confirm.cancel}
-          title={`Switch to ${titleCase(pending)}?`}
-          description={`Switching to ${titleCase(pending)} mode will reset the timer.`}
-          actions={[
-            { label: "Cancel", onClick: ctl.confirm.cancel, variant: "secondary" },
-            { label: "Switch", onClick: ctl.confirm.accept, variant: "primary" },
-          ]}
-        />
-      )}
+      {/* ARCH-03: the kit confirm (its own layer above the timer), not a one-off modal. */}
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(open) => { if (!open) ctl.confirm.cancel(); }}
+        title={`Switch to ${asked}?`}
+        body={`Switching to ${asked} mode will reset the timer.`}
+        cancelLabel="Cancel"
+        confirmLabel="Switch"
+        onConfirm={ctl.confirm.accept}
+        destructive={false}
+      />
       <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
         <Face ctl={ctl} />
       </Dialog>
