@@ -6,6 +6,7 @@
     "/admin/[[...segments]]": 625,
     "/auth/callback/[provider]": 240,
     "/dashboard": 400,
+    "/data-deletion": 210,
     "/demo": 375,
     "/developer": 185,
     "/developer/projects/[slug]": 185,

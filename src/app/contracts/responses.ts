@@ -446,14 +446,14 @@ export type EmailVerificationStatus = z.infer<typeof EmailVerificationStatusSche
 export const EmailVerifiedSchema = z.object({ alreadyVerified: z.boolean() });
 export type EmailVerified = z.infer<typeof EmailVerifiedSchema>;
 
-// --------------------------------------------- sign in with Google or Discord (FEAT-04b/04d, BE FEAT-04a)
+// --------------------------------------------- sign in with Google, Discord or Facebook (FEAT-04b/04c/04d, BE FEAT-04a/04c)
 
-const SocialProviderSchema = z.enum(["google", "discord"]);
+const SocialProviderSchema = z.enum(["google", "discord", "facebook"]);
 
 /** `GET /auth/social/providers`: the providers the BE has keys for. An unknown name is dropped. */
 export const SocialProvidersSchema = z.object({
   providers: z.array(z.string()).transform((list) =>
-    list.filter((p): p is "google" | "discord" => SocialProviderSchema.safeParse(p).success)
+    list.filter((p): p is z.infer<typeof SocialProviderSchema> => SocialProviderSchema.safeParse(p).success)
   ),
 });
 export type SocialProviders = z.infer<typeof SocialProvidersSchema>;
