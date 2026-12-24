@@ -19,6 +19,7 @@ import {
 } from "@/app/api/projectsRequests";
 import { getEmailVerification, getRecoveryCodes, getUser } from "@/app/api/userRequests";
 import { getApiTokens } from "@/app/api/tokensRequests";
+import { getIdentities } from "@/app/api/socialRequests";
 import { checkOAuthAuthorize, getOAuthGrants } from "@/app/api/oauthRequests";
 import type { OAuthAuthorizeParams } from "@/app/contracts/requests";
 import { getChatMembers, getChatMessagesPage, getChatUnread, getSharedProjects } from "@/app/api/chatRequests";
@@ -165,6 +166,12 @@ export const recoveryCodesSpec = (id: string) => ({
 export const emailVerificationSpec = (id: string) => ({
   queryKey: qk.emailVerification(id),
   queryFn: async ({ signal }: Ctx) => unwrap(await getEmailVerification({ signal })),
+});
+
+/** FEAT-04d connected sign-ins. */
+export const identitiesSpec = (id: string) => ({
+  queryKey: qk.identities(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getIdentities({ signal })),
 });
 
 /** FEAT-07d connected apps. */
