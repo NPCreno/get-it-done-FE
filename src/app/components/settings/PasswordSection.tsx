@@ -9,6 +9,10 @@ import { InlineAlert } from "@/app/components/ui/display";
 import { Dialog } from "@/app/components/ui/overlay";
 import type { ToastController } from "@/hooks/toastController";
 import { usePreferences, useChangePassword } from "@/lib/query/preferences";
+import { useIdentities } from "@/lib/query/identities";
+import { requestPasswordResetEmail } from "@/app/api/userRequests";
+import { useFormState } from "@/app/context/FormProvider";
+import { PASSWORDLESS_COPY } from "@/lib/socialSignIn";
 import { settled } from "@/lib/query/unwrap";
 import { accountErrorText } from "./AccountSection";
 import { SETTINGS_COPY, passwordChangedText } from "./settingsCopy";
@@ -30,7 +34,10 @@ export function passwordFormError(current: string, next: string): string | null 
  */
 export default function PasswordSection({ toast }: { toast: ToastController }) {
   const prefs = usePreferences();
+  const identities = useIdentities();
   const [open, setOpen] = useState(false);
+  // FEAT-04a: an account made with Google or Discord has no password: the reset email sets the first one.
+  if (identities.data?.hasPassword === false) return <SetPasswordByEmail toast={toast} />;
   const description = prefs.data ? passwordChangedText(prefs.data.passwordChangedAt) : " ";
   return (
     <SettingsSection id="settings-password" title={COPY.title} description={description}>
@@ -46,6 +53,36 @@ export default function PasswordSection({ toast }: { toast: ToastController }) {
           }}
         />
       ) : null}
+    </SettingsSection>
+  );
+}
+
+/**
+ * FEAT-04a: no current password to give, so the first password comes from the reset email (FEAT-02), which
+ * proves the inbox; the reset sets the account's `hasPassword`. Sent to the account's own email only.
+ */
+function SetPasswordByEmail({ toast }: { toast: ToastController }) {
+  const { userData } = useFormState();
+  const [pending, setPending] = useState(false);
+  const send = async () => {
+    if (!userData?.email || pending) return;
+    setPending(true);
+    const r = await requestPasswordResetEmail({ email: userData.email });
+    setPending(false);
+    if (r.ok) toast.success(PASSWORDLESS_COPY.linkSent);
+    else toast.error(r.message);
+  };
+  return (
+    <SettingsSection id="settings-password" title={COPY.title} description={PASSWORDLESS_COPY.passwordDescription}>
+      <Button
+        variant="secondary"
+        className="self-start"
+        disabled={pending || !userData?.email}
+        aria-busy={pending || undefined}
+        onClick={() => void send()}
+      >
+        {PASSWORDLESS_COPY.setPassword}
+      </Button>
     </SettingsSection>
   );
 }

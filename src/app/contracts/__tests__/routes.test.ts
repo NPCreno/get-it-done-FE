@@ -53,6 +53,8 @@ import {
   identityStartPath,
   identityCallbackPath,
   identityPath,
+  accountDeleteSocialStartPath,
+  accountDeleteSocialPath,
   feedbackPath,
   searchPath,
 } from "../../api/paths";
@@ -135,6 +137,8 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   identityStart: { build: () => identityStartPath(ID), values: { provider: ID } },
   identityCallback: { build: () => identityCallbackPath(ID), values: { provider: ID } },
   identityRemove: { build: () => identityPath(ID), values: { provider: ID } },
+  accountDeleteSocialStart: { build: () => accountDeleteSocialStartPath(ID), values: { provider: ID } },
+  accountDeleteSocial: { build: () => accountDeleteSocialPath(ID), values: { provider: ID } },
   // FEAT-16 bulletin
   feedbackCreate: { build: () => feedbackPath(), values: {} },
   dashboardLayout: { build: () => dashboardLayoutPath(), values: {} },

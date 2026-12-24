@@ -8,6 +8,10 @@ import { InlineAlert } from "@/app/components/ui/display";
 import { Dialog } from "@/app/components/ui/overlay";
 import { logOutAndLeave } from "@/lib/logOut";
 import { useDeleteAccount } from "@/lib/query/preferences";
+import { useIdentities } from "@/lib/query/identities";
+import { startSocial } from "@/app/api/socialRequests";
+import { ProviderIcon } from "@/app/components/social/ProviderIcon";
+import { PASSWORDLESS_COPY, SOCIAL_COPY, type SocialProvider } from "@/lib/socialSignIn";
 import { settled } from "@/lib/query/unwrap";
 import { accountErrorText } from "./AccountSection";
 import { SETTINGS_COPY } from "./settingsCopy";
@@ -35,6 +39,76 @@ export default function DeleteAccountSection() {
  * takes focus. Success logs out and goes to `/`.
  */
 export function DeleteAccountDialog({ onClose, leave = logOutAndLeave }: { onClose: () => void; leave?: () => Promise<void> }) {
+  const identities = useIdentities();
+  // FEAT-04a: no password to type: confirm by signing in with a connected provider (the BE checks it is that
+  // account, then deletes as the password form does; the callback page goes to `/`).
+  const data = identities.data;
+  if (data?.hasPassword === false) {
+    const usable = data.items.map((i) => i.provider).filter((p) => data.providers.includes(p));
+    return <PasswordlessDeleteDialog providers={usable} onClose={onClose} />;
+  }
+  return <PasswordDeleteDialog onClose={onClose} leave={leave} />;
+}
+
+function PasswordlessDeleteDialog({ providers, onClose }: { providers: SocialProvider[]; onClose: () => void }) {
+  const [pending, setPending] = useState<SocialProvider | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const keepRef = useRef<HTMLButtonElement>(null);
+  const go = async (p: SocialProvider) => {
+    setPending(p);
+    setError(null);
+    const r = await startSocial(p, "delete");
+    if (r.ok) {
+      window.location.assign(r.data.url);
+      return;
+    }
+    setPending(null);
+    setError(r.message || SOCIAL_COPY.startFailed);
+  };
+  return (
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o && pending === null) onClose();
+      }}
+      title={COPY.dialogTitle}
+      description={COPY.dialogBody}
+      initialFocusRef={keepRef}
+    >
+      <div className="flex flex-col gap-4">
+        {error ? (
+          <InlineAlert tone="error">
+            {error}
+          </InlineAlert>
+        ) : null}
+        <p className="text-sm leading-5 text-secondary">
+          {providers.length > 0 ? PASSWORDLESS_COPY.deleteIntro : PASSWORDLESS_COPY.noProvider}
+        </p>
+        <div className="mt-2 flex flex-wrap justify-end gap-2">
+          <DialogClose asChild>
+            <Button ref={keepRef} variant="ghost">
+              {COPY.keep}
+            </Button>
+          </DialogClose>
+          {providers.map((p) => (
+            <Button
+              key={p}
+              variant="destructive"
+              disabled={pending !== null}
+              aria-busy={pending === p || undefined}
+              onClick={() => void go(p)}
+            >
+              <ProviderIcon provider={p} />
+              {PASSWORDLESS_COPY.deleteWith(p)}
+            </Button>
+          ))}
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+function PasswordDeleteDialog({ onClose, leave }: { onClose: () => void; leave: () => Promise<void> }) {
   const del = useDeleteAccount();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
