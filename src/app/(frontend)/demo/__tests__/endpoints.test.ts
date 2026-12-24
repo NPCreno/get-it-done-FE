@@ -96,6 +96,7 @@ const ALLOW: Record<string, string> = {
   requestPasswordResetEmail: "FEAT-02: the signed-out reset email goes to the same-origin BFF route, never the transport",
   confirmPasswordReset: "FEAT-02: the email link's reset goes to the same-origin BFF route, never the transport",
   emailVerificationSpec: "FEAT-13: the confirm-email banner is not in the demo; the query is disabled while a transport is installed",
+  identitiesSpec: "FEAT-04d: Connected accounts is not in the demo; the query is disabled while a transport is installed",
   getEmailVerification: "FEAT-13: the confirm-email banner is not in the demo; the query is disabled while a transport is installed",
   resendEmailVerification: "FEAT-13: the banner's Resend button never renders in the demo (its status query is disabled)",
   confirmEmailVerification: "FEAT-13: the email link's confirm goes to the same-origin BFF route, never the transport",

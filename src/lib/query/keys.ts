@@ -19,6 +19,7 @@ export function resourceOf(key: readonly unknown[]): string {
   if (area === "api-tokens") return "apiTokens";
   if (area === "recovery-codes") return "recoveryCodes";
   if (area === "email-verification") return "emailVerification";
+  if (area === "identities") return "identities";
   if (area === "oauth-grants") return "oauthGrants";
   if (area === "oauth-check") return "oauth.check";
   if (area === "board-filters") return "boardFilters";
@@ -89,6 +90,8 @@ export const qk = {
   recoveryCodes: (id: string) => [...u(id), "recovery-codes"] as const,
   /** FEAT-13 whether the account confirmed its email. */
   emailVerification: (id: string) => [...u(id), "email-verification"] as const,
+  /** FEAT-04d the account's connected sign-ins (Google, Discord). Never a token. */
+  identities: (id: string) => [...u(id), "identities"] as const,
   /** FEAT-07 the user's personal access tokens. List items only: a secret is never cached. */
   apiTokens: (id: string) => [...u(id), "api-tokens"] as const,
   /** FEAT-07d the user's connected apps (OAuth grants). Never a token. */

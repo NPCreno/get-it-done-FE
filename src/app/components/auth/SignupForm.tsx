@@ -13,6 +13,7 @@ import { InlineAlert } from "@/app/components/ui/display";
 import WakeHint from "./WakeHint";
 import { PasswordField } from "./PasswordField";
 import { AUTH_INLINE_LINK, AUTH_SMALL, AuthAltLine, AuthTitle } from "./AuthLayout";
+import SocialButtons from "@/app/components/social/SocialButtons";
 import { SIGNED_UP_COPY, SIGNUP_COPY, passwordHint, showTermsLine } from "./authCopy";
 import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
 
@@ -162,6 +163,8 @@ export default function SignupForm({
           </p>
         ) : null}
       </form>
+      {/* FEAT-04b: sign up with Google / Discord, only when the BE has their keys. */}
+      <SocialButtons disabled={pending} />
       <AuthAltLine alt={{ lead: SIGNUP_COPY.altLead, label: SIGNUP_COPY.altLink, href: loginHref }} />
     </>
   );
