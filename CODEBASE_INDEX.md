@@ -23,6 +23,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(frontend)/(routes)/dashboard/page.tsx` — dashboard: `<DashboardView/>` only (the shell is the segment layout's)
 - `src/app/(frontend)/(routes)/projects/page.tsx` — projects: `<ProjectsView/>` in `Suspense` only
 - `src/app/(frontend)/(routes)/notifications/page.tsx` — renders `components/notifications/NotificationsView` (R4, board 10) in `Suspense`
+- `src/app/(frontend)/(routes)/feedback/page.tsx` — renders `components/feedback/FeedbackView` (FEAT-06)
 - `src/app/(frontend)/(routes)/profileSettings/page.tsx` — renders `components/settings/SettingsView` (R4, board 11)
 - `src/app/(frontend)/(routes)/month/page.tsx` — RD-5 "My month": renders `components/month/MonthReviewView` (board 19) in `Suspense` (`?month=`)
 - `src/app/(frontend)/dev/r5/` — dev only (`page.dev.tsx`, `R5Preview.tsx`): board 14's task creator frames with the board's data (`?page=kit|empty|recurring|errors`; `CalendarTodayContext` pins today to 16 Nov 2026)
@@ -124,6 +125,7 @@ Layout and navigation
 Dashboard and data display
 - `taskItem.tsx` — task row with status and subtasks
 - `notifications/` (R4, board 10) — `NotificationsView` (tabs in `?tab=`, day groups, infinite scroll, Clear all), `NotificationRow` (link only to the FE's own routes, else a button), `notificationCopy.ts` (copy, icons, `groupNotifications`, tab helpers)
+- `feedback/` (FEAT-06) — `FeedbackView` (the Feedback page; copy and rules in `src/lib/feedback.ts`, request in `api/feedbackRequests.ts`, schemas in `contracts/feedback.ts`)
 - `settings/` (R4, board 11) — `SettingsView`, `SettingsSection` (`section.set` layout), `AccountSection`, `AppearanceSection` (board 20 theme cards, board 11 Mode cards, the 17D picker), `NotificationPrefsSection` (switches + Timer sound), `PasswordSection` (+ `ChangePasswordDialog`), `RecoveryCodesSection` (+ `RecoveryCodesDialog`, FEAT-12), `DeleteAccountSection` (+ `DeleteAccountDialog`), `settingsCopy.ts`
 - `chat/` (FEAT-05): `ChatPanel.tsx` (side panel: `role="log"` message list, load older, composer, delete), `MembersDialog.tsx` (owner: list, add by username, remove), (R3: "Shared with me", Members, Chat and Leave moved to the project page), `UnreadBadge.tsx` (FEAT-08 unread count with an accessible name)
 - `src/lib/chatSocket.ts`, `useChatRoom.ts` — the managed chat WebSocket (one per tab) and the hook that keeps a project's message cache live; `src/lib/query/chat.ts` (members, shared projects, messages, the four mutations), `chatCache.ts` (pure message-cache helpers), `chatUnread.ts` (FEAT-08 pure unread helpers: `formatUnread`, `selectUnread`, optimistic clear/restore); `chat.ts` also holds `useChatUnread`, `useMarkChatRead`, `useMarkChatReadWhileOpen` and the per-tab open-chats store; `src/app/api/chatRequests.ts`
