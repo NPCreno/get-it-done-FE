@@ -33,6 +33,8 @@ describe("LEGAL-01: /privacy and /terms", () => {
     const text = JSON.stringify(privacy);
     for (const vendor of ["Vercel", "Render", "Neon", "Brevo"]) expect(text).toContain(vendor);
     expect(text).toContain("30 days");
+    // PERF-03: the Web Vitals beacon is disclosed.
+    expect(text).toContain("how quickly the page loaded");
   });
 
   it("metadata has the page's own canonical URL", () => {
