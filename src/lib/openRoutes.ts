@@ -9,8 +9,9 @@
  * UPD-01: `/updates` and each `/updates/x.y.z` (a prefix), the public release history.
  * FEAT-13: `/verify-email`, the confirmation email's page. Open for the same reason as `/reset-password`, and
  * because the link may be opened signed out, on another device.
+ * LEGAL-01: `/privacy` and `/terms`, readable signed in or not (sign-in providers link to them).
  */
-export const openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/developer", "/reset-password", "/updates", "/verify-email"] as const;
+export const openRoutes = ["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/developer", "/reset-password", "/updates", "/verify-email", "/privacy", "/terms"] as const;
 
 /** `/demo` and `/demo/x` are open; `/demonstration` and `/dashboard` are not. */
 export function isOpenRoute(pathname: string): boolean {

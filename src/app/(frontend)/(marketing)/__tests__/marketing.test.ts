@@ -155,11 +155,13 @@ describe("RD-6 §8.4: header and footer", () => {
     expect(s).toContain('href="/#h"');
   });
 
-  it("the footer is minimal: the tagline and Product only, no Company or Legal", () => {
+  it("the footer is minimal: the tagline, Product and Legal (LEGAL-01), no Company", () => {
     const s = html(createElement(MarketingFooter));
     expect(s).toContain("A task tracker that keeps score kindly.");
     expect(s).toContain(">Product<");
-    expect(s).not.toMatch(/Company<|Legal</);
+    expect(s).toContain(">Legal<");
+    expect(s).not.toMatch(/Company</);
+    for (const href of ["/privacy", "/terms"]) expect(s).toContain(`href="${href}"`);
     for (const href of ["/demo", "/pricing", "/login", "/signup"]) expect(s).toContain(`href="${href}"`);
     expect(s).not.toContain('href="#"');
   });

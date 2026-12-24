@@ -10,5 +10,5 @@ describe("D7 + RD-6 + DEV-01c + FEAT-02 + UPD-01: isOpenRoute", () => {
     (p) => expect(isOpenRoute(p)).toBe(false)
   );
   it("is the demo, /pricing, the SEO metadata routes, the developer portfolio, the reset link's page and the release history", () =>
-    expect([...openRoutes]).toEqual(["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/developer", "/reset-password", "/updates", "/verify-email"]));
+    expect([...openRoutes]).toEqual(["/demo", "/pricing", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/developer", "/reset-password", "/updates", "/verify-email", "/privacy", "/terms"]));
 });
