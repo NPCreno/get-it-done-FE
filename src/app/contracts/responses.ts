@@ -436,6 +436,16 @@ export type PasswordResetStatus = z.infer<typeof PasswordResetStatusSchema>;
 export const PasswordResetConfirmedSchema = z.object({});
 export type PasswordResetConfirmed = z.infer<typeof PasswordResetConfirmedSchema>;
 
+// --------------------------------------------------------- email verification (FEAT-13, BE FEAT-13a)
+
+/** `GET /users/me/email-verification`: whether the signed-in account confirmed its email. */
+export const EmailVerificationStatusSchema = z.object({ verified: z.boolean(), emailEnabled: z.boolean() });
+export type EmailVerificationStatus = z.infer<typeof EmailVerificationStatusSchema>;
+
+/** `POST /auth/verify-email` (through the BFF) and `POST /users/me/email-verification/resend`. */
+export const EmailVerifiedSchema = z.object({ alreadyVerified: z.boolean() });
+export type EmailVerified = z.infer<typeof EmailVerifiedSchema>;
+
 // ------------------------------------------------------------------- chat (FEAT-05)
 
 /** A person in a project's chat: the owner or a member. */

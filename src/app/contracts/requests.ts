@@ -101,6 +101,10 @@ export const PasswordResetConfirmSchema = z.object({
   newPassword: CreateUserRequestSchema.shape.password,
 });
 export type PasswordResetConfirm = z.infer<typeof PasswordResetConfirmSchema>;
+
+/** FEAT-13 `POST /auth/verify-email` (public, through the BFF `/api/auth/verify-email`): the link's token only. */
+export const VerifyEmailRequestSchema = z.object({ token: PasswordResetToken });
+export type VerifyEmailRequest = z.infer<typeof VerifyEmailRequestSchema>;
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequestSchema>;
 
 /** No user_id: the backend takes the owner from the token. */

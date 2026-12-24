@@ -21,6 +21,7 @@ const publicRoutes = ["/login", "/signup", "/forgot-password"];
 // MUST be here, or the proxy would rotate the cookie before the handler runs.
 // FEAT-12: /api/auth/recover resets a forgotten password with a recovery code, signed out.
 // FEAT-02: /api/auth/password-reset/request and /confirm (a prefix) reset it by email link, signed out.
+// FEAT-13: /api/auth/verify-email confirms the email from the link, signed in or out (another device).
 const authApiRoutes = [
   "/api/auth/login",
   "/api/auth/signup",
@@ -28,6 +29,7 @@ const authApiRoutes = [
   "/api/auth/refresh",
   "/api/auth/recover",
   "/api/auth/password-reset",
+  "/api/auth/verify-email",
 ];
 // OPS-11: Vercel Cron calls these with no session; each handler checks `Authorization: Bearer CRON_SECRET` itself.
 const cronApiRoutes = ["/api/cron"];

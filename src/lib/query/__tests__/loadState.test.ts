@@ -112,6 +112,7 @@ describe("resourceOf: allowlisted labels, no key values", () => {
     [qk.today(U, "Asia/Manila", "2026-11-10"), "analytics.today"],
     [qk.month(U, "2026-11", "Asia/Manila"), "analytics.month"],
     [qk.boardFilters(U, P), "boardFilters"],
+    [qk.emailVerification(U), "emailVerification"],
   ];
   it.each(cases)("%j", (key, label) => {
     expect(resourceOf(key)).toBe(label);

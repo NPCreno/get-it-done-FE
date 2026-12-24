@@ -17,7 +17,7 @@ import {
   getProjectSummary,
   getProjectsOverview,
 } from "@/app/api/projectsRequests";
-import { getRecoveryCodes, getUser } from "@/app/api/userRequests";
+import { getEmailVerification, getRecoveryCodes, getUser } from "@/app/api/userRequests";
 import { getApiTokens } from "@/app/api/tokensRequests";
 import { checkOAuthAuthorize, getOAuthGrants } from "@/app/api/oauthRequests";
 import type { OAuthAuthorizeParams } from "@/app/contracts/requests";
@@ -159,6 +159,12 @@ export const apiTokensSpec = (id: string) => ({
 export const recoveryCodesSpec = (id: string) => ({
   queryKey: qk.recoveryCodes(id),
   queryFn: async ({ signal }: Ctx) => unwrap(await getRecoveryCodes({ signal })),
+});
+
+/** FEAT-13 whether the account confirmed its email. */
+export const emailVerificationSpec = (id: string) => ({
+  queryKey: qk.emailVerification(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getEmailVerification({ signal })),
 });
 
 /** FEAT-07d connected apps. */

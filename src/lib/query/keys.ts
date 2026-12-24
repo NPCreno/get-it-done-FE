@@ -18,6 +18,7 @@ export function resourceOf(key: readonly unknown[]): string {
   if (area === "preferences") return "preferences";
   if (area === "api-tokens") return "apiTokens";
   if (area === "recovery-codes") return "recoveryCodes";
+  if (area === "email-verification") return "emailVerification";
   if (area === "oauth-grants") return "oauthGrants";
   if (area === "oauth-check") return "oauth.check";
   if (area === "board-filters") return "boardFilters";
@@ -83,6 +84,8 @@ export const qk = {
   uploads: (id: string) => [...u(id), "uploads"] as const,
   /** FEAT-12 how many recovery codes are left. Never a code: the created set is never cached. */
   recoveryCodes: (id: string) => [...u(id), "recovery-codes"] as const,
+  /** FEAT-13 whether the account confirmed its email. */
+  emailVerification: (id: string) => [...u(id), "email-verification"] as const,
   /** FEAT-07 the user's personal access tokens. List items only: a secret is never cached. */
   apiTokens: (id: string) => [...u(id), "api-tokens"] as const,
   /** FEAT-07d the user's connected apps (OAuth grants). Never a token. */
