@@ -12,7 +12,7 @@ import { currentNext, safeNext } from "@/lib/safeNext";
 import { cn } from "@/lib/utils";
 import { PASSWORD_RESET_ENABLED } from "@/lib/passwordReset";
 import WakeHint from "./WakeHint";
-import SocialButtons from "@/app/components/social/SocialButtons";
+import SocialButtons from "@/app/components/social/SocialButtonsLazy";
 import { PasswordField } from "./PasswordField";
 import { AUTH_INLINE_LINK, AUTH_TEXT_LINK, AuthAltLine, AuthTitle } from "./AuthLayout";
 import { parseRetryAfter } from "@/lib/retryAfter";
