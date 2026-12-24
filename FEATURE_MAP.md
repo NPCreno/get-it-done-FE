@@ -153,6 +153,12 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Browsers report violations to `POST /api/csp-report`; each becomes one `[csp]` line in the Vercel logs.
 - `CSP_REPORT_ONLY=true` (Vercel env) switches the site policy to Report-Only.
 
+## Performance (PERF-01, PERF-03)
+- Signed-in pages get the profile and the preferences with the page's HTML (fetched on the server next to the backend), so the shell and Today don't wait on two browser round trips. Any server failure falls back to the browser fetching as before.
+- Today downloads Bulletin mode's code only for accounts in Bulletin mode (Legacy Today is 33 KiB lighter).
+- Real-visit Core Web Vitals (LCP, INP, CLS, FCP, TTFB) are logged as `[vitals]` lines in Vercel's runtime logs, route and rating only.
+- CI fails a PR that grows a page's first-load JS past its limit in `bundle-budget.json`.
+
 ## Upload sweep (OPS-11)
 - A daily Vercel Cron job (3 AM Manila) runs `GET /api/cron/upload-sweep` with `CRON_SECRET`; without the right secret it is a 404.
 - It lists the `bulletin/` folder in Vercel Blob, asks the backend which files an upload record still uses, and deletes the rest that are older than 24 h (at most 500 a run). CMS media is never touched.

@@ -1,5 +1,6 @@
 import { withPayload } from '@payloadcms/next/withPayload';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants.js';
+import { BundleEntrypointsPlugin } from './scripts/bundle-entrypoints-plugin.mjs';
 
 // NEXT-16 (plan 61): `pnpm build` runs `next build --webpack` because /developer mobile LCP regresses under Turbopack
 // builds (Lighthouse Performance 90-92 vs 96-98); `next dev` uses Turbopack.
@@ -28,6 +29,12 @@ const nextConfig = (phase) => {
     poweredByHeader: false,
     // ARCH-04: two root layouts (site, CMS admin), so an unmatched URL gets `src/app/global-not-found.tsx`.
     experimental: { globalNotFound: true },
+    // PERF-03: a production client build records which JS each page loads (`.next/bundle-entrypoints.json`), read by
+    // `pnpm bundle:report` and the CI bundle budget. withPayload chains this function.
+    webpack: (webpackConfig, { isServer, dev }) => {
+      if (!isServer && !dev) webpackConfig.plugins.push(new BundleEntrypointsPlugin());
+      return webpackConfig;
+    },
     images: {
       // CMS-01: portfolio images uploaded to Vercel Blob.
       remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],

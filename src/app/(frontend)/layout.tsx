@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { FormProvider } from "../context/FormProvider";
 import { QueryProvider } from "../providers/QueryProvider";
 import AppearanceSync from "../components/AppearanceSync";
+import WebVitals from "../components/WebVitalsLazy";
 import { fontVariables } from "./fonts";
 import { siteUrl } from "@/lib/siteUrl";
 import { NONCE_HEADER } from "@/lib/csp";
@@ -31,6 +32,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: NO_FLASH_SCRIPT }} />
       </head>
       <body>
+        {/* PERF-03: Core Web Vitals from real visits, to the server log. */}
+        <WebVitals />
         <FormProvider>
           <AppearanceSync initialCookie={cookie}>
             <QueryProvider>{children}</QueryProvider>

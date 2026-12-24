@@ -13,7 +13,7 @@ import { InlineAlert } from "@/app/components/ui/display";
 import WakeHint from "./WakeHint";
 import { PasswordField } from "./PasswordField";
 import { AUTH_INLINE_LINK, AUTH_SMALL, AuthAltLine, AuthTitle } from "./AuthLayout";
-import SocialButtons from "@/app/components/social/SocialButtons";
+import SocialButtons from "@/app/components/social/SocialButtonsLazy";
 import { SIGNED_UP_COPY, SIGNUP_COPY, passwordHint, showTermsLine } from "./authCopy";
 import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
 
