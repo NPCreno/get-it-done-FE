@@ -41,6 +41,8 @@ export default function SocialCallbackView({ provider }: { provider: string }) {
     }
     void finishSocial(provider, params.code, params.state).then((r) => {
       if (r.ok && r.href && r.href.startsWith("/") && !r.href.startsWith("//")) {
+        // A deleted account leaves nothing of this session behind (like logOutAndLeave).
+        if (r.mode === "delete") localStorage.removeItem("pomodoroTimerState");
         window.location.replace(r.href);
         return;
       }
@@ -62,10 +64,19 @@ export default function SocialCallbackView({ provider }: { provider: string }) {
       {view.message === SOCIAL_COPY.cancelled ? (
         <AuthTitle title={SOCIAL_COPY.cancelled} />
       ) : (
-        <AuthTitle title={view.mode === "link" ? SOCIAL_COPY.linkFailedTitle : SOCIAL_COPY.failedTitle} subtitle={view.message} />
+        <AuthTitle
+          title={
+            view.mode === "link"
+              ? SOCIAL_COPY.linkFailedTitle
+              : view.mode === "delete"
+                ? SOCIAL_COPY.deleteFailedTitle
+                : SOCIAL_COPY.failedTitle
+          }
+          subtitle={view.message}
+        />
       )}
       <Button asChild size="lg" variant="secondary" className="w-full">
-        <Link href={socialBackHref(view.mode)}>{view.mode === "link" ? SOCIAL_COPY.backToSettings : SOCIAL_COPY.backToLogin}</Link>
+        <Link href={socialBackHref(view.mode)}>{view.mode === "link" || view.mode === "delete" ? SOCIAL_COPY.backToSettings : SOCIAL_COPY.backToLogin}</Link>
       </Button>
     </>
   );

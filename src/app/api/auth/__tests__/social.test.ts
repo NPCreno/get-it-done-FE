@@ -65,6 +65,26 @@ describe("POST /api/auth/social/start", () => {
     expect((await none.json()).code).toBe("TOKEN_MISSING");
   });
 
+  it("login keeps a consent-page next in its own cookie; anything else is dropped", async () => {
+    const next = "/oauth/authorize?client_id=gid_cli_x&state=y";
+    backendSays(200, { status: "success", data: { url: "https://accounts.google.com/o/oauth2/v2/auth", state: STATE } });
+    const kept = await start(post("/api/auth/social/start", { provider: "google", mode: "login", next }));
+    expect(cookieNamed(kept, "gid_social_next")).toContain(`gid_social_next=${encodeURIComponent(next)}`);
+    expect(cookieNamed(kept, "gid_social_next")).toMatch(/HttpOnly/i);
+    backendSays(200, { status: "success", data: { url: "https://accounts.google.com/o/oauth2/v2/auth", state: STATE } });
+    const dropped = await start(post("/api/auth/social/start", { provider: "google", mode: "login", next: "https://evil.example/" }));
+    expect(cookieNamed(dropped, "gid_social_next")).toMatch(/Max-Age=0/);
+  });
+
+  it("delete: the token goes to the BE's delete start route", async () => {
+    backendSays(200, { status: "success", data: { url: "https://accounts.google.com/o/oauth2/v2/auth", state: STATE } });
+    const res = await start(post("/api/auth/social/start", { provider: "google", mode: "delete" }, "access_token=tok"));
+    expect(res.status).toBe(200);
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.test/api/users/me/delete/google/start");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer tok");
+    expect(cookieNamed(res, "gid_social")).toContain(`gid_social=delete.google.${STATE}`);
+  });
+
   it("refuses an unknown provider, a cross-site call, and a URL that is not the provider's", async () => {
     expect((await start(post("/api/auth/social/start", { provider: "github", mode: "login" }))).status).toBe(400);
     const cross = post("/api/auth/social/start", { provider: "google", mode: "login" }, undefined, { "sec-fetch-site": "cross-site" });
@@ -125,6 +145,33 @@ describe("POST /api/auth/social/callback", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.test/api/users/me/identities/discord/callback");
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer tok");
     expect(cookieNamed(res, "access_token")).toBeUndefined();
+  });
+
+  it("login goes back to the kept consent page, checked again", async () => {
+    backendSays(200, { status: "success", data: { ...TOKENS, outcome: "signedIn" } });
+    const next = "/oauth/authorize?client_id=gid_cli_x";
+    const res = await callback(
+      post("/api/auth/social/callback", { provider: "google", code: "c", state: STATE }, `${cookie()}; gid_social_next=${encodeURIComponent(next)}`)
+    );
+    expect((await res.json()).href).toBe(next);
+    expect(cookieNamed(res, "gid_social_next")).toMatch(/Max-Age=0/);
+    backendSays(200, { status: "success", data: { ...TOKENS, outcome: "signedIn" } });
+    const forged = await callback(
+      post("/api/auth/social/callback", { provider: "google", code: "c", state: STATE }, `${cookie()}; gid_social_next=%2F%2Fevil.example`)
+    );
+    expect((await forged.json()).href).toBe("/dashboard");
+  });
+
+  it("delete: the BE deletes, the session cookies are cleared, and the browser goes home", async () => {
+    backendSays(200, { status: "success", data: { deletedAt: "2026-12-24T07:00:00.000Z", purgeAfter: "2027-01-23T07:00:00.000Z" } });
+    const res = await callback(
+      post("/api/auth/social/callback", { provider: "google", code: "c", state: STATE }, `${cookie("delete")}; access_token=tok`)
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ success: true, mode: "delete", href: "/" });
+    expect(fetchMock.mock.calls[0][0]).toBe("https://api.test/api/users/me/delete/google");
+    expect(cookieNamed(res, "access_token")).toMatch(/Max-Age=0/);
+    expect(cookieNamed(res, "refresh_token")).toMatch(/Max-Age=0/);
   });
 
   it("link with an expired token keeps the state cookie (the BE guard used nothing)", async () => {

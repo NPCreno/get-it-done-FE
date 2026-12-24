@@ -4,6 +4,8 @@
  * (`GET /auth/social/providers`); nothing here turns one on.
  */
 
+import { safeNext } from "./safeNext";
+
 /**
  * The BE's `API_CONTRACT.social` values this app needs (copied, so the whole contract JSON stays out of the
  * client bundle; `socialSignIn.test.ts` compares them with the vendored `api-contract.json`).
@@ -22,13 +24,17 @@ export const SOCIAL = {
     providerAlreadyLinked: "You already connected an account for this sign-in option. Disconnect it first.",
     linked: "Connected.",
     unlinked: "Disconnected.",
-    lastSignIn: "This is your only way to sign in. Set a password first (Forgot password on the sign-in page), then disconnect it.",
+    lastSignIn: "This is your only way to sign in. Set a password first (Settings, Password), then disconnect it.",
     wrongAccount: "This sign-in was started by another account.",
+    wrongIdentity: "That isn't the account connected to this Get It Done account.",
   },
 } as const;
 
 export type SocialProvider = "google" | "discord";
-export type SocialMode = "login" | "link";
+/** login: sign in; link: connect in Settings; delete: prove the account to delete it (no password). */
+export type SocialMode = "login" | "link" | "delete";
+
+export const isSocialMode = (v: unknown): v is SocialMode => v === "login" || v === "link" || v === "delete";
 
 export const SOCIAL_PROVIDERS: readonly SocialProvider[] = ["google", "discord"];
 
@@ -61,7 +67,7 @@ export function parseStateCookie(
   if (!v) return null;
   const [mode, provider, state, ...rest] = v.split(".");
   if (rest.length > 0) return null;
-  if ((mode !== "login" && mode !== "link") || !isSocialProvider(provider) || !STATE_RE.test(state ?? "")) return null;
+  if (!isSocialMode(mode) || !isSocialProvider(provider) || !STATE_RE.test(state ?? "")) return null;
   return { mode, provider, state };
 }
 
@@ -93,7 +99,8 @@ export const SOCIAL_COPY = {
   backToLogin: "Back to sign in",
   backToSettings: "Back to Settings",
   tryAgain: "Try again",
-  linkSignedOut: "Your session ended. Sign in again, then connect the account from Settings.",
+  linkSignedOut: "Your session ended. Sign in again, then try once more from Settings.",
+  deleteFailedTitle: "We couldn't delete your account",
 } as const;
 
 /** The BE's own sentences that may be shown as they are; anything else becomes fixed copy. */
@@ -106,12 +113,23 @@ export function socialErrorText(status: number, message: unknown): string {
   return SOCIAL.messages.stateInvalid;
 }
 
-/** After a successful callback: a fresh load of the dashboard, or Settings with the "connected" notice. */
-export function socialDoneHref(mode: SocialMode, provider: SocialProvider): string {
-  return mode === "link" ? `/profileSettings?connected=${provider}#${CONNECTED_SECTION_ID}` : "/dashboard";
+/**
+ * After a successful callback: a sign-in goes to the validated `next` (only the OAuth consent page, FEAT-07d)
+ * or the dashboard; a connection to Settings with the "connected" notice; a deleted account to the home page.
+ */
+export function socialDoneHref(mode: SocialMode, provider: SocialProvider, next?: string | null): string {
+  if (mode === "link") return `/profileSettings?connected=${provider}#${CONNECTED_SECTION_ID}`;
+  if (mode === "delete") return "/";
+  return safeNext(next);
 }
 
-export const socialBackHref = (mode: SocialMode | null): string => (mode === "link" ? "/profileSettings" : "/login");
+export const socialBackHref = (mode: SocialMode | null): string => (mode === null || mode === "login" ? "/login" : "/profileSettings");
+
+/**
+ * The login `next` the start route keeps for the callback (httpOnly, like the state): only a value `safeNext`
+ * accepts is stored, and it is checked again when read.
+ */
+export const SOCIAL_NEXT_COOKIE = "gid_social_next";
 
 export const CONNECTED_SECTION_ID = "settings-connected";
 
@@ -131,7 +149,7 @@ export const CONNECTED_COPY = {
   connectedToast: (p: SocialProvider) => `${providerLabel(p)} is connected. You can use it to sign in.`,
   disconnectedToast: (p: SocialProvider) => `${providerLabel(p)} is disconnected.`,
   loadFailed: "Couldn't load your connected accounts.",
-  noPassword: "You don't have a password yet. Set one with Forgot password before you disconnect your only sign-in.",
+  noPassword: "You don't have a password yet. Set one under Password before you disconnect your only sign-in.",
 } as const;
 
 export type CallbackParams =
@@ -153,3 +171,13 @@ export function readCallbackParams(w: Pick<Window, "location" | "history">): Cal
   if (!code || !state) return { kind: "incomplete" };
   return { kind: "ok", code, state };
 }
+
+/** FEAT-04a follow-up: an account made with Google or Discord has no password until it sets one. */
+export const PASSWORDLESS_COPY = {
+  passwordDescription: "You sign in with Google or Discord and have no password yet.",
+  setPassword: "Email me a link to set one",
+  linkSent: "Check your email for a link to set your password.",
+  deleteIntro: "You don't have a password, so confirm by signing in with the account connected here.",
+  deleteWith: (p: SocialProvider) => `Delete with ${providerLabel(p)}`,
+  noProvider: "Set a password first (Settings, Password), then delete your account with it.",
+} as const;

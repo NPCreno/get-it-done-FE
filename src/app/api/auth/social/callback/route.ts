@@ -4,13 +4,14 @@ import {
   isSocialProvider,
   parseStateCookie,
   SOCIAL_COPY,
+  SOCIAL_NEXT_COOKIE,
   SOCIAL_STATE_COOKIE,
   socialDoneHref,
   socialErrorText,
 } from "@/lib/socialSignIn";
-import { isSameOrigin, noStoreJson, parseSessionTokens, setSessionCookies } from "../../session";
-import { identityCallbackPath, socialCallbackPath } from "@/app/api/paths";
-import { accessTokenOf, clearStateCookie, forwardToBackend } from "../forward";
+import { clearSessionCookies, isSameOrigin, noStoreJson, parseSessionTokens, setSessionCookies } from "../../session";
+import { accountDeleteSocialPath, identityCallbackPath, socialCallbackPath } from "@/app/api/paths";
+import { accessTokenOf, clearNextCookie, clearStateCookie, forwardToBackend } from "../forward";
 
 /** UX-03: the backend may take up to a minute to wake. */
 export const maxDuration = 60;
@@ -21,8 +22,11 @@ const CODE_RE = /^[\x21-\x7e]{1,2048}$/;
  * FEAT-04b/04d: `POST /api/auth/social/callback {provider, code, state}` from `/auth/callback/<provider>`. The
  * `state` must equal the one in the `gid_social` cookie this browser got from `/api/auth/social/start` (else the
  * provider's answer belongs to a sign-in started elsewhere). Login mode: BE `POST /auth/social/:provider/callback`
- * with the attested IP, then the session cookies (and the RD-3 appearance cookie), like `/api/auth/login`. Link
- * mode: BE `POST /users/me/identities/:provider/callback` with the caller's access token. Answers
+ * with the attested IP, then the session cookies (and the RD-3 appearance cookie), like `/api/auth/login`, and
+ * `href` is the `gid_social_next` consent page (checked again with `safeNext`) or the dashboard. Link mode: BE
+ * `POST /users/me/identities/:provider/callback` with the caller's access token. Delete mode: BE
+ * `POST /users/me/delete/:provider` with the access token; success clears the session cookies (the BE has
+ * already revoked every session) and `href` is `/`. Answers
  * `{success, mode, href}` (where to go next) or `{success: false, mode, message}`; never the BE's tokens.
  */
 export async function POST(req: NextRequest) {
@@ -52,15 +56,20 @@ export async function POST(req: NextRequest) {
   }
 
   const { mode } = cookie;
-  const token = mode === "link" ? accessTokenOf(req) : null;
-  if (mode === "link" && !token) {
+  const token = mode === "login" ? null : accessTokenOf(req);
+  if (mode !== "login" && !token) {
     return noStoreJson({ success: false, mode, message: SOCIAL_COPY.linkSignedOut }, 401);
   }
 
   const { status, body } =
     mode === "login"
       ? await forwardToBackend(req, socialCallbackPath(provider), { code, state }, null)
-      : await forwardToBackend(req, identityCallbackPath(provider), { code, state }, token);
+      : await forwardToBackend(
+          req,
+          mode === "link" ? identityCallbackPath(provider) : accountDeleteSocialPath(provider),
+          { code, state },
+          token
+        );
 
   // A TOKEN_* 401 comes from the BE guard before the state is used: keep the cookie so a retry can work.
   const tokenFailure = status === 401 && typeof body.code === "string" && body.code.startsWith("TOKEN_");
@@ -68,9 +77,10 @@ export async function POST(req: NextRequest) {
     return noStoreJson({ success: false, mode, message: SOCIAL_COPY.linkSignedOut, code: body.code }, 401);
   }
 
-  if (status === 200 && mode === "link") {
+  if (status === 200 && mode !== "login") {
     const res = noStoreJson({ success: true, mode, href: socialDoneHref(mode, provider) }, 200);
     clearStateCookie(res);
+    if (mode === "delete") clearSessionCookies(res);
     return res;
   }
 
@@ -84,9 +94,11 @@ export async function POST(req: NextRequest) {
     return res;
   }
 
-  const res = noStoreJson({ success: true, mode, href: socialDoneHref(mode, provider) }, 200);
+  const next = req.cookies.get(SOCIAL_NEXT_COOKIE)?.value ?? null;
+  const res = noStoreJson({ success: true, mode, href: socialDoneHref(mode, provider, next) }, 200);
   setSessionCookies(res, tokens);
   clearStateCookie(res);
+  clearNextCookie(res);
   const appearance = appearanceFromLogin(body.data);
   if (appearance) {
     res.cookies.set(APPEARANCE_COOKIE, cookieValue(appearance), {

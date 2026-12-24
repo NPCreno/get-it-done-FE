@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getClientIp } from "@/app/utils/clientIp";
-import { SOCIAL_STATE_COOKIE, SOCIAL_STATE_COOKIE_PATH, SOCIAL_STATE_MAX_AGE } from "@/lib/socialSignIn";
+import { SOCIAL_NEXT_COOKIE, SOCIAL_STATE_COOKIE, SOCIAL_STATE_COOKIE_PATH, SOCIAL_STATE_MAX_AGE } from "@/lib/socialSignIn";
 import { BACKEND_COLD_START_MS, backendAuthHeaders } from "../session";
 
 /**
@@ -45,8 +45,8 @@ export async function forwardToBackend(
 
 const secure = () => process.env.NODE_ENV === "production";
 
-export function setStateCookie(res: NextResponse, value: string): void {
-  res.cookies.set(SOCIAL_STATE_COOKIE, value, {
+export function setStateCookie(res: NextResponse, value: string, name: string = SOCIAL_STATE_COOKIE): void {
+  res.cookies.set(name, value, {
     httpOnly: true,
     secure: secure(),
     // Lax, not Strict: the cookie is set by our page and read by our page's fetch after the provider's
@@ -57,8 +57,8 @@ export function setStateCookie(res: NextResponse, value: string): void {
   });
 }
 
-export function clearStateCookie(res: NextResponse): void {
-  res.cookies.set(SOCIAL_STATE_COOKIE, "", {
+export function clearStateCookie(res: NextResponse, name: string = SOCIAL_STATE_COOKIE): void {
+  res.cookies.set(name, "", {
     httpOnly: true,
     secure: secure(),
     sameSite: "lax",
@@ -66,3 +66,7 @@ export function clearStateCookie(res: NextResponse): void {
     maxAge: 0,
   });
 }
+
+/** The login `next` (already `safeNext`-checked) rides next to the state; a start without one clears it. */
+export const setNextCookie = (res: NextResponse, next: string) => setStateCookie(res, next, SOCIAL_NEXT_COOKIE);
+export const clearNextCookie = (res: NextResponse) => clearStateCookie(res, SOCIAL_NEXT_COOKIE);

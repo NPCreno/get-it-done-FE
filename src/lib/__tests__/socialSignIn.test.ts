@@ -21,6 +21,7 @@ describe("FEAT-04b socialSignIn", () => {
   });
 
   it("the state cookie round-trips and rejects anything else", () => {
+    expect(parseStateCookie(stateCookieValue("delete", "google", "abc"))).toEqual({ mode: "delete", provider: "google", state: "abc" });
     const v = stateCookieValue("link", "discord", "abc_DEF-123");
     expect(parseStateCookie(v)).toEqual({ mode: "link", provider: "discord", state: "abc_DEF-123" });
     for (const bad of [undefined, "", "login.google", "x.google.abc", "login.github.abc", "login.google.a.b", "login.google.a b"])
@@ -44,6 +45,9 @@ describe("FEAT-04b socialSignIn", () => {
 
   it("where to go after a callback", () => {
     expect(socialDoneHref("login", "google")).toBe("/dashboard");
+    expect(socialDoneHref("login", "google", "/oauth/authorize?client_id=x")).toBe("/oauth/authorize?client_id=x");
+    expect(socialDoneHref("login", "google", "//evil.example")).toBe("/dashboard");
+    expect(socialDoneHref("delete", "google")).toBe("/");
     expect(socialDoneHref("link", "google")).toBe("/profileSettings?connected=google#settings-connected");
   });
 

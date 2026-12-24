@@ -135,6 +135,8 @@
     "identityStart": "/users/me/identities/:provider/start",
     "identityCallback": "/users/me/identities/:provider/callback",
     "identityRemove": "/users/me/identities/:provider",
+    "accountDeleteSocialStart": "/users/me/delete/:provider/start",
+    "accountDeleteSocial": "/users/me/delete/:provider",
     "tasksStreak": "/tasks/streak/:user_id",
     "tasksToday": "/tasks/today/:user_id",
     "tasksMonth": "/tasks/month/:user_id",
@@ -146,7 +148,8 @@
     "uploadsList": "/uploads",
     "uploadCreate": "/uploads",
     "uploadDelete": "/uploads/:id",
-    "uploadsReferenced": "/internal/uploads/referenced"
+    "uploadsReferenced": "/internal/uploads/referenced",
+    "search": "/search"
   },
   "dashboard": {
     "monthPattern": "^\\d{4}-(0[1-9]|1[0-2])$",
@@ -216,6 +219,42 @@
         "key",
         "label",
         "earnedAt"
+      ]
+    }
+  },
+  "search": {
+    "queryMin": 2,
+    "queryMax": 100,
+    "queryWordsMax": 5,
+    "limitDefault": 8,
+    "limitMax": 20,
+    "messages": {
+      "queryTooLong": "q must be at most 100 characters.",
+      "badLimit": "limit must be a whole number from 1 to 20."
+    },
+    "fields": {
+      "result": [
+        "query",
+        "tasks",
+        "projects"
+      ],
+      "task": [
+        "task_id",
+        "title",
+        "status",
+        "priority",
+        "due_date",
+        "project_id",
+        "project_title",
+        "project_color",
+        "template_id"
+      ],
+      "project": [
+        "project_id",
+        "title",
+        "color",
+        "status",
+        "shared"
       ]
     }
   },
@@ -1031,8 +1070,9 @@
       "providerAlreadyLinked": "You already connected an account for this sign-in option. Disconnect it first.",
       "linked": "Connected.",
       "unlinked": "Disconnected.",
-      "lastSignIn": "This is your only way to sign in. Set a password first (Forgot password on the sign-in page), then disconnect it.",
-      "wrongAccount": "This sign-in was started by another account."
+      "lastSignIn": "This is your only way to sign in. Set a password first (Settings, Password), then disconnect it.",
+      "wrongAccount": "This sign-in was started by another account.",
+      "wrongIdentity": "That isn't the account connected to this Get It Done account."
     },
     "fields": {
       "providers": [
