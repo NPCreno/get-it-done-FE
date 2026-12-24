@@ -123,6 +123,7 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   updateTaskApi: (i) => [i.task, { title: "Renamed by D8" }],
   deleteTaskApi: (i) => [i.other],
   deleteSubTaskApi: (i) => [i.sub2],
+  renameSubTaskApi: (i) => [i.sub2, "Renamed by D8"],
   deleteRecurringTasksApi: () => ["TMP-demo-1"],
   getTasksByUser: () => [U, W.start, W.end],
   getDashboardData: () => [U, W.start, W.end],

@@ -1,16 +1,11 @@
-import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
-import { CheckCircleIcon, TrashIcon } from './icons/AppIcons';
-import { isUserFacing } from "@/lib/apiClient";
+import { useCallback, useState, useRef } from 'react';
+import { ChevronDown, ListChecks, Plus } from "lucide-react";
+import { TrashIcon } from './icons/AppIcons';
 import { focusFallback } from "@/lib/focusFallback";
-import { useCreateSubTask, useDeleteSubTask, useSetSubTaskStatus } from "@/lib/query/mutations";
-import { failureOf } from "@/lib/query/unwrap";
 import { ITask } from "../interface/ITask";
 import { ISubTask } from '../interface/ISubTask';
-import { toCreateSubTaskRequest } from '../contracts/mappers';
-import { FormikErrors, useFormik } from 'formik';
-import { createSubTaskSchema } from '../schemas/createSubTaskSchema';
-import { ISubTaskFormValues } from '../interface/forms/ISubTaskFormValues';
-import InputBox from './inputBox';
+import { SubtaskList } from './subtasks/SubtaskList';
+import { subtaskProgress } from './subtasks/subtaskModel';
 import AssigneeChip from './tasks/AssigneeChip';
 import { canDeleteTask } from './tasks/assignee';
 import { useTaskDone } from './tasks/useTaskDone';
@@ -51,119 +46,28 @@ export function TaskItem({
 }: TaskItemProps) {
   // Server data goes through mutations: optimistic status, per-parent serialization
   // (scope) and invalidation live in lib/query. This component keeps no request state.
-  const setSubTaskStatus = useSetSubTaskStatus(task.task_id);
-  const createSubTask = useCreateSubTask(task.task_id);
-  const deleteSubTask = useDeleteSubTask(task.task_id);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [isAddingSubtask, setIsAddingSubtask] = useState(false);
-  const subtaskInputRef = useRef<HTMLInputElement>(null);
+  // SUB-01: "+ Subtask" on a row with none opens the list with the add field focused.
+  const [startAdding, setStartAdding] = useState(false);
+  const [subPending, setSubPending] = useState(false);
   // Focus lands here if deleting a subtask removes the button that was focused.
   const titleRef = useRef<HTMLButtonElement>(null);
   const isComplete = task.status === "Complete"; // already optimistic when a toggle is pending
   // R1: the task's own check is the done moment (Complete → "Done. That's N today." with Undo).
   const taskDone = useTaskDone(task, { onError: (message) => notify?.(message, 'error') });
-  const isUpdating = setSubTaskStatus.isPending || taskDone.pending;
-  const hasSubtasks = subTasks && subTasks.length > 0;
-
-  const initialValues = useMemo<ISubTaskFormValues>(
-    () => ({
-      title: "",
-      task_id: task.task_id,
-      due_date: null,
-      status: "Pending",
-    }),
-    [task.task_id]
-  );
-  
-  const {
-    setFieldValue,
-    validateForm,
-    errors,
-    values,
-    setSubmitting,
-  } = useFormik({
-    initialValues,
-    enableReinitialize: true,
-    validationSchema: createSubTaskSchema,
-    validateOnChange: false, // Disable real-time validation
-    validateOnBlur: false,
-    onSubmit: async (values: ISubTaskFormValues) => {
-      handleSubmitForm(values);
-    },
-  });
-
-  const handleSubmitForm = async (formValues: ISubTaskFormValues) => {
-    const validationErrors: FormikErrors<ISubTaskFormValues> = await validateForm(formValues);
-    if (Object.keys(validationErrors).length === 0) {
-      createSubTask.mutate(toCreateSubTaskRequest(formValues), {
-        onSuccess: () => {
-          notify?.('Subtask added successfully', 'success');
-          // Clear the input for the next subtask and keep it focused for rapid entry
-          setFieldValue('title', '');
-          subtaskInputRef.current?.focus();
-        },
-        onError: (error) => {
-          const failure = failureOf(error);
-          if (isUserFacing(failure)) {
-            notify?.(failure.kind === 'api' ? failure.message : 'Failed to create subtask', 'error');
-          }
-        },
-      });
-    }
-    setSubmitting(false);
-  };
-
-  // Focus the input when adding a new subtask
-  useEffect(() => {
-    if (isAddingSubtask && subtaskInputRef.current) {
-      subtaskInputRef.current.focus();
-    }
-  }, [isAddingSubtask]);
-
-
-  const handleDeleteSub = useCallback((taskSubInstance_id: string) => {
-    if (deleteSubTask.isPending) return;
-    deleteSubTask.mutate(taskSubInstance_id, {
-      onSuccess: () => {
-        focusFallback(titleRef);
-        notify?.('SubTask deleted successfully', 'success');
-      },
-      onError: (error) => {
-        const failure = failureOf(error);
-        if (isUserFacing(failure)) notify?.(`Delete failed: ${failure.message}`, 'error');
-      },
-    });
-  }, [deleteSubTask, notify]);
-
-  const handleCheckToggle = useCallback((e: React.SyntheticEvent, type: 'task' | 'subtask', subtaskId?: string) => {
-    e.stopPropagation();
-    // The checkbox is disabled while pending; this guards rapid double clicks.
-    if (isUpdating) return;
-
-    const itemType = 'Subtask';
-    const newStatus = subTasks?.find(st => st.taskSubInstance_id === subtaskId)?.status === "Complete" ? "Pending" : "Complete";
-    const statusText = newStatus === "Complete" ? "completed" : "marked as pending";
-
-    const audio = new Audio('/soundfx/3.mp3');
-    audio.play().catch(error => console.warn('Audio playback failed:', error));
-
-    const handlers = {
-      onSuccess: () => notify?.(`${itemType} ${statusText} successfully!`, 'success'),
-      onError: (error: unknown) => {
-        const failure = failureOf(error);
-        if (!isUserFacing(failure)) return;
-        const parentStage = (error as { stage?: string }).stage === 'parent';
-        notify?.(parentStage ? 'Subtask updated, but the task status could not be updated.' : failure.message, 'error');
-      },
-    };
-
-    if (type === 'task') {
-      taskDone.toggle();
-    } else {
-      if (!subtaskId) return;
-      setSubTaskStatus.mutate({ taskId: task.task_id, subtaskId, to: newStatus }, handlers);
-    }
-  }, [isUpdating, task.task_id, subTasks, notify, setSubTaskStatus, taskDone]);
+  const isUpdating = subPending || taskDone.pending;
+  const progress = subtaskProgress(subTasks);
+  const onSubError = useCallback((message: string) => notify?.(message, 'error'), [notify]);
+  const onSubRemoved = useCallback(() => focusFallback(titleRef), []);
+  const addToggleRef = useRef<HTMLButtonElement>(null);
+  // With no subtasks, closing the add field folds the row back up and returns focus to "+ Subtask".
+  const onAddClosed = useCallback(() => {
+    setStartAdding(false);
+    if (progress) return false;
+    onToggleSubtasks?.(task.task_id);
+    requestAnimationFrame(() => addToggleRef.current?.focus());
+    return true;
+  }, [progress, onToggleSubtasks, task.task_id]);
 
   // R6 board 18 `.tr` and `.pr`: the priority edge (Classic) and the pill, from the --dash-* tokens.
   const priorityColor = ROW_PRIORITY_EDGE[task.priority as string] ?? '';
@@ -259,134 +163,57 @@ export function TaskItem({
                   <TrashIcon size={20} className="text-th-danger-t" />
                 </button>
               )}
-              <div className="flex items-center space-x-2 ml-2">
-                <button 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onToggleSubtasks?.(task.task_id);
-                    if (!showSubtasks) {
-                      setIsAddingSubtask(true);
-                    }
-                  }}
-                  className={`p-1 -mr-2 ${hasSubtasks ? 'text-th-ink-mid' : 'text-th-ico-faint hover:text-th-ink-mid'}`}
-                  aria-label={showSubtasks ? 'Hide subtasks' : 'Show subtasks'}
-                >
-                  <svg 
-                    className={`w-4 h-4 transform transition-transform ${showSubtasks ? 'rotate-180' : ''}`} 
-                    fill="none" 
-                    viewBox="0 0 24 24" 
-                    stroke="currentColor"
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Subtasks Section */}
-      {showSubtasks && (
-        <div className="ml-8 pl-2 border-l-2 border-th-rule">
-          {/* Subtasks List */}
-          {hasSubtasks && subTasks.map((subtask) => (
-            <div key={subtask.taskSubInstance_id} className="flex items-center py-1 px-3">
-              <div className="group w-6 h-6 relative">
-                <input
-                  type="checkbox"
-                  id={`subtask-${subtask.taskSubInstance_id}`}
-                  checked={subtask.status === 'Complete'}
-                  onChange={(e) => handleCheckToggle(e, 'subtask', subtask.taskSubInstance_id)}
-                  onClick={e => e.stopPropagation()}
-                  className="peer appearance-none w-full h-full cursor-pointer"
-                  aria-label={subtask.status === 'Complete' ? 'Mark subtask as pending' : 'Mark subtask as complete'}
-                />
-                <div className="absolute inset-0 rounded-full border-[2px] border-solid border-th-check-ring peer-checked:border-0 group-hover:border-0 pointer-events-none" />
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 peer-checked:opacity-100 pointer-events-none">
-                  <CheckCircleIcon size={26} className="text-th-check-fill" />
-                </div>
-              </div>
-              <span className={`text-sm ml-2 flex-1 text-start ${subtask.status === 'Complete'
-                ? 'line-through text-th-done-ink'
-                : 'text-th-task'}`}>
-                {subtask.title}
-              </span>
-              <button 
-                className="text-th-ink-faint hover:text-th-ink-mid p-1 -mr-2"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleDeleteSub(subtask.taskSubInstance_id)
-                }}
-                title="Delete subtask"
-              >
-                <svg 
-                  className="w-4 h-4" 
-                  fill="none" 
-                  viewBox="0 0 24 24" 
-                  stroke="currentColor"
-                >
-                  <path 
-                    strokeLinecap="round" 
-                    strokeLinejoin="round" 
-                    strokeWidth={2} 
-                    d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" 
-                  />
-                </svg>
-              </button>
-            </div>
-          ))}
-          
-          {/* Add Subtask Input */}
-          <div className="px-3 py-2">
-            <div className="flex items-center gap-2">
-              <InputBox
-                ref={subtaskInputRef}
-                type="text"
-                placeholder="Enter subtask title"
-                value={{ name: values.title }}
-                onChange={(e) => setFieldValue("title", e.target.value)}
-                isLabelVisible={false}
-                error={errors.title}
-                customClass="fade-in-delay-1"
-                onKeyDown={(e) => {
-                  e.stopPropagation(); // Prevent event from bubbling up
-                  if (e.key === 'Enter' && values.title.trim()) {
-                    e.preventDefault(); // Prevent form submission if inside a form
-                    handleSubmitForm({
-                      ...values,
-                      title: values.title.trim()
-                    });
-                  } else if (e.key === 'Escape') {
-                    e.preventDefault();
-                    setFieldValue('title', '');
-                    setIsAddingSubtask(false);
-                  }
-                }}
-                onBlur={() => {
-                  if (!values.title.trim()) {
-                    setIsAddingSubtask(false);
-                  }
-                }}
-              />
-              {isAddingSubtask && (
+              {/* SUB-01: the count is the toggle ("2/5"), so a row shows it has subtasks without opening.
+                  With none, "+ Subtask" shows on hover or focus (always on touch) and opens the add field. */}
+              {progress ? (
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setIsAddingSubtask(false);
-                    setFieldValue('title', '');
+                    setStartAdding(false);
+                    onToggleSubtasks?.(task.task_id);
                   }}
-                  className="text-th-ink-faint hover:text-th-ink-mid"
-                  aria-label="Cancel adding subtask"
+                  aria-expanded={showSubtasks}
+                  aria-label={`Subtasks, ${progress.words}. ${showSubtasks ? 'Hide' : 'Show'}`}
+                  className={`-my-1 inline-flex min-h-9 items-center gap-1 self-center rounded-full px-2 text-xs font-semibold leading-4 ${progress.allDone ? 'text-success' : 'text-secondary'} hover:bg-surface-sunken`}
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <ListChecks aria-hidden="true" className="size-4" />
+                  <span>{progress.text}</span>
+                  <ChevronDown aria-hidden="true" className={`size-4 transition-transform duration-fast ${showSubtasks ? 'rotate-180' : ''}`} />
+                </button>
+              ) : (
+                <button
+                  ref={addToggleRef}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setStartAdding(true);
+                    if (!showSubtasks) onToggleSubtasks?.(task.task_id);
+                  }}
+                  aria-label={`Add a subtask to ${task.title}`}
+                  className={`-my-1 inline-flex min-h-9 items-center gap-1 self-center rounded-full px-2 text-xs font-semibold leading-4 text-secondary transition-opacity hover:bg-surface-sunken ${showDeleteModal || showSubtasks ? "opacity-100" : `opacity-0 focus-visible:opacity-100 ${TOUCH_SHOWS}`}`}
+                >
+                  <Plus aria-hidden="true" className="size-4" />
+                  <span>Subtask</span>
                 </button>
               )}
             </div>
           </div>
         </div>
+      </div>
+
+      {/* SUB-01: the subtasks, nested under the row */}
+      {showSubtasks && (
+        <SubtaskList
+          taskId={task.task_id}
+          taskTitle={task.title}
+          subtasks={subTasks ?? []}
+          startAdding={startAdding || !progress}
+          onError={onSubError}
+          onPendingChange={setSubPending}
+          onRemoved={onSubRemoved}
+          onAddClosed={onAddClosed}
+        />
       )}
     </div>
   );

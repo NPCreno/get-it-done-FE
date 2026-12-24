@@ -250,6 +250,18 @@ export function deleteSubTask(store: DemoStore, subId: string): Out<null> {
   return good(null, "Subtask deleted successfully");
 }
 
+/** SUB-01: the BE trims and checks 2–100 characters. */
+export function renameSubTask(store: DemoStore, subId: string, body: unknown): Out<{ taskSubInstance_id: string; title: string }> {
+  if (store.retired) return RETIRED;
+  const hit = findSub(store, subId);
+  if (!hit) return NO_SUBTASK;
+  const raw = (body as { title?: unknown } | null)?.title;
+  const title = typeof raw === "string" ? raw.trim() : "";
+  if (title.length < 2 || title.length > 100) return bad(400, "title must be 2 to 100 characters");
+  hit.sub.title = title;
+  return good({ taskSubInstance_id: subId, title }, "Subtask renamed");
+}
+
 /** Sets the subtask only. The parent is updated by the client's own follow-up call, as in the real flow. */
 export function setSubTaskStatus(store: DemoStore, clock: Clock, subId: string, to: TaskStatus): Out<null> {
   if (store.retired) return RETIRED;

@@ -69,6 +69,14 @@ export const deleteSubTaskApi = (taskSubInstance_id: string) =>
     fallbackError: "Failed to delete subtask",
   });
 
+/** SUB-01: rename a subtask (BE trims; 2–100 characters). */
+export const renameSubTaskApi = (taskSubInstance_id: string, title: string) =>
+  apiClient(apiPath`/tasks/subTask/${taskSubInstance_id}`, {
+    method: "PATCH",
+    body: { title },
+    fallbackError: "Failed to rename subtask",
+  });
+
 export const deleteRecurringTasksApi = (taskTemplate_id: string) =>
   apiClient(apiPath`/tasks/deleteRecurringTasks/${taskTemplate_id}`, {
     method: "DELETE",
