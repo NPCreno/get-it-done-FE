@@ -1,6 +1,7 @@
 import { API_TOKEN_RULES } from "@/app/contracts/common";
 import type { ApiTokenExpiryDays, ApiTokenStatus } from "@/app/contracts/enums";
 import type { ApiFailure } from "@/lib/apiClient";
+import { rateLimitMessage } from "@/lib/retryAfter";
 
 /** FEAT-07 pure display helpers and fixed copy for the API tokens section. */
 
@@ -43,7 +44,10 @@ export function createErrorCopy(f: ApiFailure): CreateErrorCopy | null {
     return { field: "name", message: nameRuleCopy() };
   }
   if (f.status === 429) {
-    return { field: "form", message: "You've created a lot of tokens in the last hour. Try again later." };
+    const message =
+      rateLimitMessage("You've created a lot of tokens in the last hour.", f.retryAfterSeconds) ??
+      "You've created a lot of tokens in the last hour. Try again later.";
+    return { field: "form", message };
   }
   if (f.status === 400) {
     const text = `${f.message} ${f.detail ?? ""}`;

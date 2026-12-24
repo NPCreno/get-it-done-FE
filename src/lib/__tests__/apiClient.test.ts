@@ -269,5 +269,27 @@ describe("apiClient: sameOrigin (BFF routes)", () => {
     fetchMock.mockResolvedValue(res(429, { status: "error", message: "Too many attempts. Please wait and try again." }));
     const r = await apiClient("/api/auth/signup", opts({ method: "POST", auth: false, sameOrigin: true }));
     expect(r).toMatchObject({ ok: false, status: 429, kind: "http", message: "Too many attempts. Please wait and try again." });
+    expect(r).not.toHaveProperty("retryAfterSeconds");
+  });
+
+  it("UX-01: a 429 with Retry-After says how long to wait and carries the seconds", async () => {
+    fetchMock.mockResolvedValue({
+      ...res(429, { statusCode: 429, message: "You've asked for 3 links this hour. Try again later." }),
+      headers: new Headers({ "retry-after": "1500" }),
+    } as Response);
+    const r = await apiClient("/user/email-verification/resend", opts({ method: "POST" }));
+    expect(r).toMatchObject({
+      ok: false,
+      status: 429,
+      kind: "http",
+      message: "You've asked for 3 links this hour. Try again in 25 minutes.",
+      retryAfterSeconds: 1500,
+    });
+  });
+
+  it("UX-01: Retry-After on a non-429 changes nothing", async () => {
+    fetchMock.mockResolvedValue({ ...res(503, { message: "down" }), headers: new Headers({ "retry-after": "60" }) } as Response);
+    const r = await apiClient("/x", opts());
+    expect(r).toEqual({ ok: false, status: 503, kind: "http", message: "down" });
   });
 });

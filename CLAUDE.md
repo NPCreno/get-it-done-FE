@@ -51,7 +51,7 @@ Vercel. The backend is a separate NestJS service on Render (repo `get-it-done-BE
 - `src/app/(frontend)/(routes)/` — dashboard, projects, notifications, profileSettings
 - `src/app/api/auth/` — BFF route handlers and `authRequests.ts`
 - `src/app/api/` — request helpers
-- `src/app/components/` — `apiTokens/` (9), `auth/` (2), `chat/` (5), `modals/` (5), `oauth/` (1), `shadcn/` (11), `ui/` (the R1 kit), `shell/` (the R1 shell), top level (18)
+- `src/app/components/` — `apiTokens/` (9), `auth/` (2), `chat/` (5), `modals/` (4), `oauth/` (1), `shadcn/` (11), `ui/` (the R1 kit), `shell/` (the R1 shell), top level (17)
 - `src/app/context/` — `FormProvider`
 - `src/app/contracts/` — transport contract: `enums.ts`, `common.ts`, `requests.ts` and `responses.ts` (zod), `forms.ts`, `mappers.ts`, vendored `api-contract.json`, `__fixtures__/`, `__tests__/`
 - `src/app/interface/` — component-facing types (derived from the zod response schemas) plus `forms/` re-exports
@@ -61,7 +61,7 @@ Vercel. The backend is a separate NestJS service on Render (repo `get-it-done-BE
 
 ## Conventions
 - Fields go through `InputBox` (`useId`, `aria-invalid`, `aria-describedby`). Charts ship a `ChartDataTable` fed by the pure helpers in `components/chartRows.ts` (same array the chart renders; chart SVG is `aria-hidden`, no `accessibilityLayer`). `jsx-a11y/recommended` is enforced by lint: clickable containers use `role="presentation"` only when a real button carries the keyboard path; placeholder links use a targeted disable naming A11Y-02
-- Modals use `shadcn/dialog` (Radix): `<Dialog open onOpenChange>` with `DialogContent`, `DialogTitle` and `DialogDescription`. Close buttons are `DialogClose asChild` with `aria-label="Close"`. Never add a window Esc listener or a backdrop onClick. A delete that removes the opener calls `focusFallback(headingRef)` in its success handler. Keep `@radix-ui/*` versions on one `react-dismissable-layer` copy (two copies break layered Esc)
+- Modals use `shadcn/dialog` (Radix): `<Dialog open onOpenChange>` with `DialogContent`, `DialogTitle` and `DialogDescription`. Close buttons are `DialogClose asChild` with `aria-label="Close"`. Never add a window Esc listener or a backdrop onClick. A delete that removes the opener calls `focusFallback(headingRef)` in its success handler. Keep `@radix-ui/*` versions on one `react-dismissable-layer` copy (two copies break layered Esc). Layers (ARCH-03): every overlay takes its z-index from `LAYER` in `components/ui/layers.ts` (`dialog` < `panel` < `confirm` < `popover` < `toast`); never write a raw `z-50` or `z-[N≥50]` (the `layers.test.ts` gate; only the isolated Bulletin board is exempt). A confirm is always the kit `ConfirmDialog`
 - Route names are camelCase: `/profileSettings`, not `/profile-settings`
 - Forms use Formik + yup. Transport uses zod 4 (`contracts/`); type a schema parameter as `ZodType<T>`. Form value types are separate from transport types; `mappers.ts` converts one to the other. `react-hook-form` was removed
 - Task delete always asks (BUG-05): call `useTaskDelete().requestDelete(taskId, title)` and render `<TaskDeleteConfirm flow>` ("Delete this task?", Cancel / Delete). The function that deletes is private to the hook, so no call site can skip the confirm; a recurring task keeps its "this one or all" dialog. The Delete button itself still shows only when `can_delete`

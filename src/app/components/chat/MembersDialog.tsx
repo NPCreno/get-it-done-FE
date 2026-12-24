@@ -12,6 +12,7 @@ import { never } from "@/lib/query/emptiness";
 import { loadStateOf } from "@/lib/query/loadState";
 import { settled } from "@/lib/query/unwrap";
 import type { ApiFailure } from "@/lib/apiClient";
+import { LAYER } from "@/app/components/ui/layers";
 
 interface MembersDialogProps {
   projectId: string;
@@ -72,7 +73,7 @@ export default function MembersDialog({ projectId, projectTitle, onClose, toast 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
-        overlayClassName="fixed inset-0 z-[60] flex items-center justify-center bg-th-overlay"
+        overlayClassName={`fixed inset-0 ${LAYER.panel} flex items-center justify-center bg-th-overlay`}
         className="modal-popup flex w-[480px] max-w-[calc(100vw-32px)] flex-col gap-4 rounded-card p-5 shadow-lg bg-th-card text-th-ink"
       >
         <div className="flex items-start justify-between gap-3">

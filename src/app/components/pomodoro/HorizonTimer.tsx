@@ -6,6 +6,7 @@ import { clock, faceLine, fractionDone, kicker, pct } from "./faceCopy";
 import { accent, surface } from "./faceClasses";
 import ModeRadios from "./ModeRadios";
 import type { PomodoroController } from "./usePomodoroController";
+import { LAYER } from "@/app/components/ui/layers";
 
 /**
  * FEAT-10 option C, the horizon (board 17C): the same Radix dialog (focus trap, Esc), but full
@@ -18,7 +19,7 @@ export default function HorizonTimer({ ctl }: { ctl: PomodoroController }) {
   const done = pct(fractionDone(ctl.timeLeft, ctl.fullDuration));
   return (
     <DialogContent
-      overlayClassName="fixed inset-0 z-50"
+      overlayClassName={`fixed inset-0 ${LAYER.dialog}`}
       className={`fixed inset-0 rounded-none max-w-none flex flex-col font-ui ${s.hzPage} ${s.txt}`}
     >
       <DialogTitle className="sr-only">Focus mode</DialogTitle>

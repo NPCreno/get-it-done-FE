@@ -11,6 +11,7 @@ import { failureOf } from "@/lib/query/unwrap";
 import { browserTimeZone } from "@/lib/whenLabel";
 import { cn } from "@/lib/utils";
 import { WRAP_COPY, longDateLabel, ofDoneToday, streakLine } from "./wrapCopy";
+import { LAYER } from "@/app/components/ui/layers";
 
 /*
  * RD-5 "Wrap up the day" (board 19, plan 57b §2): Radix dialog (focus trap, Esc, focus back to the opener) over
@@ -22,7 +23,7 @@ import { WRAP_COPY, longDateLabel, ofDoneToday, streakLine } from "./wrapCopy";
 
 export const WRAP_CLASSES = {
   overlay: cn(
-    "fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-scrim p-6",
+    `fixed inset-0 ${LAYER.dialog} grid place-items-center overflow-y-auto bg-scrim p-6`,
     "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-slow",
     "max-[599px]:items-end max-[599px]:justify-items-stretch max-[599px]:px-0 max-[599px]:pb-0 max-[599px]:pt-6"
   ),
