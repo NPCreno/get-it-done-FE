@@ -23,6 +23,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(frontend)/(routes)/dashboard/page.tsx` — dashboard: `<DashboardView/>` only (the shell is the segment layout's)
 - `src/app/(frontend)/(routes)/projects/page.tsx` — projects: `<ProjectsView/>` in `Suspense` only
 - `src/app/(frontend)/(routes)/notifications/page.tsx` — renders `components/notifications/NotificationsView` (R4, board 10) in `Suspense`
+- `src/app/(frontend)/(routes)/feedback/page.tsx` — renders `components/feedback/FeedbackView` (FEAT-06)
 - `src/app/(frontend)/(routes)/profileSettings/page.tsx` — renders `components/settings/SettingsView` (R4, board 11)
 - `src/app/(frontend)/(routes)/month/page.tsx` — RD-5 "My month": renders `components/month/MonthReviewView` (board 19) in `Suspense` (`?month=`)
 - `src/app/(frontend)/dev/r5/` — dev only (`page.dev.tsx`, `R5Preview.tsx`): board 14's task creator frames with the board's data (`?page=kit|empty|recurring|errors`; `CalendarTodayContext` pins today to 16 Nov 2026)
@@ -110,8 +111,7 @@ Modals (`modals/`)
 - `taskModal.tsx` — create and edit tasks and subtasks
 - `projectModal.tsx` — create and edit projects
 - `viewProject.tsx` — project detail view
-- `pomodoro.tsx` — the Pomodoro dialog (default export `PomodoroModal`): picks `DialTimer` / `TicketTimer` / `HorizonTimer` by `pomodoroStyleOf(userData)` and shows the switch-type confirm (FEAT-10)
-- `confirmation.tsx` — confirmation dialog
+- `pomodoro.tsx` — the Pomodoro dialog (default export `PomodoroModal`): picks `DialTimer` / `TicketTimer` / `HorizonTimer` by `pomodoroStyleOf(userData)` and shows the switch-type confirm (FEAT-10; the kit `ConfirmDialog` since ARCH-03)
 
 Layout and navigation
 - `errors/` — ARCH-04: `RouteError.tsx` (`RouteError` for `error.tsx`/`global-error.tsx`, `RouteMessage` for `not-found.tsx`; places app/page/section), `WidgetBoundary.tsx` (one card's or Bulletin widget's boundary, `catchError`, `WidgetFallback`), pure `errorCopy.ts` (`ERROR_COPY`, `pageNameFor`, `errorReference`, `shellWide`); tests `errors/__tests__/arch04.test.ts`
@@ -127,6 +127,7 @@ Layout and navigation
 Dashboard and data display
 - `taskItem.tsx` — task row with status and subtasks
 - `notifications/` (R4, board 10) — `NotificationsView` (tabs in `?tab=`, day groups, infinite scroll, Clear all), `NotificationRow` (link only to the FE's own routes, else a button), `notificationCopy.ts` (copy, icons, `groupNotifications`, tab helpers)
+- `feedback/` (FEAT-06) — `FeedbackView` (the Feedback page; copy and rules in `src/lib/feedback.ts`, request in `api/feedbackRequests.ts`, schemas in `contracts/feedback.ts`)
 - `settings/` (R4, board 11) — `SettingsView`, `SettingsSection` (`section.set` layout), `AccountSection`, `AppearanceSection` (board 20 theme cards, board 11 Mode cards, the 17D picker), `NotificationPrefsSection` (switches + Timer sound), `PasswordSection` (+ `ChangePasswordDialog`), `RecoveryCodesSection` (+ `RecoveryCodesDialog`, FEAT-12), `DeleteAccountSection` (+ `DeleteAccountDialog`), `settingsCopy.ts`
 - `chat/` (FEAT-05): `ChatPanel.tsx` (side panel: `role="log"` message list, load older, composer, delete), `MembersDialog.tsx` (owner: list, add by username, remove), (R3: "Shared with me", Members, Chat and Leave moved to the project page), `UnreadBadge.tsx` (FEAT-08 unread count with an accessible name)
 - `src/lib/chatSocket.ts`, `useChatRoom.ts` — the managed chat WebSocket (one per tab) and the hook that keeps a project's message cache live; `src/lib/query/chat.ts` (members, shared projects, messages, the four mutations), `chatCache.ts` (pure message-cache helpers), `chatUnread.ts` (FEAT-08 pure unread helpers: `formatUnread`, `selectUnread`, optimistic clear/restore); `chat.ts` also holds `useChatUnread`, `useMarkChatRead`, `useMarkChatReadWhileOpen` and the per-tab open-chats store; `src/app/api/chatRequests.ts`
@@ -139,7 +140,8 @@ Dashboard and data display
 Inputs and small UI
 - `inputBox.tsx`, `dropdown.tsx`, `datePicker.tsx`, `datePickerWithTime.tsx`, `weekdaySelector.tsx` — form controls (R5, board 14: kit fields; `dropdown.tsx` exports `FieldSelect` on Radix Select, `datePicker.tsx` the `CalendarField` popover and `CalendarTodayContext`)
 - `src/app/components/fields/` — R5 pure rules: `fieldRules.ts` (field classes, "(optional)", priority flags, option marks and groups, weekday toggles), `calendar.ts` (Monday-first month grid, time parsing, local-midnight days), `taskDialog.ts` (dialog copy, field order and first invalid field, dialog and sheet classes); tests in `__tests__/taskCreator.test.ts`
-- `toast.tsx` — feedback
+- `ToastHost.tsx` — draws the page's toast (`useToastController`, kit `ui/toast.tsx`)
+- `ui/layers.ts` — ARCH-03: `LAYER` (`dialog` z-50 < `panel` z-[60] < `confirm` z-[70] < `popover` z-[75] < `toast` z-[80]), the one stacking scale for overlays; gate in `ui/__tests__/layers.test.ts`
 - `loader.tsx` — `LoadingPage` (UX-04; reads the theme), `LoaderView` (pure, theme prop) and `ThemeLoaderMark` (RD-3: Classic's arc tile, Calm's ripple disc, Field notes' wordmark with a pen sweep), an overlay for a first load (`variant="page"`) or the mark alone (`variant="inline"`); `loaderClasses.ts` — its class strings, `CALM_LOADER`, `FIELD_LOADER` and `PAGE_IN_CLASS` (tested in `__tests__/loader.test.ts` with the Tailwind motion tokens)
 - `brand/ThemeWordmark.tsx`, `brand/wordmarkClasses.ts` — RD-3 wordmark per theme and place (sidebar, drawer, auth, loader), accessible name "Get It Done"; tests in `__tests__/themeWordmark.test.ts`
 - `icons/AppIcons.tsx` — RD-3 inline SVG icons in `currentColor` (navigation, stat cards, trash, check disc); tests in `__tests__/appIcons.test.ts`

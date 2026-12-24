@@ -15,6 +15,7 @@ import WakeHint from "./WakeHint";
 import SocialButtons from "@/app/components/social/SocialButtons";
 import { PasswordField } from "./PasswordField";
 import { AUTH_INLINE_LINK, AUTH_TEXT_LINK, AuthAltLine, AuthTitle } from "./AuthLayout";
+import { parseRetryAfter } from "@/lib/retryAfter";
 import { LOGIN_COPY, loginAlertFor, loginRequestBody, wrongCredentialsParts, type LoginAlert } from "./authCopy";
 import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref, useResetNotice } from "./authHooks";
 
@@ -85,7 +86,7 @@ export default function LoginForm({
           window.location.href = safeNext(currentNext());
           return;
         }
-        setAlert(loginAlertFor(response.status, result.message));
+        setAlert(loginAlertFor(response.status, result.message, parseRetryAfter(response.headers.get("retry-after"))));
       } catch {
         setAlert(loginAlertFor(0, null));
       } finally {

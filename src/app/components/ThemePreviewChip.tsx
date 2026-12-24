@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { useAppearance } from "@/hooks/useAppearance";
 import { previewLabel } from "@/lib/appearance";
 import { endPreview, getPreview, getServerPreview, subscribePreview } from "@/lib/themePreview";
+import { LAYER } from "@/app/components/ui/layers";
 
 /**
  * RD-2 dev theme preview chip (plan 52-0 §4): "Preview: Calm · Dark ×", bottom-left, while a
@@ -18,7 +19,7 @@ export default function ThemePreviewChip() {
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-16 z-[100] flex items-center gap-1 rounded-full border border-th-line bg-th-card py-1 pl-3 pr-1 font-ui text-xs font-bold text-th-ink shadow-md"
+      className={`fixed bottom-4 left-16 ${LAYER.toast} flex items-center gap-1 rounded-full border border-th-line bg-th-card py-1 pl-3 pr-1 font-ui text-xs font-bold text-th-ink shadow-md`}
     >
       <span>{label}</span>
       <button

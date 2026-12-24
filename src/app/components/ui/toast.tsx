@@ -4,6 +4,7 @@ import { Check, CircleAlert, TriangleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ToastContent } from "@/hooks/toastController";
 import { Button } from "./button";
+import { LAYER } from "./layers";
 
 /**
  * R1 kit toast (board 02): a raised card (elevation 1, 14 px radius), 12/12/12/16 px padding, an icon, the
@@ -69,4 +70,4 @@ export function ToastView({ toast, exiting = false, onAction, onPause, onResume,
  * Kept as a constant so the shell test can pin it.
  */
 export const TOAST_REGION_CLASSES =
-  "pointer-events-none fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] z-[60] flex justify-center md:inset-x-auto md:bottom-6 md:right-6 md:justify-end";
+  `pointer-events-none fixed inset-x-4 bottom-[calc(16px+env(safe-area-inset-bottom))] ${LAYER.toast} flex justify-center md:inset-x-auto md:bottom-6 md:right-6 md:justify-end`;
