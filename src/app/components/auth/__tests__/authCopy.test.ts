@@ -114,11 +114,12 @@ describe("the login alert", () => {
   });
 });
 
-describe("hidden until real pages exist", () => {
-  it("password reset is on since FEAT-12 (recovery codes); the legal links are off", () => {
+describe("hidden until real pages exist (legal links on since LEGAL-01)", () => {
+  it("password reset is on since FEAT-12 (recovery codes); the legal links are on since LEGAL-01", () => {
     expect(PASSWORD_RESET_ENABLED).toBe(true);
-    expect(LEGAL_LINKS).toBeNull();
-    expect(showTermsLine(LEGAL_LINKS)).toBe(false);
+    expect(LEGAL_LINKS).toEqual({ terms: "/terms", privacy: "/privacy" });
+    expect(showTermsLine(LEGAL_LINKS)).toBe(true);
+    expect(showTermsLine(null)).toBe(false);
     expect(showTermsLine({ terms: "/terms", privacy: "/privacy" })).toBe(true);
   });
 
@@ -136,9 +137,11 @@ describe("hidden until real pages exist", () => {
     expect(html.match(/href="\/forgot-password"/g)).toHaveLength(2);
   });
 
-  it("sign up renders no terms line", () => {
+  it("LEGAL-01: sign up renders the terms line, linking /terms and /privacy", () => {
     const html = renderToStaticMarkup(createElement(SignupForm, { onSignedUp: () => undefined }));
-    expect(html).not.toContain("By creating an account");
+    expect(text(html)).toMatch(/By creating an account you agree to the  ?Terms  ?and  ?Privacy policy ?\./);
+    expect(html).toContain('href="/terms"');
+    expect(html).toContain('href="/privacy"');
     expect(html).not.toContain("[Terms]");
   });
 });

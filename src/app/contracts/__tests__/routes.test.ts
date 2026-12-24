@@ -46,6 +46,13 @@ import {
   uploadsPath,
   uploadPath,
   uploadsReferencedPath,
+  socialProvidersPath,
+  socialStartPath,
+  socialCallbackPath,
+  identitiesPath,
+  identityStartPath,
+  identityCallbackPath,
+  identityPath,
   feedbackPath,
 } from "../../api/paths";
 
@@ -120,6 +127,13 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   accountEmailVerification: { build: () => emailVerificationPath(), values: {} },
   accountEmailVerificationResend: { build: () => emailVerificationResendPath(), values: {} },
   authVerifyEmail: { build: () => verifyEmailPath(), values: {} },
+  socialProviders: { build: () => socialProvidersPath(), values: {} },
+  socialStart: { build: () => socialStartPath(ID), values: { provider: ID } },
+  socialCallback: { build: () => socialCallbackPath(ID), values: { provider: ID } },
+  identitiesList: { build: () => identitiesPath(), values: {} },
+  identityStart: { build: () => identityStartPath(ID), values: { provider: ID } },
+  identityCallback: { build: () => identityCallbackPath(ID), values: { provider: ID } },
+  identityRemove: { build: () => identityPath(ID), values: { provider: ID } },
   // FEAT-16 bulletin
   feedbackCreate: { build: () => feedbackPath(), values: {} },
   dashboardLayout: { build: () => dashboardLayoutPath(), values: {} },

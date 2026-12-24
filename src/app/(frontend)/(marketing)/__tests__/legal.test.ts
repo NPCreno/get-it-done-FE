@@ -23,10 +23,10 @@ describe("LEGAL-01: /privacy and /terms", () => {
     }
   });
 
-  it("the draft note shows while LEGAL_DRAFT is on, and can be hidden", () => {
-    expect(LEGAL_DRAFT).toBe(true);
-    expect(renderToStaticMarkup(createElement(LegalView, { doc: privacy }))).toContain(LEGAL_DRAFT_NOTE);
-    expect(renderToStaticMarkup(createElement(LegalView, { doc: privacy, draft: false }))).not.toContain(LEGAL_DRAFT_NOTE);
+  it("the wording is approved, so no draft note by default; the note still shows with draft on", () => {
+    expect(LEGAL_DRAFT).toBe(false);
+    expect(renderToStaticMarkup(createElement(LegalView, { doc: privacy }))).not.toContain(LEGAL_DRAFT_NOTE);
+    expect(renderToStaticMarkup(createElement(LegalView, { doc: privacy, draft: true }))).toContain(LEGAL_DRAFT_NOTE);
   });
 
   it("the privacy policy names every service that handles user data", () => {

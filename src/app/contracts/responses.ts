@@ -446,6 +446,41 @@ export type EmailVerificationStatus = z.infer<typeof EmailVerificationStatusSche
 export const EmailVerifiedSchema = z.object({ alreadyVerified: z.boolean() });
 export type EmailVerified = z.infer<typeof EmailVerifiedSchema>;
 
+// --------------------------------------------- sign in with Google or Discord (FEAT-04b/04d, BE FEAT-04a)
+
+const SocialProviderSchema = z.enum(["google", "discord"]);
+
+/** `GET /auth/social/providers`: the providers the BE has keys for. An unknown name is dropped. */
+export const SocialProvidersSchema = z.object({
+  providers: z.array(z.string()).transform((list) =>
+    list.filter((p): p is "google" | "discord" => SocialProviderSchema.safeParse(p).success)
+  ),
+});
+export type SocialProviders = z.infer<typeof SocialProvidersSchema>;
+
+/** The BFF `POST /api/auth/social/start`: where to send the browser. */
+export const SocialStartedSchema = z.object({ url: z.string().url() });
+export type SocialStarted = z.infer<typeof SocialStartedSchema>;
+
+/** `GET /users/me/identities` (and the disconnect answer): the connected sign-ins. */
+export const ConnectedIdentitySchema = z.object({
+  provider: SocialProviderSchema,
+  email: z.string().nullable(),
+  connectedAt: z.string(),
+});
+export type ConnectedIdentity = z.infer<typeof ConnectedIdentitySchema>;
+export const IdentitiesSchema = z.object({
+  items: z.array(z.unknown()).transform((items) =>
+    items.flatMap((i) => {
+      const r = ConnectedIdentitySchema.safeParse(i);
+      return r.success ? [r.data] : [];
+    })
+  ),
+  providers: SocialProvidersSchema.shape.providers,
+  hasPassword: z.boolean(),
+});
+export type Identities = z.infer<typeof IdentitiesSchema>;
+
 // ------------------------------------------------------------------- chat (FEAT-05)
 
 /** A person in a project's chat: the owner or a member. */

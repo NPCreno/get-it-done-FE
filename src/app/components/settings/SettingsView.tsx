@@ -8,6 +8,7 @@ import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import AccountSection from "./AccountSection";
 import AppearanceSection from "./AppearanceSection";
+import ConnectedAccountsSection from "./ConnectedAccountsSection";
 import DashboardLayoutSection from "./DashboardLayoutSection";
 import DeleteAccountSection from "./DeleteAccountSection";
 import NotificationPrefsSection from "./NotificationPrefsSection";
@@ -19,7 +20,7 @@ const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] 
 
 /**
  * Board 11 (plan 55-R4b §2), at `/profileSettings` (the nav says "Settings"): Account, Appearance (board 20's
- * groups), Notifications, Password, FEAT-12's Recovery codes, then FEAT-07's two sections (not drawn), then Delete account. Log out lives
+ * groups), Notifications, Password, FEAT-12's Recovery codes, FEAT-04d's Connected accounts (only when the BE has Google or Discord keys), then FEAT-07's two sections (not drawn), then Delete account. Log out lives
  * in the account menu (R1), not here. The signed-in layout wraps it in `MainLayout`.
  */
 export default function SettingsView() {
@@ -44,6 +45,7 @@ export default function SettingsView() {
         <NotificationPrefsSection toast={toast} />
         <PasswordSection toast={toast} />
         <RecoveryCodesSection toast={toast} />
+        <ConnectedAccountsSection toast={toast} />
         <ApiTokensSection toast={toast} />
         <DeleteAccountSection />
       </div>
