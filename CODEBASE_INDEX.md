@@ -71,6 +71,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `__tests__/` — `fake.test.ts` (seed invariants, schema conformance, semantics, router), `runtime.test.ts` (lifecycle, isolation, concurrency, reset), `endpoints.test.ts` (D8 drift guard over `specs.ts`, `taskRequests.ts`, `projectsRequests.ts`)
 
 ## Query layer (`src/lib/query/`)
+- `search.ts` — FEAT-20 `useGlobalSearch` (debounced, from 2 characters, `qk.search` under the `tasks` prefix)
 - `preferences.ts` (R4) — `usePreferences`, `useSetPreference` (optimistic per switch, compare-and-swap rollback), `useChangePassword`, `useDeleteAccount`, `useTimeZoneSync` (MainLayout, once per session)
 - `serverPrefetch.ts` — PERF-01 `prefetchSignedIn()` (server only): profile + preferences from the BE for the signed-in layout's `HydrationBoundary`, null on any failure; tests in `__tests__/serverPrefetch.test.ts`
 - `client.ts` — `createQueryClient()` defaults, `clearQueryCache()` (called on logout/expiry); `../../app/providers/QueryProvider.tsx` mounts it
@@ -86,6 +87,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `__tests__/` — window, key/request, cancellation, cache behavior, optimistic and status mutation tests
 
 ## Request helpers (`src/app/api/`)
+- `searchRequests.ts` — FEAT-20 `searchAll(q, limit)` → `GET /search`
 - `socialRequests.ts` — FEAT-04b/04d: `getSocialProviders`, `startSocial`, `finishSocial` (plain fetch), `getIdentities`, `removeIdentity`
 All return `ApiResult<T>`; callers check `result.ok`.
 - `userRequests.ts` — `createUser`, `getUser`, `updateUser`
@@ -123,7 +125,7 @@ Layout and navigation
 - `src/app/(frontend)/dev/auth/` — `/dev/auth?page=login|signup|forgot|forgot-email|reset` (`page.dev.tsx`, development only; `AuthPreview.tsx`): the auth pages in board 06's drawn states (`forgot` = the FEAT-02 tabs, `&method=code`, `&sent=1`, `&unavailable=1`, `&email=off`; `reset` = `/reset-password`, `&state=notoken|error`), `&reset=1` shows the reset links, `&left=N` log in's success alert after a reset, `&state=empty`
 - `src/lib/logOut.ts` — `logOutAndLeave()` (account menu and Settings)
 - `tasks/TaskDeleteConfirm.tsx`, `tasks/deleteConfirmState.ts` — BUG-05 "Delete this task?" (pure request/confirm/cancel and copy); tests in `components/__tests__/bug05.test.ts`
-- `DashboardSearch.tsx` — expandable search box with its own state, so typing does not re-render the dashboard page (it filters nothing yet)
+- `search/` — FEAT-20 global search: `GlobalSearch.tsx` (top bar button + palette, Ctrl/Cmd+K and "/"), `searchModel.ts` (pure: rules, pages, links, items, shortcut), `searchCopy.ts`, `LinkedTaskOpener.tsx` (`?task=`/`&series=` opens a task's editor on the project page and Today); tests `search/__tests__/searchModel.test.ts`
 
 Dashboard and data display
 - `taskItem.tsx` — task row with status and subtasks

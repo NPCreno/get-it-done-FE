@@ -54,6 +54,7 @@ import {
   identityCallbackPath,
   identityPath,
   feedbackPath,
+  searchPath,
 } from "../../api/paths";
 
 // One encodeURIComponent per :param, the same rule apiPath applies.
@@ -142,6 +143,8 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   uploadCreate: { build: () => uploadsPath(), values: {} },
   uploadDelete: { build: () => uploadPath(ID), values: { id: ID } },
   uploadsReferenced: { build: () => uploadsReferencedPath(), values: {} },
+  // FEAT-20 global search
+  search: { build: () => searchPath(), values: {} },
 };
 
 describe("request path builders match the vendored contract routes", () => {

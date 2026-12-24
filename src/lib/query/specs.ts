@@ -23,6 +23,7 @@ import { getIdentities } from "@/app/api/socialRequests";
 import { checkOAuthAuthorize, getOAuthGrants } from "@/app/api/oauthRequests";
 import type { OAuthAuthorizeParams } from "@/app/contracts/requests";
 import { getChatMembers, getChatMessagesPage, getChatUnread, getSharedProjects } from "@/app/api/chatRequests";
+import { searchAll } from "@/app/api/searchRequests";
 import { qk } from "./keys";
 import { unwrap } from "./unwrap";
 import type { TaskWindow } from "./window";
@@ -184,4 +185,10 @@ export const oauthGrantsSpec = (id: string) => ({
 export const oauthCheckSpec = (id: string, params: OAuthAuthorizeParams) => ({
   queryKey: qk.oauthCheck(id, params),
   queryFn: async ({ signal }: Ctx) => unwrap(await checkOAuthAuthorize(params, { signal })),
+});
+
+/** FEAT-20 global search; the request sends exactly the key's query and limit. */
+export const searchSpec = (id: string, q: string, limit: number) => ({
+  queryKey: qk.search(id, q, limit),
+  queryFn: async ({ signal }: Ctx) => unwrap(await searchAll(q, limit, { signal })),
 });
