@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { isProviderUrl, isSocialProvider, SOCIAL_COPY, socialErrorText, stateCookieValue } from "@/lib/socialSignIn";
 import { isSameOrigin, noStoreJson } from "../../session";
+import { identityStartPath, socialStartPath } from "@/app/api/paths";
 import { accessTokenOf, forwardToBackend, setStateCookie } from "../forward";
 
 /** UX-03: the backend may take up to a minute to wake. */
@@ -29,8 +30,8 @@ export async function POST(req: NextRequest) {
 
   const { status, body } =
     mode === "login"
-      ? await forwardToBackend(req, `/auth/social/${provider}/start`, { rememberMe: raw?.rememberMe === true }, null)
-      : await forwardToBackend(req, `/users/me/identities/${provider}/start`, {}, token);
+      ? await forwardToBackend(req, socialStartPath(provider), { rememberMe: raw?.rememberMe === true }, null)
+      : await forwardToBackend(req, identityStartPath(provider), {}, token);
 
   const data = body.data as { url?: unknown; state?: unknown } | undefined;
   if (status !== 200 || !isProviderUrl(provider, data?.url) || typeof data?.state !== "string") {

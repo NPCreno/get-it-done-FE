@@ -9,6 +9,7 @@ import {
   socialErrorText,
 } from "@/lib/socialSignIn";
 import { isSameOrigin, noStoreJson, parseSessionTokens, setSessionCookies } from "../../session";
+import { identityCallbackPath, socialCallbackPath } from "@/app/api/paths";
 import { accessTokenOf, clearStateCookie, forwardToBackend } from "../forward";
 
 /** UX-03: the backend may take up to a minute to wake. */
@@ -58,8 +59,8 @@ export async function POST(req: NextRequest) {
 
   const { status, body } =
     mode === "login"
-      ? await forwardToBackend(req, `/auth/social/${provider}/callback`, { code, state }, null)
-      : await forwardToBackend(req, `/users/me/identities/${provider}/callback`, { code, state }, token);
+      ? await forwardToBackend(req, socialCallbackPath(provider), { code, state }, null)
+      : await forwardToBackend(req, identityCallbackPath(provider), { code, state }, token);
 
   // A TOKEN_* 401 comes from the BE guard before the state is used: keep the cookie so a retry can work.
   const tokenFailure = status === 401 && typeof body.code === "string" && body.code.startsWith("TOKEN_");

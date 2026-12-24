@@ -19,6 +19,8 @@ const EXEMPT: Record<string, string> = {
   "(frontend)/(marketing)/blocks/visuals/winsSample.ts": "homepage sample task titles (data, not colours)",
   // RD-6: next/og renders the OG image without CSS variables, so plan 58 §6's Field notes palette is written out.
   "opengraph-image.tsx": "OG image: next/og has no CSS variables",
+  // FEAT-04b: Google's "G" must keep its own four colours (Google's sign-in branding rules). Brand art, not theme.
+  "components/social/ProviderIcon.tsx": "Google brand mark colours",
 };
 
 /** Every .ts/.tsx file under src/app, as a path relative to it, without tests and fixtures. */

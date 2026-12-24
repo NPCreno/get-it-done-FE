@@ -105,7 +105,12 @@ export const verifyEmailPath = () => "/auth/verify-email";
 // FEAT-04b/04d sign in with Google or Discord: the providers list is public; the connections are the signed-in
 // user's own. Start and callback go through the BFF routes `/api/auth/social/start` and `/callback`.
 export const socialProvidersPath = () => "/auth/social/providers";
+/** Called only by the BFF routes (`social/start`, `social/callback`). */
+export const socialStartPath = (provider: string) => apiPath`/auth/social/${provider}/start`;
+export const socialCallbackPath = (provider: string) => apiPath`/auth/social/${provider}/callback`;
 export const identitiesPath = () => "/users/me/identities";
+export const identityStartPath = (provider: string) => apiPath`/users/me/identities/${provider}/start`;
+export const identityCallbackPath = (provider: string) => apiPath`/users/me/identities/${provider}/callback`;
 export const identityPath = (provider: string) => apiPath`/users/me/identities/${provider}`;
 
 // FEAT-16 bulletin: my saved dashboard layout, and the sticker and background images I uploaded.
