@@ -9,6 +9,7 @@ import { shallowEqual } from "../utils/shallowEqual";
 import { useNotificationStream } from "@/lib/useNotificationStream";
 import { useFocusQueueFlush } from "@/lib/useFocusQueueFlush";
 import ServerWakeBanner from "./ServerWakeBanner";
+import EmailVerifyBanner from "./verify/EmailVerifyBanner";
 import AppShell from "./shell/AppShell";
 import ShellPomodoro from "./shell/ShellPomodoro";
 import { useAppearanceCookie } from "@/hooks/useAppearance";
@@ -20,8 +21,8 @@ import { soundOn } from "./settings/settingsCopy";
 
 /**
  * Every signed-in page's layout. R1: the board 07 shell (`AppShell`), fed here with the data only a signed-in
- * page has: the profile, the notification stream, the unread counts (FEAT-08). The wake banner (UX-03) sits
- * above the page; the page's own loader overlay (UX-04) covers the scroll box.
+ * page has: the profile, the notification stream, the unread counts (FEAT-08). The wake banner (UX-03) and the
+ * email confirmation banner (FEAT-13) sit above the page; the page's own loader overlay (UX-04) covers the scroll box.
  */
 export default function MainLayout({ children, wide = false }: { children: React.ReactNode; /** FEAT-16f: full-width content (Bulletin). */ wide?: boolean }) {
   const { userData, setUserData } = useFormState();
@@ -65,7 +66,13 @@ export default function MainLayout({ children, wide = false }: { children: React
       user={user}
       counts={{ notifications: unread, projects: chatUnread }}
       topBarExtras={<ShellPomodoro />}
-      banner={<ServerWakeBanner />}
+      banner={
+        <>
+          <ServerWakeBanner />
+          {/* FEAT-13: "Confirm your email" until the account confirms it; never blocks anything. */}
+          <EmailVerifyBanner email={userData?.email} />
+        </>
+      }
       onLogout={logOutAndLeave}
       wide={wide}
     >

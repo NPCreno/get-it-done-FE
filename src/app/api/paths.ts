@@ -96,6 +96,12 @@ export const passwordResetPath = () => "/auth/password-reset";
 export const passwordResetRequestPath = () => "/auth/password-reset/request";
 export const passwordResetConfirmPath = () => "/auth/password-reset/confirm";
 
+// FEAT-13 email verification: status and resend for the signed-in user; the confirm is called only by the BFF
+// route `/api/auth/verify-email`.
+export const emailVerificationPath = () => "/users/me/email-verification";
+export const emailVerificationResendPath = () => "/users/me/email-verification/resend";
+export const verifyEmailPath = () => "/auth/verify-email";
+
 // FEAT-16 bulletin: my saved dashboard layout, and the sticker and background images I uploaded.
 export const dashboardLayoutPath = () => "/dashboard/layout";
 

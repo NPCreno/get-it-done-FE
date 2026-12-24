@@ -39,6 +39,9 @@ import {
   passwordResetConfirmPath,
   passwordResetPath,
   passwordResetRequestPath,
+  emailVerificationPath,
+  emailVerificationResendPath,
+  verifyEmailPath,
   dashboardLayoutPath,
   uploadsPath,
   uploadPath,
@@ -112,6 +115,10 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   authPasswordReset: { build: () => passwordResetPath(), values: {} },
   authPasswordResetRequest: { build: () => passwordResetRequestPath(), values: {} },
   authPasswordResetConfirm: { build: () => passwordResetConfirmPath(), values: {} },
+  // FEAT-13 email verification
+  accountEmailVerification: { build: () => emailVerificationPath(), values: {} },
+  accountEmailVerificationResend: { build: () => emailVerificationResendPath(), values: {} },
+  authVerifyEmail: { build: () => verifyEmailPath(), values: {} },
   // FEAT-16 bulletin
   dashboardLayout: { build: () => dashboardLayoutPath(), values: {} },
   dashboardLayoutUpdate: { build: () => dashboardLayoutPath(), values: {} },
