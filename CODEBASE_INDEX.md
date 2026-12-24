@@ -107,8 +107,7 @@ Modals (`modals/`)
 - `taskModal.tsx` — create and edit tasks and subtasks
 - `projectModal.tsx` — create and edit projects
 - `viewProject.tsx` — project detail view
-- `pomodoro.tsx` — the Pomodoro dialog (default export `PomodoroModal`): picks `DialTimer` / `TicketTimer` / `HorizonTimer` by `pomodoroStyleOf(userData)` and shows the switch-type confirm (FEAT-10)
-- `confirmation.tsx` — confirmation dialog
+- `pomodoro.tsx` — the Pomodoro dialog (default export `PomodoroModal`): picks `DialTimer` / `TicketTimer` / `HorizonTimer` by `pomodoroStyleOf(userData)` and shows the switch-type confirm (FEAT-10; the kit `ConfirmDialog` since ARCH-03)
 
 Layout and navigation
 - `errors/` — ARCH-04: `RouteError.tsx` (`RouteError` for `error.tsx`/`global-error.tsx`, `RouteMessage` for `not-found.tsx`; places app/page/section), `WidgetBoundary.tsx` (one card's or Bulletin widget's boundary, `catchError`, `WidgetFallback`), pure `errorCopy.ts` (`ERROR_COPY`, `pageNameFor`, `errorReference`, `shellWide`); tests `errors/__tests__/arch04.test.ts`
@@ -136,7 +135,8 @@ Dashboard and data display
 Inputs and small UI
 - `inputBox.tsx`, `dropdown.tsx`, `datePicker.tsx`, `datePickerWithTime.tsx`, `weekdaySelector.tsx` — form controls (R5, board 14: kit fields; `dropdown.tsx` exports `FieldSelect` on Radix Select, `datePicker.tsx` the `CalendarField` popover and `CalendarTodayContext`)
 - `src/app/components/fields/` — R5 pure rules: `fieldRules.ts` (field classes, "(optional)", priority flags, option marks and groups, weekday toggles), `calendar.ts` (Monday-first month grid, time parsing, local-midnight days), `taskDialog.ts` (dialog copy, field order and first invalid field, dialog and sheet classes); tests in `__tests__/taskCreator.test.ts`
-- `toast.tsx` — feedback
+- `ToastHost.tsx` — draws the page's toast (`useToastController`, kit `ui/toast.tsx`)
+- `ui/layers.ts` — ARCH-03: `LAYER` (`dialog` z-50 < `panel` z-[60] < `confirm` z-[70] < `popover` z-[75] < `toast` z-[80]), the one stacking scale for overlays; gate in `ui/__tests__/layers.test.ts`
 - `loader.tsx` — `LoadingPage` (UX-04; reads the theme), `LoaderView` (pure, theme prop) and `ThemeLoaderMark` (RD-3: Classic's arc tile, Calm's ripple disc, Field notes' wordmark with a pen sweep), an overlay for a first load (`variant="page"`) or the mark alone (`variant="inline"`); `loaderClasses.ts` — its class strings, `CALM_LOADER`, `FIELD_LOADER` and `PAGE_IN_CLASS` (tested in `__tests__/loader.test.ts` with the Tailwind motion tokens)
 - `brand/ThemeWordmark.tsx`, `brand/wordmarkClasses.ts` — RD-3 wordmark per theme and place (sidebar, drawer, auth, loader), accessible name "Get It Done"; tests in `__tests__/themeWordmark.test.ts`
 - `icons/AppIcons.tsx` — RD-3 inline SVG icons in `currentColor` (navigation, stat cards, trash, check disc); tests in `__tests__/appIcons.test.ts`

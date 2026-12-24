@@ -4,6 +4,7 @@ import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { controlClasses, FieldHint, fieldLabelClasses } from "./field";
+import { LAYER } from "./layers";
 
 /**
  * R1 kit Select (board 02): the trigger looks like the input (chevron down; chevron up and the focus ring while
@@ -67,7 +68,7 @@ export function Select({ label, options, value, defaultValue, onValueChange, pla
           <SelectPrimitive.Content
             position="popper"
             sideOffset={6}
-            className="z-50 min-w-[var(--radix-select-trigger-width)] rounded-card border border-border bg-surface-raised p-1 shadow-raised"
+            className={`${LAYER.popover} min-w-[var(--radix-select-trigger-width)] rounded-card border border-border bg-surface-raised p-1 shadow-raised`}
           >
             <SelectPrimitive.Viewport className="flex flex-col">
               {options.map((o) => (
