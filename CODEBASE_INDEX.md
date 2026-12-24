@@ -96,7 +96,7 @@ All return `ApiResult<T>`; callers check `result.ok`.
 - `paths.ts` — pure path builders for the status routes; `contracts/__tests__/routes.test.ts` checks them against the vendored contract `routes`
 
 ## Components (`src/app/components/`)
-- `social/` — FEAT-04b: `SocialButtons` (login and signup), `SocialCallbackView` (`/auth/callback/[provider]`), `ProviderIcon`; `settings/ConnectedAccountsSection.tsx` (FEAT-04d)
+- `social/` — FEAT-04b: `SocialButtons` (login and signup, loaded after hydration through `SocialButtonsLazy`, PERF-03), `SocialCallbackView` (`/auth/callback/[provider]`), `ProviderIcon`; `settings/ConnectedAccountsSection.tsx` (FEAT-04d)
 - `ServerWakeBanner.tsx` — UX-03 "Waking up the server" banner in `MainLayout` (states A–D); `WakeIcon.tsx` — the sleeping-moon circle; `auth/WakeHint.tsx` — the login/signup hint after 5 s pending
 Auth (`auth/`)
 - `AuthLayout.tsx` (R2, board 06) — the auth frame: header (logo tile + `ThemeWordmark place="auth"`, the "New here? / Have an account?" line from 768), the 440 form column (`main`), the ≥ 1200 side panel ("Example daily summary"), no footer; exports `AuthTitle`, `AuthAltLine`, `AUTH_TEXT_LINK`, `AUTH_INLINE_LINK`, `AUTH_SMALL`

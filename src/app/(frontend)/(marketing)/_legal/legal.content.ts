@@ -60,6 +60,7 @@ export const privacy: LegalDoc = {
         "To send emails you ask for: password reset links and email confirmation links.",
         "To keep accounts safe: sign-in limits, rate limits per IP address, and ending sessions you sign out of.",
         "To fix problems: the servers keep short technical logs of requests and errors.",
+        "To keep pages fast: each visit reports how quickly the page loaded and responded, with the page's address and a speed rating only, nothing about who you are. These numbers go to the website's logs on Vercel.",
       ],
       after: ["We don't sell your data, and we don't use it to train AI models."],
     },
