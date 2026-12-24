@@ -8,6 +8,7 @@
     "/demo": 375,
     "/developer": 185,
     "/developer/projects/[slug]": 185,
+    "/feedback": 310,
     "/forgot-password": 270,
     "/login": 225,
     "/month": 315,
