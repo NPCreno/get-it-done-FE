@@ -1,5 +1,5 @@
 /**
- * FEAT-04b/04d: sign in with Google or Discord (BE FEAT-04a). Pure rules and copy, shared by the BFF routes, the
+ * FEAT-04b/04d: sign in with Google or Discord (BE FEAT-04a); FEAT-04c Facebook. Pure rules and copy, shared by the BFF routes, the
  * sign-in buttons, the callback page and Settings. The BE decides which providers are on
  * (`GET /auth/social/providers`); nothing here turns one on.
  */
@@ -13,12 +13,13 @@ import { safeNext } from "./safeNext";
 export const SOCIAL = {
   callbackPath: "/auth/callback",
   stateMinutes: 10,
-  labels: { google: "Google", discord: "Discord" },
+  labels: { google: "Google", discord: "Discord", facebook: "Facebook" },
   messages: {
     unknownProvider: "That sign-in option isn't available.",
     stateInvalid: "This sign-in has expired. Please try again.",
     providerFailed: "We couldn't reach the sign-in service. Please try again.",
     emailUnverified: "That account has no confirmed email, so we can't make a Get It Done account with it.",
+    emailMissing: "That account didn't share an email, so we can't make a Get It Done account with it. Sign up with your email, then connect it in Settings.",
     emailInUse: "An account already uses this email. Sign in with your password, then connect this sign-in option in Settings.",
     identityTaken: "That account is already connected to another Get It Done account.",
     providerAlreadyLinked: "You already connected an account for this sign-in option. Disconnect it first.",
@@ -30,16 +31,16 @@ export const SOCIAL = {
   },
 } as const;
 
-export type SocialProvider = "google" | "discord";
+export type SocialProvider = "google" | "discord" | "facebook";
 /** login: sign in; link: connect in Settings; delete: prove the account to delete it (no password). */
 export type SocialMode = "login" | "link" | "delete";
 
 export const isSocialMode = (v: unknown): v is SocialMode => v === "login" || v === "link" || v === "delete";
 
-export const SOCIAL_PROVIDERS: readonly SocialProvider[] = ["google", "discord"];
+export const SOCIAL_PROVIDERS: readonly SocialProvider[] = ["google", "discord", "facebook"];
 
 export function isSocialProvider(v: unknown): v is SocialProvider {
-  return v === "google" || v === "discord";
+  return v === "google" || v === "discord" || v === "facebook";
 }
 
 export const providerLabel = (p: SocialProvider): string => SOCIAL.labels[p];
@@ -75,6 +76,7 @@ export function parseStateCookie(
 const PROVIDER_ORIGINS: Record<SocialProvider, string> = {
   google: "https://accounts.google.com",
   discord: "https://discord.com",
+  facebook: "https://www.facebook.com",
 };
 
 export function isProviderUrl(provider: SocialProvider, url: unknown): url is string {
@@ -135,7 +137,7 @@ export const CONNECTED_SECTION_ID = "settings-connected";
 
 export const CONNECTED_COPY = {
   title: "Connected accounts",
-  description: "Sign in with Google or Discord as well as your password.",
+  description: "Sign in with Google, Discord or Facebook as well as your password.",
   connect: "Connect",
   disconnect: "Disconnect",
   notConnected: "Not connected",
@@ -172,9 +174,9 @@ export function readCallbackParams(w: Pick<Window, "location" | "history">): Cal
   return { kind: "ok", code, state };
 }
 
-/** FEAT-04a follow-up: an account made with Google or Discord has no password until it sets one. */
+/** FEAT-04a follow-up: an account made with Google, Discord or Facebook has no password until it sets one. */
 export const PASSWORDLESS_COPY = {
-  passwordDescription: "You sign in with Google or Discord and have no password yet.",
+  passwordDescription: "You sign in with Google, Discord or Facebook and have no password yet.",
   setPassword: "Email me a link to set one",
   linkSent: "Check your email for a link to set your password.",
   deleteIntro: "You don't have a password, so confirm by signing in with the account connected here.",

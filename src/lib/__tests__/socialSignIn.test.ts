@@ -17,7 +17,7 @@ describe("FEAT-04b socialSignIn", () => {
     expect(SOCIAL.stateMinutes).toBe(c.stateMinutes);
     expect(SOCIAL.labels).toEqual(c.labels);
     expect(SOCIAL.messages).toEqual(c.messages);
-    expect(c.providers).toEqual(["google", "discord"]);
+    expect(c.providers).toEqual(["google", "discord", "facebook"]);
   });
 
   it("the state cookie round-trips and rejects anything else", () => {
@@ -34,6 +34,8 @@ describe("FEAT-04b socialSignIn", () => {
     expect(isProviderUrl("discord", "https://discord.com/oauth2/authorize")).toBe(true);
     expect(isProviderUrl("discord", "http://discord.com/oauth2/authorize")).toBe(false);
     expect(isProviderUrl("discord", "javascript:alert(1)")).toBe(false);
+    expect(isProviderUrl("facebook", "https://www.facebook.com/v27.0/dialog/oauth?client_id=x")).toBe(true);
+    expect(isProviderUrl("facebook", "https://facebook.com.evil.example/dialog/oauth")).toBe(false);
   });
 
   it("error text: the BE's own sentences, else fixed copy", () => {
