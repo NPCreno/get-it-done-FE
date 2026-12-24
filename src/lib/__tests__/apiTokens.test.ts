@@ -298,7 +298,15 @@ describe("display copy", () => {
       field: "form",
       message: "Check the name and expiry, then try again.",
     });
-    expect(createErrorCopy(failure(429, "ThrottlerException: Too Many Requests"))?.field).toBe("form");
+    expect(createErrorCopy(failure(429, "ThrottlerException: Too Many Requests"))).toEqual({
+      field: "form",
+      message: "You've created a lot of tokens in the last hour. Try again later.",
+    });
+    // UX-01: with Retry-After the wait is named.
+    expect(createErrorCopy({ ...failure(429, "ThrottlerException: Too Many Requests"), retryAfterSeconds: 2400 })).toEqual({
+      field: "form",
+      message: "You've created a lot of tokens in the last hour. Try again in 40 minutes.",
+    });
     expect(createErrorCopy(failure(0, "Request failed validation", "invalid_request"))?.field).toBe("name");
     // Not the user's to fix in the form: these become a toast.
     expect(createErrorCopy(failure(500, "boom"))).toBeNull();

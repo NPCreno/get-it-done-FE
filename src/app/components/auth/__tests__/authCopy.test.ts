@@ -93,6 +93,20 @@ describe("the login alert", () => {
     expect(loginAlertFor(429, undefined)).toEqual({ kind: "text", text: TOO_MANY_REQUESTS });
   });
 
+  it("UX-01: a 429 with Retry-After names the wait", () => {
+    expect(loginAlertFor(429, "ThrottlerException: Too Many Requests", 40)).toEqual({
+      kind: "text",
+      text: "Too many attempts. Try again in 40 seconds.",
+    });
+    const lock = "Too many failed attempts for this account. Try again in 15 minutes.";
+    expect(loginAlertFor(429, lock, 600)).toEqual({
+      kind: "text",
+      text: "Too many failed attempts for this account. Try again in 10 minutes.",
+    });
+    expect(loginAlertFor(429, lock, null)).toEqual({ kind: "text", text: lock });
+    expect(loginAlertFor(401, "x", 30)).toEqual({ kind: "credentials" });
+  });
+
   it("anything else keeps today's text", () => {
     expect(loginAlertFor(502, "Login failed")).toEqual({ kind: "text", text: "Login failed" });
     expect(loginAlertFor(0, null)).toEqual({ kind: "text", text: "Login failed" });
