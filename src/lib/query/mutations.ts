@@ -202,6 +202,14 @@ export function useDeleteTask() {
   return useMutation(dataMutationOptions(qc, userId, TASK_DATA_KEY, "task", (taskId: string) => deleteTaskApi(taskId)));
 }
 
+/** FEAT-21: skips a missed repeating day (hidden like a delete, but never in the trash). */
+export function useSkipTask() {
+  const { qc, userId } = useCtx();
+  return useMutation(
+    dataMutationOptions(qc, userId, TASK_DATA_KEY, "task", (taskId: string) => deleteTaskApi(taskId, { skip: true }))
+  );
+}
+
 export interface SetTaskAssigneeVars {
   taskId: string;
   /** The task's project; an assignment is only possible inside one. */

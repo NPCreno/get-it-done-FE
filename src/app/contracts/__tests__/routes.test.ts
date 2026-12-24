@@ -46,6 +46,10 @@ import {
   uploadsPath,
   uploadPath,
   uploadsReferencedPath,
+  trashPath,
+  trashRestorePath,
+  trashItemPath,
+  trashPurgePath,
   socialProvidersPath,
   socialStartPath,
   socialCallbackPath,
@@ -149,6 +153,11 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   uploadsReferenced: { build: () => uploadsReferencedPath(), values: {} },
   // FEAT-20 global search
   search: { build: () => searchPath(), values: {} },
+  // FEAT-21 trash
+  trashList: { build: () => trashPath(), values: {} },
+  trashRestore: { build: () => trashRestorePath(ID), values: { id: ID } },
+  trashDelete: { build: () => trashItemPath(ID), values: { id: ID } },
+  trashPurge: { build: () => trashPurgePath(), values: {} },
 };
 
 describe("request path builders match the vendored contract routes", () => {

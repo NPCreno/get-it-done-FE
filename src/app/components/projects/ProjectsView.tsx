@@ -13,6 +13,7 @@ import type { ProjectsOverview } from "@/app/contracts/responses";
 import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import { takeFlashToast } from "@/lib/flashToast";
+import { useTrashUndo } from "@/app/components/trash/useTrashUndo";
 import { loadStateOf } from "@/lib/query/loadState";
 import { useProjectsOverview } from "@/lib/query/queries";
 import BoardsView from "@/app/components/boards/BoardsView";
@@ -69,9 +70,12 @@ export default function ProjectsView() {
   const now = useMemo(() => new Date(), [query.dataUpdatedAt]);
 
   // A project deleted or left on its page says so here (the page's own toast left with it).
+  // FEAT-21: a project delete's toast offers Undo (restore from the trash).
+  const { undoAction } = useTrashUndo(toast);
   useEffect(() => {
     const flash = takeFlashToast();
-    if (flash) toast.success(flash.title, flash.description);
+    if (flash) toast.success(flash.title, flash.description, undoAction(flash.undoTrashId ?? null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [toast]);
 
   const setTab = (next: string) => {

@@ -21,7 +21,7 @@ import { Button } from "@/app/components/ui/button";
 import { EmptyState, ProgressBar } from "@/app/components/ui/display";
 import { Input } from "@/app/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
-import { ConfirmDialog } from "@/app/components/ui/overlay";
+import { ConfirmDialog, TRASH_NOTE } from "@/app/components/ui/overlay";
 import type { ProjectStatus } from "@/app/contracts/enums";
 import type { ProjectSummary } from "@/app/contracts/responses";
 import type { ITask } from "@/app/interface/ITask";
@@ -29,6 +29,7 @@ import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import { isUserFacing } from "@/lib/apiClient";
 import { setFlashToast } from "@/lib/flashToast";
+import { trashIdOf } from "@/app/contracts/trash";
 import { useChatMembers, useChatUnread, useRemoveChatMember } from "@/lib/query/chat";
 import { loadStateOf } from "@/lib/query/loadState";
 import { useCreateTask, useDeleteProject, useSetProjectStatus } from "@/lib/query/mutations";
@@ -136,8 +137,8 @@ export default function ProjectPageView({ projectId }: { projectId: string }) {
               setFlashToast({ title: "Left project", description: `You left ${title}` });
               router.push("/projects");
             }}
-            onDeleted={() => {
-              setFlashToast({ title: "Project Deleted", description: "Your project has been deleted." });
+            onDeleted={(trashId) => {
+              setFlashToast({ title: "Moved to Trash", description: `${summary.title || "Your project"} and its tasks stay there for 30 days.`, undoTrashId: trashId });
               router.push(projectsHref(summary.status));
             }}
           />
@@ -194,7 +195,8 @@ interface BodyProps {
   onNewRepeating: () => void;
   onDeleteRepeating: (task: RepeatTask) => void;
   onLeft: (title: string) => void;
-  onDeleted: () => void;
+  /** FEAT-21: the trash entry, for the projects list's Undo (null without one). */
+  onDeleted: (trashId: string | null) => void;
 }
 
 function ProjectBody(p: BodyProps) {
@@ -269,7 +271,7 @@ function ProjectBody(p: BodyProps) {
   const confirmDelete = async () => {
     const result = await settled(deleteProject.mutateAsync(summary.project_id));
     setDialog(null);
-    if (result.ok) p.onDeleted();
+    if (result.ok) p.onDeleted(trashIdOf(result.data.data));
     else if (isUserFacing(result.failure)) toast.failure(result.failure);
   };
 
@@ -430,6 +432,7 @@ function ProjectBody(p: BodyProps) {
         title="Delete this project?"
         body="Its tasks go with it."
         subject={{ kind: "Project", name: title }}
+        note={TRASH_NOTE}
         confirmLabel="Delete project"
         pending={deleteProject.isPending}
         onConfirm={() => void confirmDelete()}

@@ -36,6 +36,7 @@ export function resourceOf(key: readonly unknown[]): string {
   }
   if (area === "tasks") {
     if (a === "search") return "tasks.search";
+    if (a === "trash") return "tasks.trash";
     return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
   }
   if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month", "review-month"].includes(a as string)) {
@@ -103,6 +104,8 @@ export const qk = {
    * open search. `q` is the trimmed query exactly as sent.
    */
   search: (id: string, q: string, limit: number) => [...u(id), "tasks", "search", q, limit] as const,
+  /** FEAT-21 my trash. Under `tasks`, so every task or project delete (both invalidate `tasks`) refreshes it. */
+  trash: (id: string) => [...u(id), "tasks", "trash"] as const,
   analytics: (id: string) => [...u(id), "analytics"] as const, // prefix
   summary: (id: string, w: TaskWindow) => [...u(id), "analytics", "summary", w.start, w.end] as const,
   // R6: every analytics key ends in the zone the request sends (`tz`), so a zone change is a new key.
