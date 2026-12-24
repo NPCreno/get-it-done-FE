@@ -32,6 +32,8 @@ interface TaskItemProps {
   subTasks?: ISubTask[] | null;
   showSubtasks?: boolean;
   onToggleSubtasks?: (taskId: string) => void;
+  /** UX-09: called as the check marks the task done, so the list keeps the row while the ripple plays. */
+  onTicked?: (taskId: string) => void;
 }
 
 export function TaskItem({ 
@@ -42,7 +44,8 @@ export function TaskItem({
   handleDeleteRecurringTasks,
   subTasks,
   showSubtasks = false,
-  onToggleSubtasks
+  onToggleSubtasks,
+  onTicked
 }: TaskItemProps) {
   // Server data goes through mutations: optimistic status, per-parent serialization
   // (scope) and invalidation live in lib/query. This component keeps no request state.
@@ -188,6 +191,7 @@ export function TaskItem({
             if (isUpdating) return;
             const audio = new Audio('/soundfx/3.mp3');
             audio.play().catch(error => console.warn('Audio playback failed:', error));
+            if (!isComplete) onTicked?.(task.task_id);
             taskDone.toggle();
           }} />
         </span>

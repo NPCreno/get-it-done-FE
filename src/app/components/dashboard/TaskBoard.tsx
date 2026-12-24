@@ -1,9 +1,10 @@
 "use client";
-import { useCallback, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { TaskItem } from "@/app/components/taskItem";
 import type { ITask } from "@/app/interface/ITask";
+import { DONE_SETTLE_MS, splitOpenDone } from "@/app/components/tasks/doneSettle";
 import { DASH_COPY } from "./dashboardCopy";
 import { DASH_BTN, DASH_CARD, DASH_SUB } from "./dashClasses";
 import type { DashboardData } from "./useDashboardData";
@@ -50,12 +51,35 @@ export default function TaskBoard({
     });
   }, []);
 
-  const open = tasks.filter((t) => t.status !== "Complete");
-  const done = tasks.filter((t) => t.status === "Complete");
+  // UX-09: a just-ticked task stays in the open list until the check's ripple and the strike have played; the
+  // row keeps its key, so the check isn't remounted mid-animation.
+  const [settling, setSettling] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const map = timers.current;
+    return () => map.forEach((t) => clearTimeout(t));
+  }, []);
+  const hold = useCallback((taskId: string) => {
+    setSettling((s) => new Set(s).add(taskId));
+    clearTimeout(timers.current.get(taskId));
+    timers.current.set(
+      taskId,
+      setTimeout(() => {
+        timers.current.delete(taskId);
+        setSettling((s) => {
+          const next = new Set(s);
+          next.delete(taskId);
+          return next;
+        });
+      }, DONE_SETTLE_MS)
+    );
+  }, []);
+
+  const { open, done } = splitOpenDone<ITask>(tasks, settling);
 
   const row = (task: ITask, prefix: string) => (
     // Calm and Field notes rule each row off from the one above (`--dash-row-bt`); Classic draws a priority edge.
-    <li key={`${prefix}-${task.task_id}-${task.status}`} className="border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0">
+    <li key={`${prefix}-${task.task_id}`} className="border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0">
       <TaskItem
         task={task}
         handleUpdateTask={() => onEditTask(task)}
@@ -65,6 +89,7 @@ export default function TaskBoard({
         onToggleSubtasks={handleToggleSubtasks}
         notify={notify}
         subTasks={task.subInstances}
+        onTicked={hold}
       />
     </li>
   );
