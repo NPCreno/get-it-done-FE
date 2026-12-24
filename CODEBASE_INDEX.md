@@ -160,7 +160,7 @@ Inputs and small UI
 shadcn (`shadcn/`)
 - `chart.tsx` — chart primitives (the R6b dashboard draws its own SVG)
 - `dialog.tsx` — Radix Dialog wrapper used by every modal (role, title/description, focus trap, layered Esc, focus return to the opener)
-- `button.tsx`, `card.tsx`, `calendar.tsx`, `popover.tsx`, `scroll-area.tsx`, `select.tsx`, `dropdown-menu.tsx` — primitives
+- `button.tsx`, `card.tsx`, `dialog.tsx`, `popover.tsx`, `select.tsx`, `dropdown-menu.tsx` — primitives
 
 ## State, hooks, lib, utils
 - `src/lib/socialSignIn.ts` — FEAT-04b/04d rules and copy (state cookie, provider URLs, error text, callback query); `src/lib/query/identities.ts` (`useIdentities`, `useRemoveIdentity`); test `src/lib/__tests__/socialSignIn.test.ts`
