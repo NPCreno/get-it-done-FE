@@ -1,0 +1,28 @@
+{
+  "$comment": "PERF-03: first-load JS limits per page in KiB (gzip), checked in CI by `pnpm bundle:report --check` after `pnpm build`. Set Dec 24 2026 at the measured size plus about 4% (at least 10 KiB). \"*\" is the limit for a page not listed. Raise a limit in the same PR when the growth is wanted.",
+  "routes": {
+    "*": 300,
+    "/": 210,
+    "/admin/[[...segments]]": 625,
+    "/dashboard": 395,
+    "/demo": 375,
+    "/developer": 185,
+    "/developer/projects/[slug]": 185,
+    "/forgot-password": 270,
+    "/login": 225,
+    "/month": 315,
+    "/notifications": 315,
+    "/oauth/authorize": 235,
+    "/pricing": 210,
+    "/privacy": 210,
+    "/profileSettings": 375,
+    "/projects": 405,
+    "/projects/[id]": 385,
+    "/reset-password": 260,
+    "/signup": 260,
+    "/terms": 210,
+    "/updates": 230,
+    "/updates/[version]": 230,
+    "/verify-email": 240
+  }
+}

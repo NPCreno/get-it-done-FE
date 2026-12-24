@@ -6,6 +6,7 @@ import { cmsEnabled, isCmsRoute, isFirstUserPath } from "./cms/enabled";
 import { isOpenRoute } from "./lib/openRoutes";
 import { loginPathFor, safeNext } from "./lib/safeNext";
 import { CSP_REPORT_PATH, cspFor, newNonce, NONCE_HEADER } from "./lib/csp";
+import { VITALS_PATH } from "./lib/vitals";
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_ALGORITHM = 'HS256';
 
@@ -125,6 +126,8 @@ async function route(req: NextRequest, pass: Pass): Promise<NextResponse | Respo
 
   // SEC-10: violation reports come from any visitor, signed in or not.
   if (pathname === CSP_REPORT_PATH) return pass();
+  // PERF-03: Core Web Vitals beacons come from any visitor too.
+  if (pathname === VITALS_PATH) return pass();
 
   // CMS-01: Payload owns /admin, /cms-api, /cms-preview and /cms-media and has its own auth, so the app's JWT and
   // refresh logic is skipped. With the CMS off they are 404. In production nobody can create the first editor

@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit --incremental false",
     "test": "vitest run",
+    "bundle:report": "node scripts/bundle-report.mjs",
     "contract:sync": "node scripts/api-contract.mjs sync",
     "contract:check": "node scripts/api-contract.mjs check",
     "payload": "payload",
