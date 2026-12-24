@@ -36,17 +36,16 @@ export default function VerifyEmailView({ preview }: { preview?: VerifyPageState
     if (t === null) setState({ kind: "noToken" });
   }, [preview]);
 
+  // One request per attempt, also under Strict Mode's double effect (a second post of a used token would read
+  // as "already confirmed").
+  const sentFor = useRef(-1);
   useEffect(() => {
-    if (preview || !token) return;
-    let live = true;
+    if (preview || !token || sentFor.current === attempt) return;
+    sentFor.current = attempt;
     setState({ kind: "checking" });
     void confirmEmailVerification({ token }).then((result) => {
-      if (!live) return;
       setState(result.ok ? verifyStateOf(result) : verifyStateOf({ ok: false, status: result.status, message: result.message }));
     });
-    return () => {
-      live = false;
-    };
   }, [token, attempt, preview]);
 
   switch (state.kind) {
