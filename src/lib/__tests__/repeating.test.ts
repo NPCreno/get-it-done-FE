@@ -9,6 +9,9 @@ import {
   repeatCounts,
   repeatDeleteCopy,
   repeatMatches,
+  copyDue,
+  dueDayText,
+  localDate,
   repeatMeta,
   repeatView,
   repeatsText,
@@ -63,11 +66,16 @@ describe("BUG-10 repeating rules", () => {
     expect(fullDayLabel("2026-12-14")).toBe("Mon 14 Dec");
   });
 
-  it("meta: Today, Done · Next, Next", () => {
-    expect(repeatMeta(R(row("a", "A", info())))).toEqual({ text: "Today", accent: true });
+  it("meta: the due day on every row (Dec 24 feedback)", () => {
+    expect(repeatMeta(R(row("a", "A", info())))).toEqual({ text: "Due today, Wed 16 Dec", accent: true });
     const done = R(row("b", "B", info({ every: "Week", days: ["Wednesday"], next_date: "2026-12-23" }), { status: "Complete", completedAt: "2026-12-16T00:12:00Z" }));
-    expect(repeatMeta(done, "Asia/Manila").text).toBe("Done 08:12 · Next Wed 23");
-    expect(repeatMeta(R(row("c", "C", info({ due_today: false, occurrence_date: "2026-12-17" })))).text).toBe("Next Thu 17");
+    expect(repeatMeta(done, "Asia/Manila").text).toBe("Done 08:12 · Next due Wed 23 Dec");
+    const daily = R(row("b2", "B2", info(), { status: "Complete", completedAt: "2026-12-16T00:12:00Z" }));
+    expect(repeatMeta(daily, "Asia/Manila", "2026-12-16").text).toBe("Done 08:12 · Next due tomorrow, Thu 17 Dec");
+    const notDue = R(row("c", "C", info({ due_today: false, occurrence_date: "2026-12-17", next_date: "2026-12-17" })));
+    expect(repeatMeta(notDue).text).toBe("Due Thu 17 Dec");
+    expect(repeatMeta(notDue, undefined, "2026-12-16").text).toBe("Due tomorrow, Thu 17 Dec");
+    expect(repeatMeta(notDue, undefined, "2026-12-14").text).toBe("Due Thu 17 Dec");
     expect(repeatMeta(R(row("d", "D", info({ due_today: false, next_date: null })))).text).toBe("No more repeats");
   });
 
@@ -93,7 +101,7 @@ describe("BUG-10 repeating rules", () => {
       R(row("a", "Sweep", info({ next_date: "2026-12-17" }), { status: "Complete" })),
       R(row("b", "Water plants", info({ due_today: false, occurrence_date: "2026-12-17" }))),
     ];
-    expect(allDoneLine(rows)).toBe("Repeating done for today · Next: Sweep, Thu 17");
+    expect(allDoneLine(rows)).toBe("Repeating done for today · Next: Sweep, Thu 17 Dec");
     expect(allDoneLine([R(row("c", "C", info()))])).toBeNull();
   });
 
@@ -127,5 +135,31 @@ describe("BUG-10 repeating rules", () => {
     expect(v.openTotal).toBe(1);
     expect(v.repeating.map((t) => t.task_id)).toEqual(["b"]);
     expect(v.total).toBe(2);
+  });
+});
+
+describe("Dec 24: the due day of a repeating task", () => {
+  it("dueDayText: today, tomorrow, a date, the year outside today's", () => {
+    expect(dueDayText("2026-12-24", "2026-12-24")).toBe("today, Thu 24 Dec");
+    expect(dueDayText("2026-12-25", "2026-12-24")).toBe("tomorrow, Fri 25 Dec");
+    expect(dueDayText("2026-12-28", "2026-12-24")).toBe("Mon 28 Dec");
+    expect(dueDayText("2027-01-01", "2026-12-31")).toBe("tomorrow, Fri 1 Jan 2027");
+    expect(dueDayText("2026-12-28")).toBe("Mon 28 Dec");
+  });
+
+  it("copyDue: a copy's due_date (23:59 local) in Recent Tasks", () => {
+    const now = new Date("2026-12-24T03:00:00Z"); // 11:00 Manila
+    const tz = "Asia/Manila";
+    expect(copyDue(null, now, tz)).toBeNull();
+    expect(copyDue("not a date", now, tz)).toBeNull();
+    expect(copyDue("2026-12-24T15:59:00Z", now, tz)).toEqual({ text: "Due today, Thu 24 Dec", late: false });
+    expect(copyDue("2026-12-25T15:59:00Z", now, tz)).toEqual({ text: "Due tomorrow, Fri 25 Dec", late: false });
+    expect(copyDue("2026-12-28T15:59:00Z", now, tz)).toEqual({ text: "Due Mon 28 Dec", late: false });
+    expect(copyDue("2026-12-23T15:59:00Z", now, tz)).toEqual({ text: "Was due Wed 23 Dec", late: true });
+  });
+
+  it("localDate is the zone's calendar day", () => {
+    expect(localDate(new Date("2026-12-24T17:00:00Z"), "Asia/Manila")).toBe("2026-12-25");
+    expect(localDate(new Date("2026-12-24T17:00:00Z"), "UTC")).toBe("2026-12-24");
   });
 });
