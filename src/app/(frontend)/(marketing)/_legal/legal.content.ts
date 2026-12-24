@@ -1,7 +1,8 @@
 import { profile } from "@/features/developer/content/profile";
 
 /**
- * LEGAL-01: the Privacy policy (`/privacy`) and Terms of use (`/terms`), in code like `/pricing`.
+ * LEGAL-01: the Privacy policy (`/privacy`) and Terms of use (`/terms`), in code like `/pricing`. FEAT-04c adds the
+ * data deletion instructions (`/data-deletion`, the User Data Deletion URL Facebook Login asks for).
  * Written from what the app actually stores and sends (BE entities, account deletion and purge, Brevo email,
  * Vercel Blob uploads, tokens, project chat, hosting). Rence approved the wording on Dec 24, so `LEGAL_DRAFT` is
  * off; set it to true to show the draft note again while a change is reviewed. It is not legal advice.
@@ -22,7 +23,7 @@ export interface LegalSection {
 }
 
 export interface LegalDoc {
-  path: "/privacy" | "/terms";
+  path: "/privacy" | "/terms" | "/data-deletion";
   title: string;
   description: string;
   lede: string;
@@ -79,6 +80,13 @@ export const privacy: LegalDoc = {
       heading: "Images you upload",
       paras: [
         "Bulletin stickers and backgrounds are stored at a web address that is hard to guess but not password protected. Anyone who has that exact address can open the image. Don't upload anything private.",
+      ],
+    },
+    {
+      heading: "Signing in with Google, Discord or Facebook",
+      paras: [
+        "If you sign in with Google, Discord or Facebook, that service tells us your account ID there, your name and your email address (if it shares one). We use them only to sign you in and to fill in a new account. We don't get your password there, your contacts or your posts, and we never post anything for you.",
+        "You can disconnect these sign-ins in Settings, under Connected accounts. How to delete your account and what we got from them is on the Data deletion page (/data-deletion).",
       ],
     },
     {
@@ -203,11 +211,53 @@ export const terms: LegalDoc = {
   ],
 };
 
+/**
+ * FEAT-04c: how to delete your data (`/data-deletion`). Facebook Login needs a User Data Deletion URL; this is the
+ * instructions page (no callback). Every step matches what the app does (Settings, Delete account and Connected
+ * accounts; the 30-day purge; Disconnect deletes the user_identities row at once).
+ */
+export const dataDeletion: LegalDoc = {
+  path: "/data-deletion",
+  title: "Delete your data",
+  description: "How to delete your Get It Done account and the data we got from Google, Discord or Facebook.",
+  lede: "You can delete your Get It Done account and everything in it yourself, at any time. This page says how, also if you sign in with Facebook, Google or Discord.",
+  sections: [
+    {
+      heading: "Delete your account",
+      list: [
+        "Sign in to Get It Done and open Settings.",
+        "Under Delete account, choose Delete account and confirm. If you have a password, enter it. If you only sign in with Facebook, Google or Discord, confirm by signing in with it again.",
+        "You are signed out everywhere right away. 30 days later the account and everything it owns are deleted for good, including the account ID, name and email we got from Facebook, Google or Discord.",
+      ],
+    },
+    {
+      heading: "Keep your account, remove Facebook",
+      paras: [
+        "Open Settings, then Connected accounts, and choose Disconnect next to Facebook. We delete the Facebook account ID and email we kept for it right away. If Facebook is your only way to sign in, set a password first (Settings, Password).",
+        "You can also remove Get It Done from Facebook's own settings, under Apps and websites. That stops Facebook sharing anything new with us; to delete what we already have, use Disconnect or Delete account above.",
+      ],
+    },
+    {
+      heading: "What we got from Facebook",
+      paras: [
+        "Only your Facebook account ID for Get It Done, your name and your email address (if you shared it). We don't get your password, friends, photos or posts, and we never post to Facebook for you.",
+      ],
+    },
+    {
+      heading: "Can't sign in?",
+      paras: [
+        `Email ${LEGAL_CONTACT} from the address on your account and ask us to delete it. We'll answer by email and delete the account and its data.`,
+      ],
+    },
+  ],
+};
+
 /** The footer's Legal column (LEGAL-01). */
 export const LEGAL_COLUMN = {
   heading: "Legal",
   links: [
     { label: "Privacy", url: "/privacy" },
     { label: "Terms", url: "/terms" },
+    { label: "Data deletion", url: "/data-deletion" },
   ],
 };
