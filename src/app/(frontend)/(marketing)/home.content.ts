@@ -183,7 +183,7 @@ export const header: HeaderContent = {
   menuNote: "No account needed for the demo.",
 };
 
-/** Global `footer`, minimal (plan 58 §0.2): Company and Legal stay hidden until real pages exist. */
+/** Global `footer`, minimal (plan 58 §0.2): Company stays hidden until real pages exist; LEGAL-01's Legal column is added by `MarketingFooter`. */
 export const footer: FooterContent = {
   tagline: "A task tracker that keeps score kindly.",
   columns: [
