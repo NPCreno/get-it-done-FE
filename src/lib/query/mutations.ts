@@ -6,6 +6,7 @@ import {
   createTaskApi,
   deleteRecurringTasksApi,
   deleteSubTaskApi,
+  renameSubTaskApi,
   deleteTaskApi,
   setTaskAssignee,
   updateSubTaskStatus,
@@ -257,6 +258,21 @@ export function useDeleteSubTask(parentTaskId: string) {
       TASK_DATA_KEY,
       "subtask-structure",
       (subTaskId: string) => deleteSubTaskApi(subTaskId),
+      parentTaskId
+    )
+  );
+}
+
+/** SUB-01: rename a subtask; refetches the parent's tasks like an add or delete. */
+export function useRenameSubTask(parentTaskId: string) {
+  const { qc, userId } = useCtx();
+  return useMutation(
+    dataMutationOptions(
+      qc,
+      userId,
+      TASK_DATA_KEY,
+      "subtask-structure",
+      (v: { subTaskId: string; title: string }) => renameSubTaskApi(v.subTaskId, v.title),
       parentTaskId
     )
   );

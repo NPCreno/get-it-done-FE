@@ -167,6 +167,7 @@ export const ROUTES: readonly Route[] = [
     if (!status) return fail(400, "Invalid status");
     return fromOut(crud.setSubTaskStatus(c.store, c.clock, c.params.subId, status as TaskStatus));
   }),
+  r("PATCH", "/tasks/subTask/:subId", (c) => fromOut(crud.renameSubTask(c.store, c.params.subId, c.body))),
   r("DELETE", "/tasks/subTask/:subId", (c) => fromOut(crud.deleteSubTask(c.store, c.params.subId))),
   r("DELETE", "/tasks/deleteRecurringTasks/:templateId", (c) => fromOut(crud.deleteRecurring(c.store, c.params.templateId))),
   // Generic routes last.

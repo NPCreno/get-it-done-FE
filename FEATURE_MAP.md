@@ -90,7 +90,7 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - New task (UX-06): status is Pending (no Status field until editing); the Project field is left out when there are no projects to pick
 - Status update: `taskItem.tsx` → `updateTaskStatus()` → BE `/tasks/update-task-status/:task_id/status/:status`
 - Subtask status: `updateSubTaskStatus()` → BE `/tasks/update-subtask-status/:taskSubInstance_id/status/:status` (canonical lowercase; paths come from `api/paths.ts`, checked against the contract)
-- Subtasks: `taskItem.tsx` → `createSubTaskApi()`, `updateSubTaskStatus()`; `dashboard/page.tsx` → `deleteSubTaskApi()` → BE subtask endpoints
+- Subtasks: `taskItem.tsx` → `subtasks/SubtaskList.tsx` → `createSubTaskApi()`, `updateSubTaskStatus()`, `renameSubTaskApi()` (SUB-01, BE `PATCH /tasks/subTask/:id`), `deleteSubTaskApi()` → BE subtask endpoints
 - Recurring: `deleteRecurringTasksApi()` → BE `/tasks/deleteRecurringTasks/:taskTemplate_id`
 
 ## Shared tasks (FEAT-09)
