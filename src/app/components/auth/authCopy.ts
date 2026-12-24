@@ -1,4 +1,5 @@
 import { signUpSchema } from "@/app/schemas/signUpSchema";
+import { TOO_MANY_ATTEMPTS, rateLimitMessage } from "@/lib/retryAfter";
 
 /**
  * R2 (plan 55-R2): the words of board 06, word for word, and the pure rules behind the auth pages' states.
@@ -85,18 +86,22 @@ export type LoginAlert = { kind: "credentials" } | { kind: "text"; text: string 
 
 /** BUG-08's lockout sentence from the BE ("Too many failed attempts for this account. Try again in N minutes."). */
 const LOCKOUT = /^Too many failed attempts/;
-/** Today's copy for a 429 that is not the account lockout (the IP limiter), as on the consent page. */
-export const TOO_MANY_REQUESTS = "Too many attempts. Wait a minute and try again.";
+/** The copy for a 429 that is not the account lockout (the IP limiter) when no wait is known, as on the consent page. */
+export const TOO_MANY_REQUESTS = TOO_MANY_ATTEMPTS;
 
 /**
  * What the login alert says for a failed `/api/auth/login`. 401 is the board's wrong-credentials sentence
- * (an unknown account is the same 401, BUG-08). A 429 shows the BE's lockout sentence. Anything else keeps
- * today's text: the server's message, or "Login failed".
+ * (an unknown account is the same 401, BUG-08). A 429 shows the BE's lockout sentence, or the IP limiter's
+ * fixed copy; with `Retry-After` (UX-01) either one says how long to wait ("Try again in 40 seconds.").
+ * Anything else keeps today's text: the server's message, or "Login failed".
  */
-export function loginAlertFor(status: number, message: unknown): LoginAlert {
+export function loginAlertFor(status: number, message: unknown, retryAfterSeconds?: number | null): LoginAlert {
   if (status === 401) return { kind: "credentials" };
   const text = typeof message === "string" && message.trim() ? message : null;
-  if (status === 429) return { kind: "text", text: text && LOCKOUT.test(text) ? text : TOO_MANY_REQUESTS };
+  if (status === 429) {
+    const lockout = text && LOCKOUT.test(text) ? text : null;
+    return { kind: "text", text: rateLimitMessage(lockout, retryAfterSeconds) ?? lockout ?? TOO_MANY_REQUESTS };
+  }
   return { kind: "text", text: text ?? "Login failed" };
 }
 
