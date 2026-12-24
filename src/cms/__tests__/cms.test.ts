@@ -9,7 +9,7 @@ import { headingEmError, isSafeUrl, occurrences } from "../fields";
 import { localMediaType, serveLocalMedia } from "../localMedia";
 import { loadWithFallback } from "../load";
 import { mediaSrc, toDeveloperContent, toMediaImage, toMediaRowImage, toProject, toTile } from "../map/developer";
-import { fillPortfolioMedia, MEDIA_SLUGS, type FillMediaApi, type LatestProject } from "../seed/fillMedia";
+import { addCaseStudyShots, CASE_STUDY_SHOTS, fillPortfolioMedia, MEDIA_SLUGS, type FillMediaApi, type LatestProject } from "../seed/fillMedia";
 import { fillCaseStudyCopy, type FillCaseStudyApi, type LatestCaseStudy } from "../seed/fillCaseStudy";
 import { attachPortfolioMedia, describePortfolioMedia, isUploadOf, masterFileName, portfolioShots, type PortfolioMediaApi, type PortfolioShot } from "../seed/portfolioMedia";
 import { shotsDir } from "../portfolioMedia";
@@ -856,5 +856,42 @@ describe("DEV-04: the case study copy migration (only empty built and highlights
     expect(await fillCaseStudyCopy(draft.api, CODE_DEVELOPER)).toBe(true);
     expect(draft.updates).toEqual([{ id: 2, draft: true }]);
     expect(await fillCaseStudyCopy(db([]).api, CODE_DEVELOPER)).toBe(false);
+  });
+});
+
+describe("DEV-07: the case study shots migration (adds the v1.9.x rows, keeps every row, idempotent)", () => {
+  type Stored = LatestProject & { slug: string };
+  const db = (docs: Stored[]) => {
+    const updates: { id: LatestProject["id"]; draft: boolean }[] = [];
+    const api: FillMediaApi = {
+      findLatest: async (slug) => docs.find((d) => d.slug === slug),
+      update: async (id, data, { draft }) => {
+        updates.push({ id, draft });
+        Object.assign(docs.find((d) => d.id === id)!, data);
+      },
+    };
+    return { api, updates, docs };
+  };
+  const code = toMediaDoc(CODE_DEVELOPER.content.projects.find((p) => p.slug === "get-it-done")!.media)!;
+  const old = code.images!.filter((r) => !(CASE_STUDY_SHOTS as readonly string[]).includes(r.staticSrc!));
+
+  it("adds the four rows where the code content has them, then a second run changes nothing", async () => {
+    const editorRow = { ...old[0], image: 7, alt: "Editor's alt", id: "row-1" };
+    const { api, updates, docs } = db([{ id: 1, slug: "get-it-done", _status: "published", media: { kind: "screen", images: [editorRow, ...old.slice(1)] } }]);
+    expect(await addCaseStudyShots(api, CODE_DEVELOPER)).toEqual([...CASE_STUDY_SHOTS]);
+    expect(updates).toEqual([{ id: 1, draft: false }]);
+    expect(docs[0].media?.images?.map((r) => r.staticSrc)).toEqual(code.images!.map((r) => r.staticSrc));
+    expect(docs[0].media?.images?.[0]).toBe(editorRow);
+    expect(await addCaseStudyShots(api, CODE_DEVELOPER)).toEqual([]);
+    expect(updates).toHaveLength(1);
+  });
+
+  it("appends when the row before is gone; a newer draft gets them as a draft; empty media and a missing project are skipped", async () => {
+    const draft = db([{ id: 2, slug: "get-it-done", _status: "draft", media: { kind: "screen", images: [old[0]] } }]);
+    expect(await addCaseStudyShots(draft.api, CODE_DEVELOPER)).toHaveLength(4);
+    expect(draft.updates).toEqual([{ id: 2, draft: true }]);
+    expect(draft.docs[0].media?.images?.slice(1).map((r) => r.staticSrc)).toEqual([...CASE_STUDY_SHOTS]);
+    expect(await addCaseStudyShots(db([{ id: 3, slug: "get-it-done", _status: "published", media: { kind: null, images: [] } }]).api, CODE_DEVELOPER)).toEqual([]);
+    expect(await addCaseStudyShots(db([]).api, CODE_DEVELOPER)).toEqual([]);
   });
 });
