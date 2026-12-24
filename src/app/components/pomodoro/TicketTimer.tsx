@@ -7,6 +7,7 @@ import { faceLine, kicker, nextHint, pct, pipsLabel } from "./faceCopy";
 import { accent, surface } from "./faceClasses";
 import ModeRadios from "./ModeRadios";
 import type { PomodoroController } from "./usePomodoroController";
+import { LAYER } from "@/app/components/ui/layers";
 
 /**
  * FEAT-10 option B, the ticket (board 17B): a heavy number on top, a perforation, and a stub with
@@ -19,7 +20,7 @@ export default function TicketTimer({ ctl }: { ctl: PomodoroController }) {
   const rounds = ctl.completedFocusRounds;
   return (
     <DialogContent
-      overlayClassName={`fixed inset-0 z-50 flex items-end md:items-center justify-center ${s.scrim}`}
+      overlayClassName={`fixed inset-0 ${LAYER.dialog} flex items-end md:items-center justify-center ${s.scrim}`}
       className={`flex flex-col w-full md:w-[400px] font-ui ${s.txt}`}
     >
       <DialogTitle className="sr-only">Pomodoro timer</DialogTitle>

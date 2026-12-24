@@ -13,6 +13,7 @@ import { isEmptyChat, oldestFirst } from "@/lib/query/chatCache";
 import { loadStateOf } from "@/lib/query/loadState";
 import { useSessionUserId } from "@/lib/query/queries";
 import { settled } from "@/lib/query/unwrap";
+import { LAYER } from "@/app/components/ui/layers";
 
 interface ChatPanelProps {
   projectId: string;
@@ -49,7 +50,7 @@ export default function ChatPanel({ projectId, projectTitle, isOwner, onClose, t
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
-        overlayClassName="fixed inset-0 z-[60] flex justify-end bg-th-overlay"
+        overlayClassName={`fixed inset-0 ${LAYER.panel} flex justify-end bg-th-overlay`}
         className="flex h-full w-full max-w-[440px] flex-col shadow-xl bg-th-card text-th-ink"
       >
         <header className="flex items-start justify-between gap-3 border-b p-4 border-th-sep">

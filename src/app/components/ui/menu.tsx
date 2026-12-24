@@ -8,6 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/app/components/shadcn/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { LAYER } from "./layers";
 
 /*
  * R3 kit addition: the dropdown menu (not drawn on board 02; it uses the account menu's look from R1's shell).
@@ -24,7 +25,7 @@ export const MENU_ITEM_CLASSES =
   "data-[disabled]:pointer-events-none data-[disabled]:opacity-45 [&_svg]:size-5 [&_svg]:shrink-0";
 
 export const MENU_CONTENT_CLASSES =
-  "z-50 min-w-[220px] rounded-card border border-border bg-surface-raised p-1 text-primary shadow-raised";
+  `${LAYER.popover} min-w-[220px] rounded-card border border-border bg-surface-raised p-1 text-primary shadow-raised`;
 
 export interface MenuProps {
   /** The button that opens the menu (rendered `asChild`): a kit `Button` with an `aria-label`. */
