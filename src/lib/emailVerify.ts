@@ -44,7 +44,9 @@ export function verifyStateOf(
 export const VERIFY_BANNER_COPY = {
   title: "Confirm your email",
   text: (email: string | null | undefined) =>
-    email ? `We sent a link to ${email}. Open it to confirm your address.` : "We sent you a link. Open it to confirm your address.",
+    email
+      ? `Open the link we email to ${email} so we know it reaches you.`
+      : "Open the link we email you so we know your address works.",
   resend: "Resend link",
   sending: "Sending…",
 } as const;
@@ -56,4 +58,23 @@ export const VERIFY_BANNER_COPY = {
  */
 export function showVerifyBanner(status: EmailVerificationStatus | undefined): boolean {
   return status !== undefined && !status.verified && status.emailEnabled;
+}
+
+export const VERIFY_SETTINGS_COPY = {
+  confirmed: "Confirmed",
+  notConfirmed: "Not confirmed",
+  send: "Send confirmation link",
+  sending: "Sending…",
+} as const;
+
+/**
+ * Settings' email row (FEAT-13, Rence Dec 24): hidden while unknown (loading, or an older backend's 404),
+ * "Confirmed", or "Not confirmed" with the send button when the backend can send email.
+ */
+export type VerifyRowState = "hidden" | "confirmed" | "unconfirmed" | "unconfirmedNoEmail";
+
+export function verifyRowState(status: EmailVerificationStatus | undefined): VerifyRowState {
+  if (status === undefined) return "hidden";
+  if (status.verified) return "confirmed";
+  return status.emailEnabled ? "unconfirmed" : "unconfirmedNoEmail";
 }

@@ -3,7 +3,7 @@ import contract from "@/app/contracts/api-contract.json";
 import { VerifyEmailRequestSchema } from "@/app/contracts/requests";
 import { EmailVerificationStatusSchema, EmailVerifiedSchema } from "@/app/contracts/responses";
 import { buildVerifyEmailPayload, toVerifyResponse } from "@/app/api/auth/verify-email/payload";
-import { VERIFY_BANNER_COPY, VERIFY_HOME_HREF, showVerifyBanner, verifyStateOf } from "../emailVerify";
+import { VERIFY_BANNER_COPY, VERIFY_HOME_HREF, showVerifyBanner, verifyRowState, verifyStateOf } from "../emailVerify";
 
 const TOKEN = "AbC_-123xYz_-456aBc_-789dEf_-012gHi_-345jKl";
 
@@ -16,8 +16,8 @@ describe("FEAT-13 email verification rules", () => {
   });
 
   it("banner text names the address when known", () => {
-    expect(VERIFY_BANNER_COPY.text("a@b.co")).toBe("We sent a link to a@b.co. Open it to confirm your address.");
-    expect(VERIFY_BANNER_COPY.text(null)).toBe("We sent you a link. Open it to confirm your address.");
+    expect(VERIFY_BANNER_COPY.text("a@b.co")).toBe("Open the link we email to a@b.co so we know it reaches you.");
+    expect(VERIFY_BANNER_COPY.text(null)).toBe("Open the link we email you so we know your address works.");
   });
 
   it("confirm answers map to page states", () => {
@@ -58,5 +58,12 @@ describe("FEAT-13 email verification rules", () => {
     expect(Object.keys(EmailVerifiedSchema.shape)).toEqual(c.fields.resent);
     expect(c.linkPath).toBe("/verify-email");
     expect(VerifyEmailRequestSchema.safeParse({ token: "a".repeat(c.tokenMax) }).success).toBe(true);
+  });
+
+  it("the Settings row: hidden while unknown, confirmed, or not confirmed with or without the send button", () => {
+    expect(verifyRowState(undefined)).toBe("hidden");
+    expect(verifyRowState({ verified: true, emailEnabled: false })).toBe("confirmed");
+    expect(verifyRowState({ verified: false, emailEnabled: true })).toBe("unconfirmed");
+    expect(verifyRowState({ verified: false, emailEnabled: false })).toBe("unconfirmedNoEmail");
   });
 });
