@@ -1,18 +1,20 @@
-"use client";
 import type { ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import MainLayout from "@/app/components/MainLayout";
-import { shellWide } from "@/app/components/errors/errorCopy";
-import { usePreferences } from "@/lib/query/preferences";
+import { cookies } from "next/headers";
+import { HydrationBoundary } from "@tanstack/react-query";
+import { prefetchSignedIn } from "@/lib/query/serverPrefetch";
+import SignedInShell from "./SignedInShell";
 
 /**
- * ARCH-04: the signed-in pages' segment layout. The shell (`MainLayout`: sidebar, top bar, wake banner, the
- * notification stream) mounts once and stays across navigations; `loading.tsx` and `error.tsx` below render
- * inside its content column, so a failing page never takes the sidebar with it.
- * FEAT-16f: the content is full width on Today in Bulletin mode (the same preferences query the page reads).
+ * ARCH-04: the signed-in pages' segment layout. PERF-01: on a full page load the server reads the profile and the
+ * preferences (`prefetchSignedIn`) and hands them to the browser's query cache, so the shell and Today don't wait on
+ * two browser round trips to the backend. Client navigations keep this layout and fetch nothing here.
  */
-export default function SignedInLayout({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const prefs = usePreferences();
-  return <MainLayout wide={shellWide(pathname, prefs.data?.dashboardMode)}>{children}</MainLayout>;
+export default async function SignedInLayout({ children }: { children: ReactNode }) {
+  const token = (await cookies()).get("access_token")?.value;
+  const state = await prefetchSignedIn(token, {
+    apiUrl: process.env.NEXT_PUBLIC_API_URL,
+    jwtSecret: process.env.JWT_SECRET,
+  });
+  const shell = <SignedInShell>{children}</SignedInShell>;
+  return state ? <HydrationBoundary state={state}>{shell}</HydrationBoundary> : shell;
 }

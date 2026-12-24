@@ -73,6 +73,7 @@ One line per significant source file. Paths are relative to the repo root.
 ## Query layer (`src/lib/query/`)
 - `search.ts` — FEAT-20 `useGlobalSearch` (debounced, from 2 characters, `qk.search` under the `tasks` prefix)
 - `preferences.ts` (R4) — `usePreferences`, `useSetPreference` (optimistic per switch, compare-and-swap rollback), `useChangePassword`, `useDeleteAccount`, `useTimeZoneSync` (MainLayout, once per session)
+- `serverPrefetch.ts` — PERF-01 `prefetchSignedIn()` (server only): profile + preferences from the BE for the signed-in layout's `HydrationBoundary`, null on any failure; tests in `__tests__/serverPrefetch.test.ts`
 - `client.ts` — `createQueryClient()` defaults, `clearQueryCache()` (called on logout/expiry); `../../app/providers/QueryProvider.tsx` mounts it
 - `keys.ts` — `qk` key factories; `specs.ts` — key + request built from the same params; `window.ts` — 5-minute task window
 - `queries.ts` — `useProfile`, `useProjects`, `useProject`, `useUpcomingTasks`, `useProjectTasks`, `useDashboardSummary`, `useCompletionTrend`, `useTaskDistribution`, `useStreak`, `useToday`, `useMonth`, `useLocalDate` (R6b: the local date, rolls over at local midnight), `useSessionUserId`, `useTaskWindow`
@@ -218,7 +219,8 @@ shadcn (`shadcn/`)
 - `loginSchema.tsx`, `signUpSchema.tsx`, `updateUserSchema.tsx`, `projectSchema.tsx`, `createTaskSchema.tsx`, `createSubTaskSchema.tsx` — form validation
 
 ## CI
-- `.github/workflows/ci.yml` — lint, typecheck, test on every PR and on pushes to `main`
+- `.github/workflows/ci.yml` — lint, typecheck, test on every PR and on pushes to `main`/`staging`; PERF-03 `bundle` job (build + `pnpm bundle:report --check`)
+- `bundle-budget.json` — PERF-03 first-load JS limits per page (KiB gzip); `scripts/bundle-report.mjs` (the report and check), `scripts/bundle-rules.mjs` (pure rules, `src/__tests__/bundleRules.test.ts`), `scripts/bundle-entrypoints-plugin.mjs` (writes `.next/bundle-entrypoints.json`)
 
 ## Root config
 - `package.json`, `pnpm-lock.yaml`, `next.config.*`, `tailwind.config.*`, `tsconfig.json`, `Dockerfile`, `.env.example`, `codegraph.json`

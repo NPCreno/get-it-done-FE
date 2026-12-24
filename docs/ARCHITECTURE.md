@@ -65,6 +65,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - Cancellation: query functions forward TanStack's `signal` to `apiClient`; an aborted request is a cancellation, never retried, never toasted. Retries: one, only for network or timeout.
 - Mutations: task-domain ones share `mutationKey ['taskData']`; only the last of an overlapping burst invalidates (`isMutating === 1`) and returns the promise, so `isPending` covers the refetch. Status mutations are optimistic with per-entity compare-and-swap rollback and `scope: task:<parentId>` serialization.
 - Session boundaries: logout and session expiry call `clearQueryCache()` before navigating.
+- Server prefetch (PERF-01): on a full load of a signed-in page, the server layout `(routes)/layout.tsx` verifies the `access_token` cookie and reads the profile and preferences from the BE (1.2 s cap, `no-store`), then dehydrates them into a `HydrationBoundary` under the same keys the browser uses. It only ever adds data: no token, a failed read or a slow BE means the browser fetches as before. Live data (tasks, analytics, notifications) stays a browser read.
 - Load states: `loadStateOf()` is the only policy. A failure is never shown as empty; cancellations and an ending session are silent; a failed refetch keeps the last good data with a compact retry. Error copy is fixed text from `describeLoadFailure()`, and query errors are logged as `[query] <resource> <kind> <status>` only.
 
 ## Demo transport seam and open routes (DEMO-01a)

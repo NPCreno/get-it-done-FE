@@ -109,7 +109,9 @@ describe("ARCH-04 file conventions", () => {
       const src = read(path.join(FRONTEND, "(routes)", page, "page.tsx"));
       expect(src, page).not.toContain("MainLayout");
     }
-    expect(read(path.join(FRONTEND, "(routes)", "layout.tsx"))).toContain("<MainLayout");
+    // PERF-01: the server layout prefetches, and its client shell mounts MainLayout.
+    expect(read(path.join(FRONTEND, "(routes)", "layout.tsx"))).toContain("<SignedInShell");
+    expect(read(path.join(FRONTEND, "(routes)", "SignedInShell.tsx"))).toContain("<MainLayout");
   });
 
   it("global-not-found is switched on", () => {
