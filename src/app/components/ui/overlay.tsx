@@ -117,6 +117,8 @@ export interface ConfirmDialogProps {
 }
 
 export const CANNOT_UNDO = "You can't undo this.";
+/** FEAT-21: the small print of a delete that goes to the trash (tasks, repeating tasks, projects). */
+export const TRASH_NOTE = "It stays in Trash for 30 days, so you can restore it.";
 const SUBJECT_MAX = 80;
 
 /** UX-06c: the subject's whole name (what a screen reader hears), "Untitled" when blank. */

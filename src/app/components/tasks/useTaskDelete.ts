@@ -16,6 +16,8 @@ import {
 } from "./deleteConfirmState";
 import type { TaskEditor } from "./useTaskEditor";
 import type { RepeatDeleteCopy } from "@/lib/repeating";
+import { trashIdOf } from "@/app/contracts/trash";
+import { useTrashUndo } from "@/app/components/trash/useTrashUndo";
 
 /**
  * Single and recurring task deletion. The caller owns the toast controller and the editor;
@@ -24,7 +26,8 @@ import type { RepeatDeleteCopy } from "@/lib/repeating";
  * BUG-05: a single delete always asks first. `requestDelete(taskId, title)` opens the confirm
  * (`deleteConfirmation`, rendered by `TaskDeleteConfirm`); only its Delete runs the request. The
  * function that deletes is private to this hook, so no call site can skip the confirm. The
- * recurring "this one or all" dialog is its own confirm.
+ * recurring "this one or all" dialog is its own confirm. FEAT-21: both go to the trash, and the toast's Undo
+ * restores them.
  */
 export function useTaskDelete(
   toast: ToastController,
@@ -33,6 +36,7 @@ export function useTaskDelete(
 ) {
   const deleteTaskMutation = useDeleteTask();
   const deleteRecurringMutation = useDeleteRecurringTasks();
+  const { undoAction } = useTrashUndo(toast);
   const [taskTemplateIdToDelete, setTaskTemplateIdToDelete] = useState<string>("");
   const [taskIdToDelete, setTaskIdToDelete] = useState<string>("");
   const [recurringTitle, setRecurringTitle] = useState<string>("");
@@ -47,7 +51,8 @@ export function useTaskDelete(
         timerService.unlinkIfTask(taskId); // R3: a deleted task can't collect focus
         editor.close();
         focusFallback(headingRef);
-        toast.success("Task Deleted", "Your task has been deleted successfully");
+        // FEAT-21: it went to the trash; Undo restores it.
+        toast.success("Moved to Trash", "It stays there for 30 days.", undoAction(trashIdOf(response.data.data)));
       } else if (isUserFacing(response.failure)) {
         if (response.failure.kind === "api") {
           editor.close();
@@ -78,7 +83,7 @@ export function useTaskDelete(
         const result = await settled(deleteRecurringMutation.mutateAsync(taskTemplateIdToDelete));
         if (!result.ok) throw new Error(result.failure.message);
         focusFallback(headingRef);
-        toast.success("Success", "Recurring tasks deleted successfully");
+        toast.success("Moved to Trash", "The repeating task stays there for 30 days.", undoAction(trashIdOf(result.data.data)));
       } catch (error) {
         console.error("Failed to delete recurring tasks:", error);
         toast.error("Error", "Failed to delete recurring tasks");

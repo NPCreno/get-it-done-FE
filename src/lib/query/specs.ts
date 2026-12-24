@@ -24,6 +24,7 @@ import { checkOAuthAuthorize, getOAuthGrants } from "@/app/api/oauthRequests";
 import type { OAuthAuthorizeParams } from "@/app/contracts/requests";
 import { getChatMembers, getChatMessagesPage, getChatUnread, getSharedProjects } from "@/app/api/chatRequests";
 import { searchAll } from "@/app/api/searchRequests";
+import { getTrash } from "@/app/api/trashRequests";
 import { qk } from "./keys";
 import { unwrap } from "./unwrap";
 import type { TaskWindow } from "./window";
@@ -167,6 +168,12 @@ export const recoveryCodesSpec = (id: string) => ({
 export const emailVerificationSpec = (id: string) => ({
   queryKey: qk.emailVerification(id),
   queryFn: async ({ signal }: Ctx) => unwrap(await getEmailVerification({ signal })),
+});
+
+/** FEAT-21 my trash. */
+export const trashSpec = (id: string) => ({
+  queryKey: qk.trash(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getTrash({ signal })),
 });
 
 /** FEAT-04d connected sign-ins. */

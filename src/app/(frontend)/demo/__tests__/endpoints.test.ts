@@ -73,6 +73,7 @@ const ALLOW: Record<string, string> = {
   reviewMonthSpec: "the month in review (/month) is not in the demo, which is Today only",
   // FEAT-20 global search: the palette lives in MainLayout's top bar; the demo has no MainLayout
   searchSpec: "global search is in the signed-in top bar only; the demo has no MainLayout",
+  trashSpec: "FEAT-21: the Trash page is signed-in only; the query is disabled while a transport is installed",
   getReviewMonth: "the month in review (/month) is not in the demo, which is Today only",
   // FEAT-07d OAuth consent and connected apps (specs.ts and oauthRequests.ts)
   oauthGrantsSpec: "account settings are not in the demo",

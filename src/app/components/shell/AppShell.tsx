@@ -140,6 +140,10 @@ function AccountMenu({ user, onLogout, pathname }: { user: ShellUser | null; onL
         <DropdownMenuItem asChild className={item}>
           <Link href="/updates">What&apos;s new</Link>
         </DropdownMenuItem>
+        {/* FEAT-21: deleted tasks, repeating tasks and projects, for 30 days. */}
+        <DropdownMenuItem asChild className={item}>
+          <Link href="/trash">Trash</Link>
+        </DropdownMenuItem>
         {/* FEAT-06: the Feedback page, told which page it was opened from. */}
         <DropdownMenuItem asChild className={item}>
           <Link href={feedbackHref(pathname)}>Send feedback</Link>

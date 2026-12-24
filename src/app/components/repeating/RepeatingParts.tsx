@@ -6,7 +6,7 @@ import { Button } from "@/app/components/ui/button";
 import type { ITask } from "@/app/interface/ITask";
 import type { ToastController } from "@/hooks/toastController";
 import { isUserFacing } from "@/lib/apiClient";
-import { useCreateSubTask, useDeleteTask, useSetSubTaskStatus, useSetTaskStatus } from "@/lib/query/mutations";
+import { useCreateSubTask, useSetSubTaskStatus, useSetTaskStatus, useSkipTask } from "@/lib/query/mutations";
 import { failureOf, settled } from "@/lib/query/unwrap";
 import { REPEAT_COPY, fullDayLabel, missedText, repeatBadge, type RepeatRow } from "@/lib/repeating";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,7 @@ export function MissedChip({ task, toast }: { task: RepeatTask; toast: ToastCont
   // Days acted on are hidden at once; the refetch drops them for good.
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const setStatus = useSetTaskStatus(task.task_id);
-  const remove = useDeleteTask();
+  const remove = useSkipTask();
   const closeRef = useRef<HTMLButtonElement>(null);
   const missed = task.repeat.missed.filter((m) => !gone.has(m.task_id));
   if (missed.length === 0) return null;

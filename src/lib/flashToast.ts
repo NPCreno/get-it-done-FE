@@ -5,6 +5,8 @@
 export interface FlashToast {
   title: string;
   description?: string;
+  /** FEAT-21: a project delete's trash entry; the list's toast offers Undo (= restore). */
+  undoTrashId?: string | null;
 }
 
 let pending: FlashToast | null = null;

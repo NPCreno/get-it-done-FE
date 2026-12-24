@@ -1,5 +1,5 @@
 "use client";
-import { ConfirmDialog } from "@/app/components/ui/overlay";
+import { ConfirmDialog, TRASH_NOTE } from "@/app/components/ui/overlay";
 import type { TaskDeleteFlow } from "./useTaskDelete";
 
 /**
@@ -19,6 +19,7 @@ export default function TaskDeleteConfirm({ flow }: { flow: Pick<TaskDeleteFlow,
       body={c.description}
       subject={{ kind: "Task", name: c.taskTitle }}
       confirmLabel="Delete task"
+      note={TRASH_NOTE}
       onConfirm={c.confirm}
     />
   );

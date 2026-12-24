@@ -129,5 +129,12 @@ export const uploadPath = (uploadId: string) => apiPath`/uploads/${uploadId}`;
 // OPS-11: the daily storage sweep asks which bulletin files a record still uses (server only, internal secret).
 export const uploadsReferencedPath = () => "/internal/uploads/referenced";
 
+// FEAT-21 the trash: my deleted tasks, repeating tasks and projects; restore or delete for good.
+export const trashPath = () => "/trash";
+export const trashRestorePath = (trashId: string) => apiPath`/trash/${trashId}/restore`;
+export const trashItemPath = (trashId: string) => apiPath`/trash/${trashId}`;
+/** The daily cron's 30-day purge (server only, internal secret). */
+export const trashPurgePath = () => "/internal/trash/purge";
+
 // FEAT-20 (BE FEAT-20a): global search over my tasks and projects (`?q=&limit=`).
 export const searchPath = () => "/search";

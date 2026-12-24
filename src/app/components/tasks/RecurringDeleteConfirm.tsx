@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ConfirmDialog } from "@/app/components/ui/overlay";
+import { ConfirmDialog, TRASH_NOTE } from "@/app/components/ui/overlay";
 import { RECURRING_DELETE_COPY as C, recurringConfirmLabel, type RecurringScope } from "./deleteConfirmState";
 import type { TaskDeleteFlow } from "./useTaskDelete";
 
@@ -37,6 +37,7 @@ function OpenRecurringDeleteConfirm({ c }: { c: TaskDeleteFlow["confirmation"] }
         ],
       }}
       confirmLabel={recurringConfirmLabel(scope)}
+      note={TRASH_NOTE}
       onConfirm={scope === "all" ? c.deleteAll : c.deleteThisOnly}
     />
   );

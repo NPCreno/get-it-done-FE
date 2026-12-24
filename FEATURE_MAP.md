@@ -113,6 +113,9 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 ## Feedback (FEAT-06)
 - Account menu → "Send feedback" → `/feedback?from=<page>` → `components/feedback/FeedbackView`: pick bug / idea / other, write 3 to 2,000 characters, Send → `POST /feedback {category, message, page?}` (201 with the BE's thank-you sentence). 404 = not on this backend yet; 429 = 10 an hour. Rules in `src/lib/feedback.ts`.
 
+## Trash (FEAT-21, BE FEAT-21a)
+- Deleting a task, a repeating task or a project moves it to the trash; the toast "Moved to Trash" has Undo. Account menu → "Trash" → `/trash`: everything I deleted in the last 30 days, newest first, with Restore and Delete forever. After 30 days the BE removes it (hourly while awake, and the daily `/api/cron/trash-purge`). Skipping a missed repeating day doesn't go to the trash. Sub-tasks aren't in the trash.
+
 ## Project chat (FEAT-05)
 - Sharing: the owner's project page (menu "Members", or "Manage" in About) opens → `chat/MembersDialog.tsx` → `getChatMembers()`, `addChatMember()`, `removeChatMember()` → BE `GET|POST /chat/projects/:project_id/members`, `DELETE /chat/projects/:project_id/members/:user_id`. Add by exact username; at most 20 members.
 - Shared with me: the projects list's "Shared with me" rows come from the overview's `shared`; the task creator still lists `getSharedProjects()` → BE `GET /chat/shared-projects`. Members see the title, color and owner, and the chat, never the tasks. Leave = remove yourself.
