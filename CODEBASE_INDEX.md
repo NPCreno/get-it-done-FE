@@ -31,6 +31,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(frontend)/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
 
 ## Proxy and BFF
+- `src/app/api/auth/social/start/route.ts`, `callback/route.ts`, `forward.ts` — FEAT-04b/04d sign in with Google or Discord (state cookie `gid_social`); tests `src/app/api/auth/__tests__/social.test.ts`
 - `src/lib/csp.ts` — SEC-10: the Content Security Policy (`cspFor`, `sitePolicy`, `adminPolicy`, `LOCKED_POLICY`, `newNonce`, `apiSources`, `parseCspReport`); the proxy sends it, `src/app/api/csp-report/route.ts` logs violations. Tests `src/__tests__/csp.test.ts`
 - `src/proxy.ts` — NEXT-16: Next 16's Proxy (formerly `middleware.ts`, export `proxy`, Node runtime). open routes first (`isOpenRoute`), then the public-route allowlist, `jwtVerify`, proactive and expired-token refresh. Its `config.matcher` skips `public/` files by extension; `src/__tests__/middlewareMatcher.test.ts` pins which paths run it
 - `src/__tests__/proxyRefresh.test.ts` — NEXT-16: the proxy's silent refresh (expired or missing access token, proactive refresh, no refresh for a prefetch, waking vs rejected backend) through the real `proxy` with only `refreshWithBackend` stubbed
@@ -84,6 +85,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `__tests__/` — window, key/request, cancellation, cache behavior, optimistic and status mutation tests
 
 ## Request helpers (`src/app/api/`)
+- `socialRequests.ts` — FEAT-04b/04d: `getSocialProviders`, `startSocial`, `finishSocial` (plain fetch), `getIdentities`, `removeIdentity`
 All return `ApiResult<T>`; callers check `result.ok`.
 - `userRequests.ts` — `createUser`, `getUser`, `updateUser`
 - `projectsRequests.ts` — project create, list, get, update, delete
@@ -91,6 +93,7 @@ All return `ApiResult<T>`; callers check `result.ok`.
 - `paths.ts` — pure path builders for the status routes; `contracts/__tests__/routes.test.ts` checks them against the vendored contract `routes`
 
 ## Components (`src/app/components/`)
+- `social/` — FEAT-04b: `SocialButtons` (login and signup), `SocialCallbackView` (`/auth/callback/[provider]`), `ProviderIcon`; `settings/ConnectedAccountsSection.tsx` (FEAT-04d)
 - `ServerWakeBanner.tsx` — UX-03 "Waking up the server" banner in `MainLayout` (states A–D); `WakeIcon.tsx` — the sleeping-moon circle; `auth/WakeHint.tsx` — the login/signup hint after 5 s pending
 Auth (`auth/`)
 - `AuthLayout.tsx` (R2, board 06) — the auth frame: header (logo tile + `ThemeWordmark place="auth"`, the "New here? / Have an account?" line from 768), the 440 form column (`main`), the ≥ 1200 side panel ("Example daily summary"), no footer; exports `AuthTitle`, `AuthAltLine`, `AUTH_TEXT_LINK`, `AUTH_INLINE_LINK`, `AUTH_SMALL`
@@ -157,6 +160,7 @@ shadcn (`shadcn/`)
 - `button.tsx`, `card.tsx`, `calendar.tsx`, `popover.tsx`, `scroll-area.tsx`, `select.tsx`, `dropdown-menu.tsx` — primitives
 
 ## State, hooks, lib, utils
+- `src/lib/socialSignIn.ts` — FEAT-04b/04d rules and copy (state cookie, provider URLs, error text, callback query); `src/lib/query/identities.ts` (`useIdentities`, `useRemoveIdentity`); test `src/lib/__tests__/socialSignIn.test.ts`
 - `src/app/context/FormProvider.tsx` — shared form context
 - `src/hooks/useTimer.ts` — timer hook
 - `src/app/components/tasks/` — the one task editor (ARCH-01 PR B): `useTaskEditor.ts` (`open`/`close`/`submit`, own Formik form, the only writer of `selectedTaskData`), `TaskEditorDialog.tsx` (renders the unchanged `TaskModal`), `taskSaveOutcome.ts` (pure `outcomeOf`: failure keeps the modal open and the values), tests in `__tests__/`, `useTaskDelete.ts` (single and recurring delete, takes the page's toast and editor)
