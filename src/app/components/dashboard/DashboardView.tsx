@@ -1,10 +1,12 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useRef, useState, type ReactNode } from "react";
 import ToastHost from "@/app/components/ToastHost";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import LoadingPage from "@/app/components/loader";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
+import LinkedTaskOpener from "@/app/components/search/LinkedTaskOpener";
+import type { ITask } from "@/app/interface/ITask";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
@@ -90,6 +92,8 @@ export default function DashboardView({ notice, prompt, monthReviewHref, bulleti
   // Where focus goes if a delete removes the button that opened the dialog.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const taskDelete = useTaskDelete(toast, editor, headingRef);
+  const editorOpen = editor.open;
+  const openLinked = useCallback((task: ITask) => editorOpen({ mode: "update", task }), [editorOpen]);
   const { requestDelete, requestRecurringDelete } = taskDelete;
   // UX-04: the loader is for the first load only; it plays its exit while the page rises in.
   const firstLoad = useFirstLoad(data.pageLoading || !!holdLoader);
@@ -167,6 +171,10 @@ export default function DashboardView({ notice, prompt, monthReviewHref, bulleti
     // R1: the task rows below show the done moment's toast ("Done. That's N today." with Undo) here.
     <TaskToastContext.Provider value={toast}>
       <ToastHost controller={toast} />
+      {/* FEAT-20: a search result's link opens its task here (looked up among all of my tasks). */}
+      <Suspense fallback={null}>
+        <LinkedTaskOpener allMine onOpen={openLinked} toast={toast} />
+      </Suspense>
       {/* Board 18: the body font (500 15/22 in the theme's body face); one column below 900 px, the board's
           `1.35fr 1fr 1fr` grid from 900 px. The shell's content box is at most 1040 px wide. */}
       <div
