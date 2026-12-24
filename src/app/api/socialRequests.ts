@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
-import type { SocialMode, SocialProvider } from "@/lib/socialSignIn";
+import { isSocialMode, type SocialMode, type SocialProvider } from "@/lib/socialSignIn";
 import { IdentitiesSchema, SocialProvidersSchema, SocialStartedSchema } from "../contracts/responses";
 import { identitiesPath, identityPath, socialProvidersPath } from "./paths";
 
@@ -21,13 +21,16 @@ export const getSocialProviders = (opts?: Opts) =>
     fallbackError: "Couldn't load the sign-in options",
   });
 
-/** Starts a sign-in (signed out) or a connection (Settings, the Bearer token); answers the provider's URL. */
-export const startSocial = (provider: SocialProvider, mode: SocialMode, rememberMe = false) =>
+/**
+ * Starts a sign-in (signed out; `next` is the login page's own, kept only when it is the consent page), a
+ * connection or a passwordless delete (Settings, the Bearer token); answers the provider's URL.
+ */
+export const startSocial = (provider: SocialProvider, mode: SocialMode, rememberMe = false, next?: string | null) =>
   apiClient("/api/auth/social/start", {
     method: "POST",
     sameOrigin: true,
-    auth: mode === "link",
-    body: { provider, mode, rememberMe },
+    auth: mode !== "login",
+    body: { provider, mode, rememberMe, ...(mode === "login" && next ? { next } : {}) },
     schema: SocialStartedSchema,
     timeoutMs: COLD_START_TIMEOUT_MS,
     fallbackError: "We couldn't start that sign-in. Please try again.",
@@ -76,7 +79,7 @@ export async function finishSocial(provider: SocialProvider, code: string, state
       href?: unknown;
       message?: unknown;
     };
-    const mode = body.mode === "login" || body.mode === "link" ? body.mode : null;
+    const mode = isSocialMode(body.mode) ? body.mode : null;
     return {
       ok: res.ok && body.success === true && typeof body.href === "string",
       status: res.status,

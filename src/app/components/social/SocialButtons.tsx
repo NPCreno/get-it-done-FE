@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { getSocialProviders, startSocial } from "@/app/api/socialRequests";
 import { Button } from "@/app/components/ui/button";
 import { getActiveApiTransport } from "@/lib/apiTransport";
+import { currentNext } from "@/lib/safeNext";
 import { SOCIAL_COPY, type SocialProvider } from "@/lib/socialSignIn";
 import { AUTH_SMALL } from "@/app/components/auth/AuthLayout";
 import { ProviderIcon } from "./ProviderIcon";
@@ -42,7 +43,8 @@ export default function SocialButtons({
   const go = async (provider: SocialProvider) => {
     setPending(provider);
     setError(null);
-    const r = await startSocial(provider, "login", rememberMe);
+    // FEAT-07d: a connector consent sent here keeps its way back (the BFF checks it with safeNext).
+    const r = await startSocial(provider, "login", rememberMe, currentNext());
     if (r.ok) {
       window.location.assign(r.data.url);
       return; // stay pending while the browser leaves

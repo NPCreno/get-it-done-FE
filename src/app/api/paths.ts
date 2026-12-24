@@ -112,6 +112,9 @@ export const identitiesPath = () => "/users/me/identities";
 export const identityStartPath = (provider: string) => apiPath`/users/me/identities/${provider}/start`;
 export const identityCallbackPath = (provider: string) => apiPath`/users/me/identities/${provider}/callback`;
 export const identityPath = (provider: string) => apiPath`/users/me/identities/${provider}`;
+/** Delete an account with no password by signing in with its provider (BFF routes only). */
+export const accountDeleteSocialStartPath = (provider: string) => apiPath`/users/me/delete/${provider}/start`;
+export const accountDeleteSocialPath = (provider: string) => apiPath`/users/me/delete/${provider}`;
 
 // FEAT-06: send feedback as the signed-in user.
 export const feedbackPath = () => "/feedback";
