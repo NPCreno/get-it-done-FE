@@ -3,10 +3,10 @@ import { profile } from "@/features/developer/content/profile";
 /**
  * LEGAL-01: the Privacy policy (`/privacy`) and Terms of use (`/terms`), in code like `/pricing`.
  * Written from what the app actually stores and sends (BE entities, account deletion and purge, Brevo email,
- * Vercel Blob uploads, tokens, project chat, hosting). A draft until Rence reviews it: `LEGAL_DRAFT` shows the
- * draft note on both pages; set it to false once the wording is approved. It is not legal advice.
+ * Vercel Blob uploads, tokens, project chat, hosting). Rence approved the wording on Dec 24, so `LEGAL_DRAFT` is
+ * off; set it to true to show the draft note again while a change is reviewed. It is not legal advice.
  */
-export const LEGAL_DRAFT = true;
+export const LEGAL_DRAFT = false;
 
 export const LEGAL_UPDATED = "December 24, 2026";
 
