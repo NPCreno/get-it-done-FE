@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { isProviderUrl, isSocialMode, isSocialProvider, SOCIAL_COPY, socialErrorText, stateCookieValue } from "@/lib/socialSignIn";
 import { DEFAULT_AFTER_LOGIN, safeNext } from "@/lib/safeNext";
+import { normalizeRef } from "@/lib/signupRef";
 import { isSameOrigin, noStoreJson } from "../../session";
 import { accountDeleteSocialStartPath, identityStartPath, socialStartPath } from "@/app/api/paths";
 import { accessTokenOf, clearNextCookie, forwardToBackend, setNextCookie, setStateCookie } from "../forward";
@@ -32,7 +33,17 @@ export async function POST(req: NextRequest) {
 
   const { status, body } =
     mode === "login"
-      ? await forwardToBackend(req, socialStartPath(provider), { rememberMe: raw?.rememberMe === true }, null)
+      ? await forwardToBackend(
+          req,
+          socialStartPath(provider),
+          // ANL-01: the campaign tag, only when it fits (counted if a new account is made).
+          {
+            rememberMe: raw?.rememberMe === true,
+            ...(normalizeRef(raw?.ref) ? { ref: normalizeRef(raw?.ref) } : {}),
+            ...(normalizeRef(raw?.campaign) ? { campaign: normalizeRef(raw?.campaign) } : {}),
+          },
+          null
+        )
       : await forwardToBackend(req, mode === "link" ? identityStartPath(provider) : accountDeleteSocialStartPath(provider), {}, token);
 
   const data = body.data as { url?: unknown; state?: unknown } | undefined;

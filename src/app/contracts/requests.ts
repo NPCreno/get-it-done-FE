@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REF_PATTERN } from "./analytics";
 import { API_TOKEN_RULES, ApiDate, LIMITS, PATTERNS } from "./common";
 import {
   API_TOKEN_EXPIRY_DAYS,
@@ -28,6 +29,9 @@ export const CreateUserRequestSchema = z.object({
   username: z.string().min(LIMITS.usernameMin).max(LIMITS.usernameMax).regex(new RegExp(PATTERNS.username)),
   email: z.string().email(),
   password: z.string().min(LIMITS.passwordMin).max(LIMITS.passwordMax).regex(new RegExp(PATTERNS.password)),
+  /** ANL-01: the campaign tag kept by `lib/signupRef.ts` (counted in admin analytics only). */
+  ref: z.string().regex(new RegExp(REF_PATTERN)).optional(),
+  campaign: z.string().regex(new RegExp(REF_PATTERN)).optional(),
 });
 export type CreateUserRequest = z.infer<typeof CreateUserRequestSchema>;
 

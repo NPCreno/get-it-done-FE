@@ -4,6 +4,7 @@ import { FormProvider } from "../context/FormProvider";
 import { QueryProvider } from "../providers/QueryProvider";
 import AppearanceSync from "../components/AppearanceSync";
 import WebVitals from "../components/WebVitalsLazy";
+import RefCapture from "../components/analytics/RefCapture";
 import { fontVariables } from "./fonts";
 import { siteUrl } from "@/lib/siteUrl";
 import { NONCE_HEADER } from "@/lib/csp";
@@ -34,6 +35,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         {/* PERF-03: Core Web Vitals from real visits, to the server log. */}
         <WebVitals />
+        {/* ANL-01: a campaign tag for signup counts (localStorage, the tag only). */}
+        <RefCapture />
         <FormProvider>
           <AppearanceSync initialCookie={cookie}>
             <QueryProvider>{children}</QueryProvider>

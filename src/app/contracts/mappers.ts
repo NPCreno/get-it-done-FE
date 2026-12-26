@@ -141,8 +141,18 @@ export function toCreateSubTaskRequest(v: SubTaskFormValues): CreateSubTaskDraft
   };
 }
 
-export function toSignupRequest(v: { fullname: string; username: string; email: string; password: string }): CreateUserDraft {
-  return { fullname: v.fullname, username: v.username, email: v.email, password: v.password };
+export function toSignupRequest(
+  v: { fullname: string; username: string; email: string; password: string },
+  tags: { ref?: string; campaign?: string } = {}
+): CreateUserDraft {
+  return {
+    fullname: v.fullname,
+    username: v.username,
+    email: v.email,
+    password: v.password,
+    ...(tags.ref ? { ref: tags.ref } : {}),
+    ...(tags.campaign ? { campaign: tags.campaign } : {}),
+  };
 }
 
 /**
