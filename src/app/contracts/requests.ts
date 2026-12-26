@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REF_PATTERN } from "./analytics";
 import { API_TOKEN_RULES, ApiDate, LIMITS, PATTERNS } from "./common";
 import {
   API_TOKEN_EXPIRY_DAYS,
@@ -28,6 +29,9 @@ export const CreateUserRequestSchema = z.object({
   username: z.string().min(LIMITS.usernameMin).max(LIMITS.usernameMax).regex(new RegExp(PATTERNS.username)),
   email: z.string().email(),
   password: z.string().min(LIMITS.passwordMin).max(LIMITS.passwordMax).regex(new RegExp(PATTERNS.password)),
+  /** ANL-01: the campaign tag kept by `lib/signupRef.ts` (counted in admin analytics only). */
+  ref: z.string().regex(new RegExp(REF_PATTERN)).optional(),
+  campaign: z.string().regex(new RegExp(REF_PATTERN)).optional(),
 });
 export type CreateUserRequest = z.infer<typeof CreateUserRequestSchema>;
 
@@ -101,6 +105,10 @@ export const PasswordResetConfirmSchema = z.object({
   newPassword: CreateUserRequestSchema.shape.password,
 });
 export type PasswordResetConfirm = z.infer<typeof PasswordResetConfirmSchema>;
+
+/** FEAT-13 `POST /auth/verify-email` (public, through the BFF `/api/auth/verify-email`): the link's token only. */
+export const VerifyEmailRequestSchema = z.object({ token: PasswordResetToken });
+export type VerifyEmailRequest = z.infer<typeof VerifyEmailRequestSchema>;
 export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequestSchema>;
 
 /** No user_id: the backend takes the owner from the token. */

@@ -38,6 +38,13 @@ export const SETTINGS_COPY = {
   },
   apiTokens: { title: "Connect an AI assistant", description: "Let an AI assistant read and add your tasks." },
   connectedApps: { title: "Connected apps", description: "Apps you allowed to use your account." },
+  // FEAT-06: the Feedback page, reachable from Settings as well as the account menu.
+  feedback: {
+    title: "Feedback",
+    description: "Tell us about a bug or an idea.",
+    body: "Every message is read. It helps decide what gets fixed and built next.",
+    button: "Send feedback",
+  },
   deleteAccount: {
     title: "Delete account",
     description: "Removes your projects, tasks and history for good.",

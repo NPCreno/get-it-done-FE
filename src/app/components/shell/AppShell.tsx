@@ -10,6 +10,7 @@ import { Sheet } from "@/app/components/ui/overlay";
 import ThemeWordmark from "@/app/components/brand/ThemeWordmark";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/app/components/shadcn/dropdown-menu";
 import { cn } from "@/lib/utils";
+import { feedbackHref } from "@/lib/feedback";
 import { LogoTile } from "./LogoTile";
 import { LOGO_HREF, LOGO_LABEL, SHELL_CLASSES, SHELL_NAV, bellLabel, countLabelFor, type ShellNavKey } from "./shellNav";
 
@@ -112,7 +113,7 @@ function NavList({ mode, keys, counts, pathname, onNavigate, className, hrefs = 
   );
 }
 
-function AccountMenu({ user, onLogout }: { user: ShellUser | null; onLogout?: () => void }) {
+function AccountMenu({ user, onLogout, pathname }: { user: ShellUser | null; onLogout?: () => void; pathname: string }) {
   const item =
     "flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-control px-3 font-body text-base font-bold leading-6 text-secondary outline-none " +
     "focus:bg-surface-sunken focus:text-primary data-[highlighted]:bg-surface-sunken data-[highlighted]:text-primary";
@@ -138,6 +139,14 @@ function AccountMenu({ user, onLogout }: { user: ShellUser | null; onLogout?: ()
         {/* UPD-01 (handover §2): the public release history; no in-app version of the page. */}
         <DropdownMenuItem asChild className={item}>
           <Link href="/updates">What&apos;s new</Link>
+        </DropdownMenuItem>
+        {/* FEAT-21: deleted tasks, repeating tasks and projects, for 30 days. */}
+        <DropdownMenuItem asChild className={item}>
+          <Link href="/trash">Trash</Link>
+        </DropdownMenuItem>
+        {/* FEAT-06: the Feedback page, told which page it was opened from. */}
+        <DropdownMenuItem asChild className={item}>
+          <Link href={feedbackHref(pathname)}>Send feedback</Link>
         </DropdownMenuItem>
         {onLogout ? (
           <DropdownMenuItem className={item} onSelect={() => onLogout()}>
@@ -200,7 +209,7 @@ export default function AppShell({
                   <Bell aria-hidden="true" strokeWidth={2} />
                 </Link>
               </Button>
-              <AccountMenu user={user} onLogout={onLogout} />
+              <AccountMenu user={user} onLogout={onLogout} pathname={pathname} />
             </>
           )}
         </header>

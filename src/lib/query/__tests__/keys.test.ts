@@ -17,15 +17,18 @@ vi.mock("@/app/api/projectsRequests", () => ({
   getProjectById: vi.fn(() => ok({})),
 }));
 vi.mock("@/app/api/userRequests", () => ({ getUser: vi.fn(() => ok({})) }));
+vi.mock("@/app/api/searchRequests", () => ({ searchAll: vi.fn(() => ok({ query: "", tasks: [], projects: [] })) }));
 
 import * as tasks from "@/app/api/taskRequests";
 import * as projects from "@/app/api/projectsRequests";
 import * as users from "@/app/api/userRequests";
+import * as search from "@/app/api/searchRequests";
 import { qk } from "../keys";
 import {
   distributionSpec,
   monthSpec,
   reviewMonthSpec,
+  searchSpec,
   profileSpec,
   projectSpec,
   projectsSpec,
@@ -67,6 +70,8 @@ describe("key <=> request: the request is built from the key parameters", () => 
     ["month", () => monthSpec("u1", "2026-11", TZ), tasks.getMonth, ["u1", "2026-11", TZ], ["analytics", "month", "2026-11", TZ]],
     // RD-5: "My month" sends the zone too, and sits under the analytics prefix (task events refresh it).
     ["review month", () => reviewMonthSpec("u1", "2026-11", TZ), tasks.getReviewMonth, ["u1", "2026-11", TZ], ["analytics", "review-month", "2026-11", TZ]],
+    // FEAT-20: search sits under the tasks prefix, so task and project changes refresh an open search.
+    ["search", () => searchSpec("u1", "buy milk", 6), search.searchAll, ["buy milk", 6], ["tasks", "search", "buy milk", 6]],
   ] as const;
 
   for (const [name, make, helper, args, tail] of cases) {

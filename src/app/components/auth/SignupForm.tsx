@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { signUpSchema } from "@/app/schemas/signUpSchema";
 import { createUser } from "@/app/api/userRequests";
 import { toSignupRequest } from "@/app/contracts/mappers";
+import { browserStore, storedTags } from "@/lib/signupRef";
 import { isUserFacing } from "@/lib/apiClient";
 import { LEGAL_LINKS } from "@/lib/passwordReset";
 import { Button } from "@/app/components/ui/button";
@@ -13,6 +14,7 @@ import { InlineAlert } from "@/app/components/ui/display";
 import WakeHint from "./WakeHint";
 import { PasswordField } from "./PasswordField";
 import { AUTH_INLINE_LINK, AUTH_SMALL, AuthAltLine, AuthTitle } from "./AuthLayout";
+import SocialButtons from "@/app/components/social/SocialButtonsLazy";
 import { SIGNED_UP_COPY, SIGNUP_COPY, passwordHint, showTermsLine } from "./authCopy";
 import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref } from "./authHooks";
 
@@ -60,7 +62,7 @@ export default function SignupForm({
       setError("");
       let ok = false;
       try {
-        const signup = await createUser(toSignupRequest(values));
+        const signup = await createUser(toSignupRequest(values, storedTags(browserStore())));
         if (!signup.ok) {
           if (isUserFacing(signup)) fail(signup.message);
           return;
@@ -162,6 +164,8 @@ export default function SignupForm({
           </p>
         ) : null}
       </form>
+      {/* FEAT-04b: sign up with Google / Discord, only when the BE has their keys. */}
+      <SocialButtons disabled={pending} />
       <AuthAltLine alt={{ lead: SIGNUP_COPY.altLead, label: SIGNUP_COPY.altLink, href: loginHref }} />
     </>
   );

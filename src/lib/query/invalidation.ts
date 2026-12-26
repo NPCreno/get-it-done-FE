@@ -4,7 +4,7 @@ import { qk } from "./keys";
 /** Every mutation names exactly what it invalidates, here and only here. */
 export type DataEvent =
   | "task" // created, updated, deleted, recurring deleted, status set
-  | "subtask-structure" // created or deleted
+  | "subtask-structure" // created, renamed or deleted
   | "subtask-status"
   | "project-saved" // created or updated
   | "project-deleted"

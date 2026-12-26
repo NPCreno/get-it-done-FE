@@ -18,6 +18,7 @@ Browser → Vercel edge → Next.js proxy → page or BFF route handler → Rail
   5. A valid token with under 60 seconds left triggers a proactive refresh; if that refresh fails the request continues.
   6. An expired token triggers a refresh. Any other verification error (bad signature, malformed token, wrong claims) clears cookies and redirects to `/login`.
 - **Signing:** the proxy uses `JWT_SECRET` (server-only, required at startup) and `HS256`. The backend signs with the same secret.
+- **Content Security Policy (SEC-10):** `src/lib/csp.ts`, sent by the proxy on every response it answers. Site pages run only scripts from this origin carrying the request's nonce; styles stay `'unsafe-inline'`; `connect-src` is this origin, the API (https + wss), Vercel Blob and the Lottie fire. `/admin` is Report-Only for now; `/cms-api` and `/cms-media` are locked. Violations are logged by `POST /api/csp-report`.
 - **Security boundary:** the proxy only decides what to render. The backend `AuthorizeGuard` verifies the Bearer token on every protected endpoint.
 
 ## Session refresh (rotation-safe)
@@ -30,7 +31,7 @@ Browser → Vercel edge → Next.js proxy → page or BFF route handler → Rail
 ## OAuth consent (FEAT-07d)
 - The BE is the OAuth authorization server for MCP connectors, but its authorization endpoint is the FE page `/oauth/authorize`, because the user's session lives on the FE domain.
 - The page checks the parameters (display only), then sends the raw parameters and the decision through the same-origin BFF `POST /api/oauth/decision`, which forwards them with the user's access token. The BE re-validates everything and returns `redirect_to`; the page navigates only to `https:` or loopback `http:` URLs.
-- `next.config.mjs` `headers()` forbids framing `/oauth/:path*` (`X-Frame-Options: DENY`, `frame-ancestors 'none'`).
+- Framing `/oauth/:path*` is forbidden: `next.config.mjs` sends `X-Frame-Options: DENY` and the proxy's CSP has `frame-ancestors 'none'` (SEC-10).
 - The client opens the page cross-site, so the `SameSite=Strict` session cookies are not sent and the proxy shows `/login?next=…` even to a signed-in user. The login page checks the session in the browser (`resumeConsentIfSignedIn`) and continues with a same-origin navigation, which sends the cookies.
 - `apiClient` sends cookies to same-origin BFF routes only (the proxy guards them like pages); backend calls stay `credentials: "omit"`.
 
@@ -50,7 +51,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - `projectsRequests.ts` → `ProjectsController` (`/projects/*`)
 - `taskRequests.ts` → `TaskController` (`/tasks/*`)
 - Notifications: a paged list plus read state (source of truth), and one SSE stream per tab that only signals "refetch". See `CLAUDE.md`. The same stream carries `chat` (FEAT-08) and `tasks` (FEAT-09: `{project_id}`, refetch that project's tasks, my board and the dashboard) events. Unknown notification types are dropped from the list, never fatal.
-- `chatRequests.ts` → `ChatController` (`/chat/*`, FEAT-05) plus one WebSocket per tab at `/chat/ws` (`chatSocket.ts`). Unlike notifications, a chat event carries the message and patches the cache directly; only a (re)connect refetches. When SEC-10 adds a CSP, `connect-src` must allow the API's `wss:` origin.
+- `chatRequests.ts` → `ChatController` (`/chat/*`, FEAT-05) plus one WebSocket per tab at `/chat/ws` (`chatSocket.ts`). Unlike notifications, a chat event carries the message and patches the cache directly; only a (re)connect refetches. SEC-10's CSP `connect-src` allows the API's `wss:` origin (`apiSources` in `src/lib/csp.ts`).
 
 ## Transport contract (DATA-02)
 - The backend is the runtime boundary (global ValidationPipe, whitelisted DTOs, server-derived identity). The FE mirrors its contract in `src/app/contracts/` and checks it two ways: request bodies are validated with zod before sending (`requestSchema`, failure kind `invalid_request`, nothing is sent), and unwrapped responses are validated after (`schema`, failure kind `invalid_response`).
@@ -64,6 +65,7 @@ No global store. Component state, `FormProvider` context for form handling, and 
 - Cancellation: query functions forward TanStack's `signal` to `apiClient`; an aborted request is a cancellation, never retried, never toasted. Retries: one, only for network or timeout.
 - Mutations: task-domain ones share `mutationKey ['taskData']`; only the last of an overlapping burst invalidates (`isMutating === 1`) and returns the promise, so `isPending` covers the refetch. Status mutations are optimistic with per-entity compare-and-swap rollback and `scope: task:<parentId>` serialization.
 - Session boundaries: logout and session expiry call `clearQueryCache()` before navigating.
+- Server prefetch (PERF-01): on a full load of a signed-in page, the server layout `(routes)/layout.tsx` verifies the `access_token` cookie and reads the profile and preferences from the BE (1.2 s cap, `no-store`), then dehydrates them into a `HydrationBoundary` under the same keys the browser uses. It only ever adds data: no token, a failed read or a slow BE means the browser fetches as before. Live data (tasks, analytics, notifications) stays a browser read.
 - Load states: `loadStateOf()` is the only policy. A failure is never shown as empty; cancellations and an ending session are silent; a failed refetch keeps the last good data with a compact retry. Error copy is fixed text from `describeLoadFailure()`, and query errors are logged as `[query] <resource> <kind> <status>` only.
 
 ## Demo transport seam and open routes (DEMO-01a)

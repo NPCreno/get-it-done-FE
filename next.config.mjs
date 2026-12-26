@@ -1,5 +1,6 @@
 import { withPayload } from '@payloadcms/next/withPayload';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants.js';
+import { BundleEntrypointsPlugin } from './scripts/bundle-entrypoints-plugin.mjs';
 
 // NEXT-16 (plan 61): `pnpm build` runs `next build --webpack` because /developer mobile LCP regresses under Turbopack
 // builds (Lighthouse Performance 90-92 vs 96-98); `next dev` uses Turbopack.
@@ -28,6 +29,12 @@ const nextConfig = (phase) => {
     poweredByHeader: false,
     // ARCH-04: two root layouts (site, CMS admin), so an unmatched URL gets `src/app/global-not-found.tsx`.
     experimental: { globalNotFound: true },
+    // PERF-03: a production client build records which JS each page loads (`.next/bundle-entrypoints.json`), read by
+    // `pnpm bundle:report` and the CI bundle budget. withPayload chains this function.
+    webpack: (webpackConfig, { isServer, dev }) => {
+      if (!isServer && !dev) webpackConfig.plugins.push(new BundleEntrypointsPlugin());
+      return webpackConfig;
+    },
     images: {
       // CMS-01: portfolio images uploaded to Vercel Blob.
       remotePatterns: [{ protocol: 'https', hostname: '*.public.blob.vercel-storage.com' }],
@@ -38,15 +45,14 @@ const nextConfig = (phase) => {
     },
     async headers() {
       return [
-        // FEAT-07d: the OAuth consent page must never be framed (clickjacking an Allow click).
+        // FEAT-07d: the OAuth consent page must never be framed (clickjacking an Allow click). SEC-10: its CSP
+        // (with frame-ancestors 'none') comes from the proxy with the rest of the site's (`src/lib/csp.ts`).
         {
           source: '/oauth/:path*',
-          headers: [
-            { key: 'X-Frame-Options', value: 'DENY' },
-            { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
-          ],
+          headers: [{ key: 'X-Frame-Options', value: 'DENY' }],
         },
-        // CMS-01: the Payload admin may frame only itself (its live preview); nobody else may frame it.
+        // CMS-01: the Payload admin may frame only itself (its live preview); nobody else may frame it. SEC-10: this
+        // enforced frame-ancestors stays while the admin's full policy is Report-Only (the proxy sends that one).
         {
           source: '/admin/:path*',
           headers: [

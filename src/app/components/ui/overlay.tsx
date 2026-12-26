@@ -4,6 +4,7 @@ import { CircleAlert, Loader2, LogOut, Trash2, X } from "lucide-react";
 import { Dialog as Root, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
+import { LAYER } from "./layers";
 
 /*
  * R1 kit overlays (board 02 "Dialog, sheet, toast"): elevation 2 (`shadow-overlay`) over the `scrim`.
@@ -24,10 +25,10 @@ const SCROLL_BODY =
 const SCROLL_CARD = "max-h-[calc(100dvh-2rem)] overflow-y-auto";
 
 /*
- * UX-06c: a confirm sits above every panel that can open one (the chat panel and its dialogs use z-[60],
- * toasts too), so it is never drawn behind its opener.
+ * UX-06c: a confirm sits above every panel that can open one (the chat panel and its dialogs), so it is never
+ * drawn behind its opener. ARCH-03: the levels live in `layers.ts`.
  */
-const CONFIRM_LAYER = "z-[70]";
+const CONFIRM_LAYER = LAYER.confirm;
 
 const OVERLAY_MOTION =
   "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 duration-slow";
@@ -50,7 +51,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   return (
     <Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        overlayClassName={cn("fixed inset-0 z-50 grid place-items-center bg-scrim p-4", OVERLAY_MOTION)}
+        overlayClassName={cn("fixed inset-0 grid place-items-center bg-scrim p-4", LAYER.dialog, OVERLAY_MOTION)}
         onOpenAutoFocus={(e) => {
           if (!initialFocusRef?.current) return;
           e.preventDefault();
@@ -116,6 +117,8 @@ export interface ConfirmDialogProps {
 }
 
 export const CANNOT_UNDO = "You can't undo this.";
+/** FEAT-21: the small print of a delete that goes to the trash (tasks, repeating tasks, projects). */
+export const TRASH_NOTE = "It stays in Trash for 30 days, so you can restore it.";
 const SUBJECT_MAX = 80;
 
 /** UX-06c: the subject's whole name (what a screen reader hears), "Untitled" when blank. */
@@ -320,7 +323,7 @@ export function Sheet({ open, onOpenChange, label, header, children, closeLabel 
           e.preventDefault();
           closeRef.current.focus();
         }}
-        overlayClassName={cn("fixed inset-0 z-50 bg-scrim", OVERLAY_MOTION)}
+        overlayClassName={cn("fixed inset-0 bg-scrim", LAYER.dialog, OVERLAY_MOTION)}
         className={cn(
           "fixed flex max-w-[calc(100vw-48px)] flex-col gap-1 bg-surface-raised px-3 pb-4 pt-3 text-primary shadow-overlay",
           "data-[state=open]:animate-in data-[state=closed]:animate-out duration-slow ease-in-soft motion-reduce:data-[state=open]:fade-in-0",

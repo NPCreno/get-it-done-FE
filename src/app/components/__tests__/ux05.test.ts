@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createPresence, PAGE_IN_MAX_MS } from "@/hooks/presence";
@@ -85,11 +85,10 @@ describe("UX-05: modal and navigation chrome (§1d)", () => {
     expect(read("src/app/components/ui/overlay.tsx").match(/duration-slow/g)?.length).toBeGreaterThanOrEqual(3);
   });
 
-  it.each([
-    ["src/app/components/modals/confirmation.tsx", "duration-100", "duration-200"],
-  ])("%s uses %s, not %s", (file, now, before) => {
-    const src = read(file);
-    expect(src).toContain(now);
-    expect(src).not.toContain(before);
+  // ARCH-03: the old 100 ms confirmation modal is gone; Pomodoro's switch confirm is the kit ConfirmDialog
+  // (duration-slow above), so no one-off modal motion is left to pin.
+  it("the legacy confirmation modal is gone", () => {
+    expect(existsSync(path.resolve(__dirname, "../../../..", "src/app/components/modals/confirmation.tsx"))).toBe(false);
+    expect(read("src/app/components/modals/pomodoro.tsx")).toContain("<ConfirmDialog");
   });
 });

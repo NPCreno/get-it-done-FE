@@ -7,7 +7,7 @@ import type { ToastController } from "@/hooks/toastController";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
 import { Button } from "@/app/components/ui/button";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
-import { doneTitleClasses } from "@/app/components/ui/doneMoment";
+import { NOT_DUE_CHECK, doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { canDeleteTask } from "@/app/components/tasks/assignee";
 import { subtaskText } from "@/lib/boards";
@@ -19,6 +19,7 @@ import {
   doneToday,
   openToday,
   readCollapsed,
+  localDate,
   repeatMeta,
   repeatView,
   sortRepeating,
@@ -113,7 +114,7 @@ function BoardRepeatRow({ task, actions, toast }: { task: RepeatTask; actions: C
   const doneHook = useTaskDone(task as ITask, { onError: (m) => toast?.error("Something Went Wrong", m) });
   const due = task.repeat.due_today;
   const isDone = due && (doneHook.done || doneToday(task));
-  const meta = repeatMeta(task);
+  const meta = repeatMeta(task, undefined, localDate());
   const subs = subtaskText({ subInstances: task.subInstances ?? [] });
   return (
     <li className="flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5">
@@ -125,7 +126,7 @@ function BoardRepeatRow({ task, actions, toast }: { task: RepeatTask; actions: C
             type="button"
             disabled
             aria-label={`${task.title}: not due today`}
-            className="size-[22px] rounded-full border-2 border-dashed border-border-strong opacity-70"
+            className={NOT_DUE_CHECK}
           />
         </span>
       )}

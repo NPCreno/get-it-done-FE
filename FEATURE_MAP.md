@@ -38,6 +38,12 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Done moment: a task row's check (`DoneCheck`) → `useTaskDone` → `PATCH` task status Complete → toast "Done. That's N today." (N from `GET` completion trend) with Undo (status back to Pending).
 - Toasts: kit toast, bottom-right / bottom-centre, 5 s, pause on hover, Undo / Retry.
 
+## Global search (FEAT-20, BE FEAT-20a)
+- Every signed-in page: the top bar's Search button (`MainLayout` → `components/search/GlobalSearch`, before the Pomodoro mini; label and shortcut hint from 1200 px), Ctrl/Cmd+K anywhere, or "/" outside a field. The dead search box on Today is gone. Not in `/demo` (no `MainLayout`)
+- Palette (Radix dialog, `LAYER.dialog`): a combobox input with a listbox of Pages (matched on the device: `SEARCH_PAGES` labels and keywords), Projects and Tasks (`GET /search?q=&limit=6`, `useGlobalSearch`: 200 ms pause, from 2 characters, last answer kept while the next loads). Empty input lists every page. Arrows move (wrap), Enter opens, Esc closes, hover highlights
+- A project opens `/projects/:id`; a task opens its project's page, or Today when it has none, with `?task=` (`&series=` for a repeating task) and `LinkedTaskOpener` opens its editor (Today looks it up among all my tasks), then drops the parameters; a task it can't find shows the toast "Couldn't open that task"
+- Results: mine and shared projects' tasks (a repeating series once), projects I own or share ("Shared with you", Finished/Archived), best title match first
+
 ## Marketing pages (RD-6, plan 58)
 - `/` (signed out; signed in → `/dashboard`): `(marketing)/layout.tsx` (Field notes, device light/dark) → `page.tsx` → `MarketingHeader` + `RenderBlocks(homeBlocks)` from `home.content.ts`: hero (Today's wins preview), "At the end of the day, a wrap" (`#f`), "Watch your month fill in.", the five-item feature index, "How it works" (`#h`), the ctaBand. Every CTA goes to `/signup` or `/demo`. Below 1200 the header menu (`MarketingMenu`, a kit `Sheet`); below 768 the sticky CTA bar (`StickyCtaBar`). Footer: tagline and the Product column. No backend call except UX-03's `warmUp()`.
 - `/pricing` (open, signed in or out): `pricing/page.tsx` → `pricing.content.ts`: the Free plan ($0, "Free for now. No card needed."), board 05's five rows, Get Started Free / Try the Demo, three questions.
@@ -47,8 +53,10 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 ## Developer portfolio (DEV-01c, plan 60)
 - `/developer` (open to everyone, signed in or not; no redirect, no cookie change): the Bento profile grid. Tiles come from `profileLayout` in order (= placement = tab order at every width): hero (Get in touch mailto, GitHub, LinkedIn), status, frontend stack, Get It Done, experience, toolbox, education, learning, Stash It, contact (Email me, copy email with "Email copied", GitHub, LinkedIn). 12 columns from 1024, 6 from 760, one column below with the mobile board's shorter text. Pill nav with scroll spy (Profile, Work, Experience, Contact); under 760 the nav is the logo plus a Contact mailto.
 - `/developer/projects/stash-it` and `/developer/projects/get-it-done`: the case study template (header, role, screens, what I built, highlights, stack, team, next time, previous/next project, Get in touch); absent tiles render nothing and the row widens. Drafts (`hardware-to-cloud`, `ml-mobile`) and unknown slugs 404 with "That project isn't here."
+- Get It Done's case study (DEV-04): "What I built" (7 lines) and "Technical highlights" (4) cover the v1.9.x work (Boards, Bulletin, repeating tasks, /updates, preview CORS, password reset, feedback polish); no role, team or next-time tile.
 - Content is code-first in `src/features/developer/content/` (Payload-shaped, Phase 7 swaps `getDeveloperData()`). No backend call.
-- Screenshots (DEV-02, plan 63): static webp files in `public/developer/`. The Get It Done tile shows the Today cover; its case study has a Screens gallery (8 desktop screens with captions, 2 columns, 1 under 760 px, 16:10, then the phone shot). Stash It shows three phones on the tile and four on the case study (Add transaction is `caseOnly`), recreated from the designer boards. In the CMS each media row is an upload or a `staticSrc` path (`/developer/…` only); the `fill_portfolio_media` migration fills the two projects only while their media is empty. No "My month" shot (needs a local BE with a month of data).
+- Screenshots for the v1.9.x work (DEV-05): `scripts/capture-portfolio.mjs --only boards,repeating,bulletin,updates` shoots `/dev/projects` (Boards, Repeating section), `/dev/bulletin` and production `/updates`; DEV-06 added the four files to the Get It Done media.
+- Screenshots (DEV-02, plan 63): static webp files in `public/developer/`. The Get It Done tile shows the Today cover; its case study has a Screens gallery (12 desktop screens with captions, 2 columns, 1 under 760 px, 16:10, then the phone shot). Stash It shows three phones on the tile and four on the case study (Add transaction is `caseOnly`), recreated from the designer boards. In the CMS each media row is an upload or a `staticSrc` path (`/developer/…` only); the `fill_portfolio_media` migration fills the two projects only while their media is empty. No "My month" shot (needs a local BE with a month of data).
 - HD (DEV-03, plan 67): desktop shots 2880×1800 (2×), phones 1170×2532 and 1080×2340 (3×), served by `next/image` at quality 90 (AVIF, then WebP) with `sizes` equal to the drawn widths; case-study phones are 240 px (two by two from 760 to 1199 px on Stash It), tile phones stay 86 px. CMS uploads are served from the original file. `pnpm cms:portfolio-media` uploads the PNG masters into Media and links them to the two projects' rows (the upload wins, `staticSrc` stays the fallback); after that editors swap a shot in `/admin`.
 
 ## Release history (UPD-01)
@@ -82,7 +90,7 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - New task (UX-06): status is Pending (no Status field until editing); the Project field is left out when there are no projects to pick
 - Status update: `taskItem.tsx` → `updateTaskStatus()` → BE `/tasks/update-task-status/:task_id/status/:status`
 - Subtask status: `updateSubTaskStatus()` → BE `/tasks/update-subtask-status/:taskSubInstance_id/status/:status` (canonical lowercase; paths come from `api/paths.ts`, checked against the contract)
-- Subtasks: `taskItem.tsx` → `createSubTaskApi()`, `updateSubTaskStatus()`; `dashboard/page.tsx` → `deleteSubTaskApi()` → BE subtask endpoints
+- Subtasks: `taskItem.tsx` → `subtasks/SubtaskList.tsx` → `createSubTaskApi()`, `updateSubTaskStatus()`, `renameSubTaskApi()` (SUB-01, BE `PATCH /tasks/subTask/:id`), `deleteSubTaskApi()` → BE subtask endpoints
 - Recurring: `deleteRecurringTasksApi()` → BE `/tasks/deleteRecurringTasks/:taskTemplate_id`
 
 ## Shared tasks (FEAT-09)
@@ -101,6 +109,12 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 ## Settings (R4, board 11)
 - `profileSettings/page.tsx` → `components/settings/SettingsView`: Account (name, username; read-only email; "Saved at HH:mm"; sends only a changed name or username through `PATCH /user/update/:id`), Appearance, Notifications (switches → `PATCH /users/me/preferences`, optimistic per switch with rollback + error toast; "Timer sound" = `soundFx`, which `timerService.setSoundEnabled` follows), Password ("Last changed in …" from `passwordChangedAt`; dialog → `POST /users/me/password`), API tokens and Connected apps (FEAT-07), Delete account (dialog → `POST /users/me/delete`, then `logOutAndLeave`).
 - Time zone: `useTimeZoneSync` in `MainLayout` reads `GET /users/me/preferences` and PATCHes the device's IANA zone when it differs, once per session (`sessionStorage` `gid_tz_synced`); never in `/demo`.
+
+## Feedback (FEAT-06)
+- Account menu → "Send feedback", or Settings → Feedback → "Send feedback" (`settings/FeedbackSection`) → `/feedback?from=<page>` → `components/feedback/FeedbackView`: pick bug / idea / other, write 3 to 2,000 characters, Send → `POST /feedback {category, message, page?}` (201 with the BE's thank-you sentence). 404 = not on this backend yet; 429 = 10 an hour. Rules in `src/lib/feedback.ts`.
+
+## Trash (FEAT-21, BE FEAT-21a)
+- Deleting a task, a repeating task or a project moves it to the trash; the toast "Moved to Trash" has Undo. Account menu → "Trash" → `/trash`: everything I deleted in the last 30 days, newest first, with Restore and Delete forever. After 30 days the BE removes it (hourly while awake, and the daily `/api/cron/trash-purge`). Skipping a missed repeating day doesn't go to the trash. Sub-tasks aren't in the trash.
 
 ## Project chat (FEAT-05)
 - Sharing: the owner's project page (menu "Members", or "Manage" in About) opens → `chat/MembersDialog.tsx` → `getChatMembers()`, `addChatMember()`, `removeChatMember()` → BE `GET|POST /chat/projects/:project_id/members`, `DELETE /chat/projects/:project_id/members/:user_id`. Add by exact username; at most 20 members.
@@ -136,3 +150,19 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Three styles (FEAT-10, design canvas boards 17A–D): Dial (wedge on a 60-minute face), Ticket (big number, drain bar, four round pips) and Horizon (full-screen dialog, a sun moves along a line; "Leave focus" closes it and the timer keeps running). `modals/pomodoro.tsx` uses `components/pomodoro/usePomodoroController` for behaviour and picks the face by `pomodoroStyleOf(userData)`; the dashboard button shows the style's mini. No choice, and always in `/demo`, means the Dial
 - The ticket's pips come from `timerService.completedFocusRounds` (client only): +1 when a focus round reaches 0, back to 0 after a long break or a state older than 24 h. Nothing auto-advances; the "Next: …" line only suggests
 - State persisted in `localStorage` key `pomodoroTimerState`
+
+## Content Security Policy (SEC-10)
+- Every response the proxy answers carries a CSP (`src/lib/csp.ts`): a per-request script nonce on the site, a Report-Only policy on `/admin`, a locked one on `/cms-api` and `/cms-media`.
+- Browsers report violations to `POST /api/csp-report`; each becomes one `[csp]` line in the Vercel logs.
+- `CSP_REPORT_ONLY=true` (Vercel env) switches the site policy to Report-Only.
+
+## Performance (PERF-01, PERF-03)
+- Signed-in pages get the profile and the preferences with the page's HTML (fetched on the server next to the backend), so the shell and Today don't wait on two browser round trips. Any server failure falls back to the browser fetching as before.
+- Today downloads Bulletin mode's code only for accounts in Bulletin mode (Legacy Today is 33 KiB lighter).
+- Real-visit Core Web Vitals (LCP, INP, CLS, FCP, TTFB) are logged as `[vitals]` lines in Vercel's runtime logs, route and rating only.
+- CI fails a PR that grows a page's first-load JS past its limit in `bundle-budget.json`.
+
+## Upload sweep (OPS-11)
+- A daily Vercel Cron job (3 AM Manila) runs `GET /api/cron/upload-sweep` with `CRON_SECRET`; without the right secret it is a 404.
+- It lists the `bulletin/` folder in Vercel Blob, asks the backend which files an upload record still uses, and deletes the rest that are older than 24 h (at most 500 a run). CMS media is never touched.
+- Report only until `UPLOAD_SWEEP_DELETE=true` (Vercel env); `?dryRun=1` always reports. If the backend can't answer, nothing is deleted.

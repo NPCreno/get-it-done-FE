@@ -57,9 +57,12 @@ export const updateTaskApi = (taskId: string, payload: UpdateTaskDraft) =>
     fallbackError: "Failed to update task",
   });
 
-export const deleteTaskApi = (taskId: string) =>
+// FEAT-21: a delete moves the task to the trash (the answer's `data.trash_id` is for Undo). `skip` (a missed
+// repeating day) hides it without a trash entry.
+export const deleteTaskApi = (taskId: string, opts?: { skip?: boolean }) =>
   apiClient(apiPath`/tasks/${taskId}`, {
     method: "DELETE",
+    ...(opts?.skip ? { query: { skip: "true" } } : {}),
     fallbackError: "Failed to delete task",
   });
 
@@ -67,6 +70,14 @@ export const deleteSubTaskApi = (taskSubInstance_id: string) =>
   apiClient(apiPath`/tasks/subTask/${taskSubInstance_id}`, {
     method: "DELETE",
     fallbackError: "Failed to delete subtask",
+  });
+
+/** SUB-01: rename a subtask (BE trims; 2–100 characters). */
+export const renameSubTaskApi = (taskSubInstance_id: string, title: string) =>
+  apiClient(apiPath`/tasks/subTask/${taskSubInstance_id}`, {
+    method: "PATCH",
+    body: { title },
+    fallbackError: "Failed to rename subtask",
   });
 
 export const deleteRecurringTasksApi = (taskTemplate_id: string) =>

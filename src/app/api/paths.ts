@@ -96,9 +96,52 @@ export const passwordResetPath = () => "/auth/password-reset";
 export const passwordResetRequestPath = () => "/auth/password-reset/request";
 export const passwordResetConfirmPath = () => "/auth/password-reset/confirm";
 
+// FEAT-13 email verification: status and resend for the signed-in user; the confirm is called only by the BFF
+// route `/api/auth/verify-email`.
+export const emailVerificationPath = () => "/users/me/email-verification";
+export const emailVerificationResendPath = () => "/users/me/email-verification/resend";
+export const verifyEmailPath = () => "/auth/verify-email";
+
+// FEAT-04b/04d sign in with Google or Discord: the providers list is public; the connections are the signed-in
+// user's own. Start and callback go through the BFF routes `/api/auth/social/start` and `/callback`.
+export const socialProvidersPath = () => "/auth/social/providers";
+/** Called only by the BFF routes (`social/start`, `social/callback`). */
+export const socialStartPath = (provider: string) => apiPath`/auth/social/${provider}/start`;
+export const socialCallbackPath = (provider: string) => apiPath`/auth/social/${provider}/callback`;
+export const identitiesPath = () => "/users/me/identities";
+export const identityStartPath = (provider: string) => apiPath`/users/me/identities/${provider}/start`;
+export const identityCallbackPath = (provider: string) => apiPath`/users/me/identities/${provider}/callback`;
+export const identityPath = (provider: string) => apiPath`/users/me/identities/${provider}`;
+/** Delete an account with no password by signing in with its provider (BFF routes only). */
+export const accountDeleteSocialStartPath = (provider: string) => apiPath`/users/me/delete/${provider}/start`;
+export const accountDeleteSocialPath = (provider: string) => apiPath`/users/me/delete/${provider}`;
+
+// FEAT-06: send feedback as the signed-in user.
+export const feedbackPath = () => "/feedback";
+
 // FEAT-16 bulletin: my saved dashboard layout, and the sticker and background images I uploaded.
 export const dashboardLayoutPath = () => "/dashboard/layout";
 
 export const uploadsPath = () => "/uploads";
 
 export const uploadPath = (uploadId: string) => apiPath`/uploads/${uploadId}`;
+
+// OPS-11: the daily storage sweep asks which bulletin files a record still uses (server only, internal secret).
+export const uploadsReferencedPath = () => "/internal/uploads/referenced";
+
+// FEAT-21 the trash: my deleted tasks, repeating tasks and projects; restore or delete for good.
+export const trashPath = () => "/trash";
+export const trashRestorePath = (trashId: string) => apiPath`/trash/${trashId}/restore`;
+export const trashItemPath = (trashId: string) => apiPath`/trash/${trashId}`;
+/** The daily cron's 30-day purge (server only, internal secret). */
+export const trashPurgePath = () => "/internal/trash/purge";
+
+// ANL-01 admin analytics (server only, internal secret, after the Payload admin check). Aggregates only.
+export const analyticsPath = (kind: "growth" | "engagement" | "health" | "feedback") => `/internal/analytics/${kind}`;
+/** The daily cron's rollup into daily_stats (server only, internal secret). */
+export const analyticsRollupPath = () => "/internal/analytics/rollup";
+/** Marks one feedback read (server only, internal secret). */
+export const analyticsFeedbackReadPath = (id: string) => apiPath`/internal/analytics/feedback/${id}/read`;
+
+// FEAT-20 (BE FEAT-20a): global search over my tasks and projects (`?q=&limit=`).
+export const searchPath = () => "/search";

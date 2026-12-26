@@ -20,6 +20,7 @@ import {
   UPLOAD_KINDS,
   UPLOAD_LIMITS,
   UPLOAD_PATH_PREFIX,
+  UPLOAD_SWEEP,
   UploadSchema,
   WIDGET_SIZES,
   WIDGET_TYPES,
@@ -49,6 +50,7 @@ describe("bulletin contract (FEAT-16)", () => {
     expect(JSON.parse(JSON.stringify(UPLOAD_LIMITS))).toEqual(B.uploadLimits);
     expect(UPLOAD_HOST_SUFFIX).toBe(B.uploadHostSuffix);
     expect(UPLOAD_PATH_PREFIX).toBe(B.uploadPathPrefix);
+    expect(UPLOAD_SWEEP).toEqual(B.uploadSweep);
     expect(BULLETIN_MESSAGES.stale).toBe(B.messages.stale);
     expect(BULLETIN_MESSAGES.uploadLimit).toBe(B.messages.uploadLimit);
   });

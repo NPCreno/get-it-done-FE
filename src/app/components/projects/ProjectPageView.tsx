@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Ellipsis, Folder } from "lucide-react";
@@ -10,6 +10,7 @@ import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
 import ChatPanel from "@/app/components/chat/ChatPanel";
 import MembersDialog from "@/app/components/chat/MembersDialog";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
+import LinkedTaskOpener from "@/app/components/search/LinkedTaskOpener";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
 import { RepeatingSection } from "@/app/components/repeating/RepeatingSection";
@@ -20,7 +21,7 @@ import { Button } from "@/app/components/ui/button";
 import { EmptyState, ProgressBar } from "@/app/components/ui/display";
 import { Input } from "@/app/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
-import { ConfirmDialog } from "@/app/components/ui/overlay";
+import { ConfirmDialog, TRASH_NOTE } from "@/app/components/ui/overlay";
 import type { ProjectStatus } from "@/app/contracts/enums";
 import type { ProjectSummary } from "@/app/contracts/responses";
 import type { ITask } from "@/app/interface/ITask";
@@ -28,6 +29,7 @@ import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import { isUserFacing } from "@/lib/apiClient";
 import { setFlashToast } from "@/lib/flashToast";
+import { trashIdOf } from "@/app/contracts/trash";
 import { useChatMembers, useChatUnread, useRemoveChatMember } from "@/lib/query/chat";
 import { loadStateOf } from "@/lib/query/loadState";
 import { useCreateTask, useDeleteProject, useSetProjectStatus } from "@/lib/query/mutations";
@@ -88,10 +90,16 @@ export default function ProjectPageView({ projectId }: { projectId: string }) {
   const now = useMemo(() => new Date(), [summaryQuery.dataUpdatedAt, tasksQuery.dataUpdatedAt]);
 
   const summary = summaryState.status === "ready" ? summaryState.data : null;
+  const editorOpen = editor.open;
+  const openLinked = useCallback((task: ITask) => editorOpen({ mode: "update", task }), [editorOpen]);
 
   return (
     <TaskToastContext.Provider value={toast}>
       <ToastHost controller={toast} />
+      {/* FEAT-20: a search result's link opens its task here. */}
+      <Suspense fallback={null}>
+        <LinkedTaskOpener rows={tasksState.status === "ready" ? tasksState.data : undefined} onOpen={openLinked} toast={toast} />
+      </Suspense>
       <div
         className={cn("-mt-2 flex flex-col gap-6 font-body text-base leading-6 md:mb-4 desk:mb-2", pageIn.active && PAGE_IN_CLASS)}
         onAnimationEnd={pageIn.onAnimationEnd}
@@ -129,8 +137,8 @@ export default function ProjectPageView({ projectId }: { projectId: string }) {
               setFlashToast({ title: "Left project", description: `You left ${title}` });
               router.push("/projects");
             }}
-            onDeleted={() => {
-              setFlashToast({ title: "Project Deleted", description: "Your project has been deleted." });
+            onDeleted={(trashId) => {
+              setFlashToast({ title: "Moved to Trash", description: `${summary.title || "Your project"} and its tasks stay there for 30 days.`, undoTrashId: trashId });
               router.push(projectsHref(summary.status));
             }}
           />
@@ -187,7 +195,8 @@ interface BodyProps {
   onNewRepeating: () => void;
   onDeleteRepeating: (task: RepeatTask) => void;
   onLeft: (title: string) => void;
-  onDeleted: () => void;
+  /** FEAT-21: the trash entry, for the projects list's Undo (null without one). */
+  onDeleted: (trashId: string | null) => void;
 }
 
 function ProjectBody(p: BodyProps) {
@@ -262,7 +271,7 @@ function ProjectBody(p: BodyProps) {
   const confirmDelete = async () => {
     const result = await settled(deleteProject.mutateAsync(summary.project_id));
     setDialog(null);
-    if (result.ok) p.onDeleted();
+    if (result.ok) p.onDeleted(trashIdOf(result.data.data));
     else if (isUserFacing(result.failure)) toast.failure(result.failure);
   };
 
@@ -423,6 +432,7 @@ function ProjectBody(p: BodyProps) {
         title="Delete this project?"
         body="Its tasks go with it."
         subject={{ kind: "Project", name: title }}
+        note={TRASH_NOTE}
         confirmLabel="Delete project"
         pending={deleteProject.isPending}
         onConfirm={() => void confirmDelete()}

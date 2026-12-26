@@ -18,7 +18,7 @@
  *                                      [--masters "F:/Apps/Get it done/design/portfolio-shots"] [--preview <dir>]
  *   node scripts/capture-portfolio.mjs --from-masters [--only …]     (re-encode the webp files from the masters only)
  *
- * Rules (plan 63 §0): only signed-out production pages (`/`, `/demo`), the local development preview pages
+ * Rules (plan 63 §0): only signed-out production pages (`/`, `/demo`, `/updates`), the local development preview pages
  * (`/dev/*`, sample data) and the designer's Stash It boards (made-up data). Never a real account. Look at
  * every frame before committing it.
  */
@@ -104,6 +104,13 @@ const SHOTS = [
     ],
   },
   { name: "projects", out: "get-it-done/projects.webp", url: `${LOCAL}/dev/projects`, viewport: DESKTOP, scheme: "light" },
+  // DEV-05: the v1.9.x screens, all on sample data. Boards and the project page's Repeating section come from
+  // the R3 preview (`/dev/projects`), the decorated Bulletin from `/dev/bulletin` (both local, `--local-token`),
+  // and the release history from the signed-out production `/updates`.
+  { name: "boards", out: "get-it-done/boards.webp", url: `${LOCAL}/dev/projects?page=boards&view=boards`, viewport: DESKTOP, scheme: "light" },
+  { name: "repeating", out: "get-it-done/repeating.webp", url: `${LOCAL}/dev/projects?page=view`, viewport: DESKTOP, scheme: "light" },
+  { name: "bulletin", out: "get-it-done/bulletin.webp", url: `${LOCAL}/dev/bulletin`, viewport: DESKTOP, scheme: "light" },
+  { name: "updates", out: "get-it-done/updates.webp", url: `${PROD}/updates`, viewport: DESKTOP, scheme: "light" },
   // `month.webp` ("My month", plan 63 §2) needs a local BE and a local test account with a month of made-up
   // completions; it was skipped in DEV-02. Add it here once that exists:
   // { name: "month", out: "get-it-done/month.webp", url: `${LOCAL}/month`, viewport: DESKTOP, scheme: "light" },
@@ -147,6 +154,7 @@ function startBoardServer() {
 
 function findBrowser() {
   const candidates = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "C:/Program Files/Google/Chrome/Application/chrome.exe",
     "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
     "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",

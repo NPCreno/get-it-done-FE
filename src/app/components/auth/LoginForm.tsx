@@ -12,8 +12,10 @@ import { currentNext, safeNext } from "@/lib/safeNext";
 import { cn } from "@/lib/utils";
 import { PASSWORD_RESET_ENABLED } from "@/lib/passwordReset";
 import WakeHint from "./WakeHint";
+import SocialButtons from "@/app/components/social/SocialButtonsLazy";
 import { PasswordField } from "./PasswordField";
 import { AUTH_INLINE_LINK, AUTH_TEXT_LINK, AuthAltLine, AuthTitle } from "./AuthLayout";
+import { parseRetryAfter } from "@/lib/retryAfter";
 import { LOGIN_COPY, loginAlertFor, loginRequestBody, wrongCredentialsParts, type LoginAlert } from "./authCopy";
 import { useFocusFirstInvalid, useFocusOnFailure, useNextAwareHref, useResetNotice } from "./authHooks";
 
@@ -84,7 +86,7 @@ export default function LoginForm({
           window.location.href = safeNext(currentNext());
           return;
         }
-        setAlert(loginAlertFor(response.status, result.message));
+        setAlert(loginAlertFor(response.status, result.message, parseRetryAfter(response.headers.get("retry-after"))));
       } catch {
         setAlert(loginAlertFor(0, null));
       } finally {
@@ -157,6 +159,8 @@ export default function LoginForm({
         {/* UX-03: a cold start can take up to a minute; say so after 5 s. */}
         <WakeHint pending={pending} />
       </form>
+      {/* FEAT-04b: Google / Discord, only when the BE has their keys; Remember me carries over. */}
+      <SocialButtons rememberMe={formik.values.rememberMe} disabled={pending} />
       <AuthAltLine alt={{ lead: LOGIN_COPY.altLead, label: LOGIN_COPY.altLink, href: signupHref }} />
     </>
   );

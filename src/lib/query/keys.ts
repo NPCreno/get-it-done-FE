@@ -18,6 +18,8 @@ export function resourceOf(key: readonly unknown[]): string {
   if (area === "preferences") return "preferences";
   if (area === "api-tokens") return "apiTokens";
   if (area === "recovery-codes") return "recoveryCodes";
+  if (area === "email-verification") return "emailVerification";
+  if (area === "identities") return "identities";
   if (area === "oauth-grants") return "oauthGrants";
   if (area === "oauth-check") return "oauth.check";
   if (area === "board-filters") return "boardFilters";
@@ -32,7 +34,11 @@ export function resourceOf(key: readonly unknown[]): string {
     if (b === "messages") return "chat.messages";
     return key.length > 3 ? "projects.detail" : "projects";
   }
-  if (area === "tasks") return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
+  if (area === "tasks") {
+    if (a === "search") return "tasks.search";
+    if (a === "trash") return "tasks.trash";
+    return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
+  }
   if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month", "review-month"].includes(a as string)) {
     return `analytics.${a as string}`;
   }
@@ -83,12 +89,23 @@ export const qk = {
   uploads: (id: string) => [...u(id), "uploads"] as const,
   /** FEAT-12 how many recovery codes are left. Never a code: the created set is never cached. */
   recoveryCodes: (id: string) => [...u(id), "recovery-codes"] as const,
+  /** FEAT-13 whether the account confirmed its email. */
+  emailVerification: (id: string) => [...u(id), "email-verification"] as const,
+  /** FEAT-04d the account's connected sign-ins (Google, Discord). Never a token. */
+  identities: (id: string) => [...u(id), "identities"] as const,
   /** FEAT-07 the user's personal access tokens. List items only: a secret is never cached. */
   apiTokens: (id: string) => [...u(id), "api-tokens"] as const,
   /** FEAT-07d the user's connected apps (OAuth grants). Never a token. */
   oauthGrants: (id: string) => [...u(id), "oauth-grants"] as const,
   /** FEAT-07d one consent request's check: the key holds exactly the forwarded parameters. */
   oauthCheck: (id: string, params: OAuthAuthorizeParams) => [...u(id), "oauth-check", params] as const,
+  /**
+   * FEAT-20 global search. Under `tasks`, so a task or project change (both invalidate `tasks`) refreshes an
+   * open search. `q` is the trimmed query exactly as sent.
+   */
+  search: (id: string, q: string, limit: number) => [...u(id), "tasks", "search", q, limit] as const,
+  /** FEAT-21 my trash. Under `tasks`, so every task or project delete (both invalidate `tasks`) refreshes it. */
+  trash: (id: string) => [...u(id), "tasks", "trash"] as const,
   analytics: (id: string) => [...u(id), "analytics"] as const, // prefix
   summary: (id: string, w: TaskWindow) => [...u(id), "analytics", "summary", w.start, w.end] as const,
   // R6: every analytics key ends in the zone the request sends (`tz`), so a zone change is a new key.

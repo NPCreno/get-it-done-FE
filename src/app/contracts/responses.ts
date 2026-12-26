@@ -436,6 +436,51 @@ export type PasswordResetStatus = z.infer<typeof PasswordResetStatusSchema>;
 export const PasswordResetConfirmedSchema = z.object({});
 export type PasswordResetConfirmed = z.infer<typeof PasswordResetConfirmedSchema>;
 
+// --------------------------------------------------------- email verification (FEAT-13, BE FEAT-13a)
+
+/** `GET /users/me/email-verification`: whether the signed-in account confirmed its email. */
+export const EmailVerificationStatusSchema = z.object({ verified: z.boolean(), emailEnabled: z.boolean() });
+export type EmailVerificationStatus = z.infer<typeof EmailVerificationStatusSchema>;
+
+/** `POST /auth/verify-email` (through the BFF) and `POST /users/me/email-verification/resend`. */
+export const EmailVerifiedSchema = z.object({ alreadyVerified: z.boolean() });
+export type EmailVerified = z.infer<typeof EmailVerifiedSchema>;
+
+// --------------------------------------------- sign in with Google, Discord or Facebook (FEAT-04b/04c/04d, BE FEAT-04a/04c)
+
+const SocialProviderSchema = z.enum(["google", "discord", "facebook"]);
+
+/** `GET /auth/social/providers`: the providers the BE has keys for. An unknown name is dropped. */
+export const SocialProvidersSchema = z.object({
+  providers: z.array(z.string()).transform((list) =>
+    list.filter((p): p is z.infer<typeof SocialProviderSchema> => SocialProviderSchema.safeParse(p).success)
+  ),
+});
+export type SocialProviders = z.infer<typeof SocialProvidersSchema>;
+
+/** The BFF `POST /api/auth/social/start`: where to send the browser. */
+export const SocialStartedSchema = z.object({ url: z.string().url() });
+export type SocialStarted = z.infer<typeof SocialStartedSchema>;
+
+/** `GET /users/me/identities` (and the disconnect answer): the connected sign-ins. */
+export const ConnectedIdentitySchema = z.object({
+  provider: SocialProviderSchema,
+  email: z.string().nullable(),
+  connectedAt: z.string(),
+});
+export type ConnectedIdentity = z.infer<typeof ConnectedIdentitySchema>;
+export const IdentitiesSchema = z.object({
+  items: z.array(z.unknown()).transform((items) =>
+    items.flatMap((i) => {
+      const r = ConnectedIdentitySchema.safeParse(i);
+      return r.success ? [r.data] : [];
+    })
+  ),
+  providers: SocialProvidersSchema.shape.providers,
+  hasPassword: z.boolean(),
+});
+export type Identities = z.infer<typeof IdentitiesSchema>;
+
 // ------------------------------------------------------------------- chat (FEAT-05)
 
 /** A person in a project's chat: the owner or a member. */
@@ -614,3 +659,34 @@ export const BoardFiltersSchema = z.object({
   sort: z.enum(BOARD_SORTS).default("manual"),
 });
 export type BoardFilters = z.infer<typeof BoardFiltersSchema>;
+
+/**
+ * FEAT-20 (BE FEAT-20a) `GET /search?q=&limit=`: my tasks (shared projects included, a repeating series once) and
+ * my projects (owned or shared) whose title or description holds every word, best title match first.
+ */
+export const SearchTaskSchema = z.object({
+  task_id: z.string(),
+  title: z.string(),
+  status: z.enum(TASK_STATUSES),
+  priority: z.enum(TASK_PRIORITIES).nullable(),
+  due_date: ApiDate.nullable(),
+  project_id: z.string().nullable(),
+  project_title: z.string().nullable(),
+  project_color: z.string().nullable(),
+  template_id: z.string().nullable(),
+});
+export const SearchProjectSchema = z.object({
+  project_id: z.string(),
+  title: z.string(),
+  color: z.string().nullable(),
+  status: z.enum(PROJECT_STATUSES),
+  shared: z.boolean(),
+});
+export const SearchResultSchema = z.object({
+  query: z.string(),
+  tasks: SearchTaskSchema.array(),
+  projects: SearchProjectSchema.array(),
+});
+export type SearchTask = z.infer<typeof SearchTaskSchema>;
+export type SearchProject = z.infer<typeof SearchProjectSchema>;
+export type SearchResult = z.infer<typeof SearchResultSchema>;

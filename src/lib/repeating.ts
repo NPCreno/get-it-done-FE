@@ -1,7 +1,7 @@
 import type { BoardFilterSet } from "@/app/contracts/responses";
 import type { RepeatInfo } from "@/app/contracts/responses";
 import type { TaskStatus } from "@/app/contracts/enums";
-import { clockTime } from "@/lib/whenLabel";
+import { clockTime, dayOffset, localParts, shortDate } from "@/lib/whenLabel";
 
 /**
  * BUG-10 direction B ("Own section"): the pure rules of repeating tasks on the project page and on boards. The
@@ -140,24 +140,72 @@ export function repeatsText(r: Pick<RepeatInfo, "every" | "days" | "month_day">)
   return `every ${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}`;
 }
 
+/** "Thu 24 Dec", plus the year when it isn't `today`'s year ("Fri 1 Jan 2027"). */
+function dueDate(date: string, today?: string): string {
+  const label = fullDayLabel(date);
+  return today && date.slice(0, 4) !== today.slice(0, 4) ? `${label} ${date.slice(0, 4)}` : label;
+}
+
+/**
+ * The due day of a repeat's copy (Dec 24 feedback: "the deadline should be visible what day"): "today, Thu 24 Dec",
+ * "tomorrow, Fri 25 Dec", "Mon 28 Dec". Without `today` (the user's local `YYYY-MM-DD`) only the date.
+ */
+export function dueDayText(date: string, today?: string): string {
+  const day = dueDate(date, today);
+  if (!today) return day;
+  if (date === today) return `today, ${day}`;
+  if (date === addDays(today, 1)) return `tomorrow, ${day}`;
+  return day;
+}
+
 export interface RepeatMeta {
-  /** "Today" (accent bold), "Done 8:12 · Next Wed 23", "Next Thu 17". */
+  /** "Due today, Thu 24 Dec" (accent bold), "Done 08:12 · Next due tomorrow, Fri 25 Dec", "Due Mon 28 Dec". */
   text: string;
   /** Draw it in the accent colour (due today, open). */
   accent: boolean;
 }
 
-/** The row's when-words. `tz` reads the tick's clock time (tests pin it). */
-export function repeatMeta(t: RepeatRow<RepeatRowLike>, tz?: string): RepeatMeta {
+/** The row's when-words. `tz` reads the tick's clock time (tests pin it); `today` adds "today"/"tomorrow". */
+export function repeatMeta(t: RepeatRow<RepeatRowLike>, tz?: string, today?: string): RepeatMeta {
   const r = t.repeat;
-  if (openToday(t)) return { text: "Today", accent: true };
+  if (openToday(t)) return { text: `Due ${dueDayText(r.occurrence_date, today ?? r.occurrence_date)}`, accent: true };
   if (doneToday(t)) {
     const at = t.completedAt ? `Done ${clockTime(t.completedAt, tz)}` : "Done";
-    return { text: r.next_date ? `${at} · Next ${dayLabel(r.next_date)}` : at, accent: false };
+    return { text: r.next_date ? `${at} · Next due ${dueDayText(r.next_date, today ?? r.occurrence_date)}` : at, accent: false };
   }
   // Not due today: the row is the next copy (or, when the repeat has ended, its last missed one).
   if (r.next_date === null) return { text: "No more repeats", accent: false };
-  return { text: `Next ${dayLabel(r.occurrence_date)}`, accent: false };
+  return { text: `Due ${dueDayText(r.occurrence_date, today)}`, accent: false };
+}
+
+export interface CopyDue {
+  /** "Due today, Thu 24 Dec", "Due tomorrow, Fri 25 Dec", "Due Mon 28 Dec", "Was due Wed 23 Dec". */
+  text: string;
+  /** Past its day: drawn with the clock icon (overdue is neutral, never red). */
+  late: boolean;
+}
+
+/**
+ * The due day of one repeating copy in a plain task list (Today's Recent Tasks): each copy is its own row there,
+ * so the day tells "Water plants" today from yesterday's missed one and tomorrow's. `due` is the copy's
+ * `due_date` (23:59 local on its day). Null when it has none.
+ */
+export function copyDue(due: string | Date | null | undefined, now: Date = new Date(), tz?: string): CopyDue | null {
+  if (!due) return null;
+  const d = due instanceof Date ? due : new Date(due);
+  if (Number.isNaN(d.getTime())) return null;
+  const off = dayOffset(d, now, tz);
+  const day = shortDate(d, now, tz);
+  if (off === 0) return { text: `Due today, ${day}`, late: false };
+  if (off === 1) return { text: `Due tomorrow, ${day}`, late: false };
+  if (off < 0) return { text: `Was due ${day}`, late: true };
+  return { text: `Due ${day}`, late: false };
+}
+
+/** The user's local `YYYY-MM-DD` for `now` (the server's repeat dates are in the same zone). */
+export function localDate(now: Date = new Date(), tz?: string): string {
+  const p = localParts(now, tz);
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
 /** "2 missed". */
@@ -192,7 +240,7 @@ export function repeatView<T>(
 
 /**
  * The block's "all done" line (BD-Boards): every copy due today is ticked and at least one was due.
- * "Repeating done for today · Next: Water plants, Thu 17", or without a next one, "Repeating done for today".
+ * "Repeating done for today · Next: Water plants, Thu 17 Dec", or without a next one, "Repeating done for today".
  */
 export function allDoneLine(rows: readonly RepeatRow<RepeatRowLike>[]): string | null {
   if (!rows.some((t) => t.repeat.due_today) || rows.some(openToday)) return null;
@@ -202,7 +250,7 @@ export function allDoneLine(rows: readonly RepeatRow<RepeatRowLike>[]): string |
     if (!date) continue;
     if (!next || date < next.date) next = { title: t.title, date };
   }
-  return next ? `Repeating done for today · Next: ${next.title}, ${dayLabel(next.date)}` : "Repeating done for today";
+  return next ? `Repeating done for today · Next: ${next.title}, ${fullDayLabel(next.date)}` : "Repeating done for today";
 }
 
 /** Days from `today` to Sunday (0 on a Sunday), from a local `YYYY-MM-DD`. */

@@ -15,6 +15,7 @@ import { useUpdateProfile } from "@/lib/query/mutations";
 import { settled } from "@/lib/query/unwrap";
 import { SETTINGS_COPY, savedAtText } from "./settingsCopy";
 import { SettingsSection } from "./SettingsSection";
+import EmailVerifyRow from "@/app/components/verify/EmailVerifyRow";
 
 const COPY = SETTINGS_COPY.account;
 
@@ -27,7 +28,7 @@ export function accountErrorText(failure: Parameters<typeof describeFailure>[0])
 /**
  * Board 11 "Account": the 64 px avatar (no "Change photo" until uploads exist), Name, Username (kept, not
  * drawn), the read-only Email (no hint until email changes work), and "Save changes" with "Saved at 10:42" in
- * a status line. Sends only a changed name or username; a server error (the six-month rule, a taken
+ * a status line; FEAT-13 adds the email's confirmed state and "Send confirmation link" under Email. Sends only a changed name or username; a server error (the six-month rule, a taken
  * username) shows in an inline alert.
  */
 export default function AccountSection() {
@@ -105,6 +106,8 @@ export default function AccountSection() {
           readOnly
           aria-readonly="true"
         />
+        {/* FEAT-13: whether the email is confirmed, and a way to ask for the link. */}
+        <EmailVerifyRow />
         {serverError ? (
           <InlineAlert ref={alertRef} tone="error" tabIndex={-1}>
             {serverError}

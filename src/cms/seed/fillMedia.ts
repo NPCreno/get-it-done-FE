@@ -35,3 +35,39 @@ export async function fillPortfolioMedia(api: FillMediaApi, source: DeveloperSou
   }
   return filled;
 }
+
+/** DEV-06: the v1.9.x case-study screenshots added after the CMS was seeded. */
+export const CASE_STUDY_SHOTS = [
+  "/developer/get-it-done/boards.webp",
+  "/developer/get-it-done/repeating.webp",
+  "/developer/get-it-done/bulletin.webp",
+  "/developer/get-it-done/updates.webp",
+] as const;
+
+type MediaRow = NonNullable<NonNullable<DevProject["media"]>["images"]>[number];
+
+/**
+ * DEV-06 (DEV-07 migration): adds each of `CASE_STUDY_SHOTS` that Get It Done's latest CMS version lacks, as a
+ * `staticSrc` row placed after the row that comes before it in the code content (else at the end). Every existing
+ * row is kept as it is (an editor's upload, alt or order), and nothing is removed. Empty media is
+ * `fillPortfolioMedia`'s job, so it is skipped here. Published stays published; a newer draft gets the rows as a
+ * draft only. Idempotent. Returns the added `staticSrc`s.
+ */
+export async function addCaseStudyShots(api: FillMediaApi, source: DeveloperSource): Promise<string[]> {
+  const code = toMediaDoc(source.content.projects.find((p) => p.slug === "get-it-done")?.media);
+  const doc = await api.findLatest("get-it-done");
+  const rows: MediaRow[] = [...(doc?.media?.images ?? [])];
+  if (!code?.images || !doc || !rows.length) return [];
+  const has = (src: string | null | undefined) => rows.some((r) => r.staticSrc === src);
+  const added: string[] = [];
+  code.images.forEach((img, i) => {
+    if (!img.staticSrc || !(CASE_STUDY_SHOTS as readonly string[]).includes(img.staticSrc) || has(img.staticSrc)) return;
+    const before = code.images!.slice(0, i).reverse().find((b) => has(b.staticSrc));
+    const at = before ? rows.findIndex((r) => r.staticSrc === before.staticSrc) + 1 : rows.length;
+    rows.splice(at, 0, { ...img });
+    added.push(img.staticSrc);
+  });
+  if (!added.length) return [];
+  await api.update(doc.id, { media: { kind: doc.media?.kind ?? code.kind, images: rows } }, { draft: doc._status !== "published" });
+  return added;
+}

@@ -15,7 +15,6 @@ A modern productivity and task management web application built with Next.js and
 - **Styling:** Tailwind CSS, tailwindcss-animate
 - **UI Libraries:** Radix UI, Lucide React, React Icons
 - **Forms & Validation:** Formik, React Hook Form, Yup, Zod
-- **Date Handling:** date-fns, react-day-picker
 - **Backend Integration:** Get It Done backend API (authentication and data)
 - **State/Context:** React Context API
 

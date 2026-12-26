@@ -71,6 +71,9 @@ const ALLOW: Record<string, string> = {
   moveTask: "boards are on the projects page, not the dashboard",
   // RD-5 "My month" (/month) and the month card: /demo is Today only (plan 57b §1)
   reviewMonthSpec: "the month in review (/month) is not in the demo, which is Today only",
+  // FEAT-20 global search: the palette lives in MainLayout's top bar; the demo has no MainLayout
+  searchSpec: "global search is in the signed-in top bar only; the demo has no MainLayout",
+  trashSpec: "FEAT-21: the Trash page is signed-in only; the query is disabled while a transport is installed",
   getReviewMonth: "the month in review (/month) is not in the demo, which is Today only",
   // FEAT-07d OAuth consent and connected apps (specs.ts and oauthRequests.ts)
   oauthGrantsSpec: "account settings are not in the demo",
@@ -93,6 +96,11 @@ const ALLOW: Record<string, string> = {
   recoverPassword: "the signed-out reset goes to the same-origin BFF route, never the transport",
   requestPasswordResetEmail: "FEAT-02: the signed-out reset email goes to the same-origin BFF route, never the transport",
   confirmPasswordReset: "FEAT-02: the email link's reset goes to the same-origin BFF route, never the transport",
+  emailVerificationSpec: "FEAT-13: the confirm-email banner is not in the demo; the query is disabled while a transport is installed",
+  identitiesSpec: "FEAT-04d: Connected accounts is not in the demo; the query is disabled while a transport is installed",
+  getEmailVerification: "FEAT-13: the confirm-email banner is not in the demo; the query is disabled while a transport is installed",
+  resendEmailVerification: "FEAT-13: the banner's Resend button never renders in the demo (its status query is disabled)",
+  confirmEmailVerification: "FEAT-13: the email link's confirm goes to the same-origin BFF route, never the transport",
 };
 
 const NOW = Date.parse("2026-11-16T12:00:00Z");
@@ -116,6 +124,7 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   updateTaskApi: (i) => [i.task, { title: "Renamed by D8" }],
   deleteTaskApi: (i) => [i.other],
   deleteSubTaskApi: (i) => [i.sub2],
+  renameSubTaskApi: (i) => [i.sub2, "Renamed by D8"],
   deleteRecurringTasksApi: () => ["TMP-demo-1"],
   getTasksByUser: () => [U, W.start, W.end],
   getDashboardData: () => [U, W.start, W.end],

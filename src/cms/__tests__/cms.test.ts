@@ -9,7 +9,8 @@ import { headingEmError, isSafeUrl, occurrences } from "../fields";
 import { localMediaType, serveLocalMedia } from "../localMedia";
 import { loadWithFallback } from "../load";
 import { mediaSrc, toDeveloperContent, toMediaImage, toMediaRowImage, toProject, toTile } from "../map/developer";
-import { fillPortfolioMedia, MEDIA_SLUGS, type FillMediaApi, type LatestProject } from "../seed/fillMedia";
+import { addCaseStudyShots, CASE_STUDY_SHOTS, fillPortfolioMedia, MEDIA_SLUGS, type FillMediaApi, type LatestProject } from "../seed/fillMedia";
+import { fillCaseStudyCopy, type FillCaseStudyApi, type LatestCaseStudy } from "../seed/fillCaseStudy";
 import { attachPortfolioMedia, describePortfolioMedia, isUploadOf, masterFileName, portfolioShots, type PortfolioMediaApi, type PortfolioShot } from "../seed/portfolioMedia";
 import { shotsDir } from "../portfolioMedia";
 import { MEDIA_SIZES, MEDIA_UPLOAD_HINT } from "../collections/media";
@@ -456,8 +457,8 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     expect(masterFileName("/developer/get-it-done/cover.webp")).toBe("get-it-done-cover.png");
     expect(masterFileName("/developer/stash-it/budgets.webp")).toBe("stash-it-budgets.png");
     const shots = portfolioShots(CODE_DEVELOPER);
-    expect(shots).toHaveLength(13);
-    expect(new Set(shots.map((s) => s.filename)).size).toBe(13);
+    expect(shots).toHaveLength(17);
+    expect(new Set(shots.map((s) => s.filename)).size).toBe(17);
     // The capture script's rule: `get-it-done/cover.webp` → `get-it-done-cover.png`.
     for (const s of shots) expect(s.filename).toBe(`${s.staticSrc.replace(/^\/developer\//, "").replace(".webp", "").replace("/", "-")}.png`);
     expect(shots.find((s) => s.filename === "get-it-done-cover.png")).toMatchObject({ caption: "Today", width: 2880, height: 1800 });
@@ -466,9 +467,9 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
   it("uploads each master once, links every row (the upload wins, staticSrc stays), then a second run changes nothing", async () => {
     const { api, docs, calls } = cms();
     const first = await attachPortfolioMedia(api, CODE_DEVELOPER);
-    expect(first.uploaded).toHaveLength(13);
+    expect(first.uploaded).toHaveLength(17);
     expect(first.linked).toEqual([
-      { slug: "get-it-done", rows: 9, draft: false },
+      { slug: "get-it-done", rows: 13, draft: false },
       { slug: "stash-it", rows: 4, draft: false },
     ]);
     expect(calls.updates).toEqual([
@@ -481,8 +482,8 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     expect(calls.uploads[0]).toMatchObject({ filename: "get-it-done-cover.png", alt: shotsOf("get-it-done")[0].alt, caption: "Today" });
 
     const second = await attachPortfolioMedia(api, CODE_DEVELOPER);
-    expect(second).toEqual({ uploaded: [], reused: [], missing: [], linked: [], kept: 13 });
-    expect(calls.uploads).toHaveLength(13);
+    expect(second).toEqual({ uploaded: [], reused: [], missing: [], linked: [], kept: 17 });
+    expect(calls.uploads).toHaveLength(17);
     expect(calls.updates).toHaveLength(2);
   });
 
@@ -492,7 +493,7 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     const r = await attachPortfolioMedia(api, CODE_DEVELOPER);
     expect(r.reused).toEqual(["get-it-done-cover.png"]);
     expect(calls.uploads.map((u) => u.filename)).not.toContain("get-it-done-cover.png");
-    expect(r.uploaded).toHaveLength(12);
+    expect(r.uploaded).toHaveLength(16);
   });
 
   it("never overwrites a row that has an upload; a newer draft gets the change as a draft only", async () => {
@@ -503,7 +504,7 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     expect(docs[0].media!.images![0].image).toBe(7);
     expect(r.kept).toBe(1);
     expect(r.linked).toEqual([
-      { slug: "get-it-done", rows: 8, draft: false },
+      { slug: "get-it-done", rows: 12, draft: false },
       { slug: "stash-it", rows: 4, draft: true },
     ]);
     expect(calls.updates).toEqual([
@@ -518,7 +519,7 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
     const { api, docs, calls } = cms({ "stash-it": { media: own as Stored["media"] } }, new Set(["get-it-done-cover.png"]));
     const r = await attachPortfolioMedia(api, CODE_DEVELOPER);
     expect(r.uploaded).toEqual(["get-it-done-cover.png"]);
-    expect(r.missing).toHaveLength(8);
+    expect(r.missing).toHaveLength(12);
     expect(r.linked).toEqual([{ slug: "get-it-done", rows: 1, draft: false }]);
     expect(docs[1].media).toBe(own);
     expect(docs[0].media!.images!.filter((i) => i.image).length).toBe(1);
@@ -531,8 +532,8 @@ describe("DEV-03: cms:portfolio-media (HD masters into Media, idempotent, drafts
   it("prints counts and file names only", async () => {
     const { api } = cms({ "stash-it": { _status: "draft" } });
     const lines = describePortfolioMedia(await attachPortfolioMedia(api, CODE_DEVELOPER));
-    expect(lines[0]).toMatch(/^uploaded 13: get-it-done-cover\.png, /);
-    expect(lines.at(-1)).toBe("linked 13 rows (get-it-done 9, stash-it 4 (draft)); 0 already had an upload");
+    expect(lines[0]).toMatch(/^uploaded 17: get-it-done-cover\.png, /);
+    expect(lines.at(-1)).toBe("linked 17 rows (get-it-done 13, stash-it 4 (draft)); 0 already had an upload");
     expect(lines.join("\n")).not.toMatch(/postgres|secret|token|https?:/i);
   });
 
@@ -818,5 +819,79 @@ describe("/cms-media (local uploads only)", () => {
   it("404 when off (Blob in use, or the CMS off) or when the file is missing", async () => {
     expect((await serveLocalMedia("a.png", { enabled: false })).status).toBe(404);
     expect((await serveLocalMedia("missing-file.png", { enabled: true, dir: "/nonexistent-dir" })).status).toBe(404);
+  });
+});
+
+describe("DEV-04: the case study copy migration (only empty built and highlights, idempotent)", () => {
+  type Stored = LatestCaseStudy & { slug: string };
+  const db = (docs: Stored[]) => {
+    const updates: { id: LatestCaseStudy["id"]; draft: boolean }[] = [];
+    const api: FillCaseStudyApi = {
+      findLatest: async (slug) => docs.find((d) => d.slug === slug),
+      update: async (id, data, { draft }) => {
+        updates.push({ id, draft });
+        Object.assign(docs.find((d) => d.id === id)!, data);
+      },
+    };
+    return { api, updates, docs };
+  };
+  const code = CODE_DEVELOPER.content.projects.find((p) => p.slug === "get-it-done")!;
+
+  it("fills Get It Done's empty built and highlights from the code content, then a second run changes nothing", async () => {
+    const { api, updates, docs } = db([{ id: 1, slug: "get-it-done", _status: "published", built: [], highlights: null }]);
+    expect(await fillCaseStudyCopy(api, CODE_DEVELOPER)).toBe(true);
+    expect(updates).toEqual([{ id: 1, draft: false }]);
+    expect(docs[0].built).toEqual(code.built);
+    expect(docs[0].highlights).toEqual(code.highlights);
+    expect(await fillCaseStudyCopy(api, CODE_DEVELOPER)).toBe(false);
+    expect(updates).toHaveLength(1);
+  });
+
+  it("never replaces an editor's copy; a newer draft gets the copy as a draft only; a missing project is skipped", async () => {
+    const editors = [{ title: "Mine.", body: "Editor's words." }];
+    const kept = db([{ id: 1, slug: "get-it-done", _status: "published", built: editors }]);
+    expect(await fillCaseStudyCopy(kept.api, CODE_DEVELOPER)).toBe(false);
+    expect(kept.docs[0].built).toBe(editors);
+    const draft = db([{ id: 2, slug: "get-it-done", _status: "draft" }]);
+    expect(await fillCaseStudyCopy(draft.api, CODE_DEVELOPER)).toBe(true);
+    expect(draft.updates).toEqual([{ id: 2, draft: true }]);
+    expect(await fillCaseStudyCopy(db([]).api, CODE_DEVELOPER)).toBe(false);
+  });
+});
+
+describe("DEV-07: the case study shots migration (adds the v1.9.x rows, keeps every row, idempotent)", () => {
+  type Stored = LatestProject & { slug: string };
+  const db = (docs: Stored[]) => {
+    const updates: { id: LatestProject["id"]; draft: boolean }[] = [];
+    const api: FillMediaApi = {
+      findLatest: async (slug) => docs.find((d) => d.slug === slug),
+      update: async (id, data, { draft }) => {
+        updates.push({ id, draft });
+        Object.assign(docs.find((d) => d.id === id)!, data);
+      },
+    };
+    return { api, updates, docs };
+  };
+  const code = toMediaDoc(CODE_DEVELOPER.content.projects.find((p) => p.slug === "get-it-done")!.media)!;
+  const old = code.images!.filter((r) => !(CASE_STUDY_SHOTS as readonly string[]).includes(r.staticSrc!));
+
+  it("adds the four rows where the code content has them, then a second run changes nothing", async () => {
+    const editorRow = { ...old[0], image: 7, alt: "Editor's alt", id: "row-1" };
+    const { api, updates, docs } = db([{ id: 1, slug: "get-it-done", _status: "published", media: { kind: "screen", images: [editorRow, ...old.slice(1)] } }]);
+    expect(await addCaseStudyShots(api, CODE_DEVELOPER)).toEqual([...CASE_STUDY_SHOTS]);
+    expect(updates).toEqual([{ id: 1, draft: false }]);
+    expect(docs[0].media?.images?.map((r) => r.staticSrc)).toEqual(code.images!.map((r) => r.staticSrc));
+    expect(docs[0].media?.images?.[0]).toBe(editorRow);
+    expect(await addCaseStudyShots(api, CODE_DEVELOPER)).toEqual([]);
+    expect(updates).toHaveLength(1);
+  });
+
+  it("appends when the row before is gone; a newer draft gets them as a draft; empty media and a missing project are skipped", async () => {
+    const draft = db([{ id: 2, slug: "get-it-done", _status: "draft", media: { kind: "screen", images: [old[0]] } }]);
+    expect(await addCaseStudyShots(draft.api, CODE_DEVELOPER)).toHaveLength(4);
+    expect(draft.updates).toEqual([{ id: 2, draft: true }]);
+    expect(draft.docs[0].media?.images?.slice(1).map((r) => r.staticSrc)).toEqual([...CASE_STUDY_SHOTS]);
+    expect(await addCaseStudyShots(db([{ id: 3, slug: "get-it-done", _status: "published", media: { kind: null, images: [] } }]).api, CODE_DEVELOPER)).toEqual([]);
+    expect(await addCaseStudyShots(db([]).api, CODE_DEVELOPER)).toEqual([]);
   });
 });

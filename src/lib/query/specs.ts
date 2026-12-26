@@ -17,11 +17,14 @@ import {
   getProjectSummary,
   getProjectsOverview,
 } from "@/app/api/projectsRequests";
-import { getRecoveryCodes, getUser } from "@/app/api/userRequests";
+import { getEmailVerification, getRecoveryCodes, getUser } from "@/app/api/userRequests";
 import { getApiTokens } from "@/app/api/tokensRequests";
+import { getIdentities } from "@/app/api/socialRequests";
 import { checkOAuthAuthorize, getOAuthGrants } from "@/app/api/oauthRequests";
 import type { OAuthAuthorizeParams } from "@/app/contracts/requests";
 import { getChatMembers, getChatMessagesPage, getChatUnread, getSharedProjects } from "@/app/api/chatRequests";
+import { searchAll } from "@/app/api/searchRequests";
+import { getTrash } from "@/app/api/trashRequests";
 import { qk } from "./keys";
 import { unwrap } from "./unwrap";
 import type { TaskWindow } from "./window";
@@ -161,6 +164,24 @@ export const recoveryCodesSpec = (id: string) => ({
   queryFn: async ({ signal }: Ctx) => unwrap(await getRecoveryCodes({ signal })),
 });
 
+/** FEAT-13 whether the account confirmed its email. */
+export const emailVerificationSpec = (id: string) => ({
+  queryKey: qk.emailVerification(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getEmailVerification({ signal })),
+});
+
+/** FEAT-21 my trash. */
+export const trashSpec = (id: string) => ({
+  queryKey: qk.trash(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getTrash({ signal })),
+});
+
+/** FEAT-04d connected sign-ins. */
+export const identitiesSpec = (id: string) => ({
+  queryKey: qk.identities(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getIdentities({ signal })),
+});
+
 /** FEAT-07d connected apps. */
 export const oauthGrantsSpec = (id: string) => ({
   queryKey: qk.oauthGrants(id),
@@ -171,4 +192,10 @@ export const oauthGrantsSpec = (id: string) => ({
 export const oauthCheckSpec = (id: string, params: OAuthAuthorizeParams) => ({
   queryKey: qk.oauthCheck(id, params),
   queryFn: async ({ signal }: Ctx) => unwrap(await checkOAuthAuthorize(params, { signal })),
+});
+
+/** FEAT-20 global search; the request sends exactly the key's query and limit. */
+export const searchSpec = (id: string, q: string, limit: number) => ({
+  queryKey: qk.search(id, q, limit),
+  queryFn: async ({ signal }: Ctx) => unwrap(await searchAll(q, limit, { signal })),
 });

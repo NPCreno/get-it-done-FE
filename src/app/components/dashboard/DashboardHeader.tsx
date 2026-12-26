@@ -1,10 +1,10 @@
 "use client";
-import DashboardSearch from "@/app/components/DashboardSearch";
 import { DASH_COPY, subtitleFor } from "./dashboardCopy";
 import { DASH_SUB } from "./dashClasses";
 
 /**
- * Board 18 `.hd`: the accent bar (Classic only), "Today" and the wins subtitle, Search on the right.
+ * Board 18 `.hd`: the accent bar (Classic only), "Today" and the wins subtitle. FEAT-20: the dead Search box on the
+ * right is gone; search lives in the top bar on every page.
  * R1: the Pomodoro button moved to the shell's top bar. The subtitle renders nothing until the today query has an
  * answer: a failure shows only in the wins strip.
  */
@@ -19,9 +19,6 @@ export default function DashboardHeader({ doneCount }: { doneCount: number | und
           </h1>
           <p className={`${DASH_SUB} min-h-5`}>{doneCount === undefined ? null : subtitleFor(doneCount)}</p>
         </div>
-      </div>
-      <div className="flex gap-2.5">
-        <DashboardSearch />
       </div>
     </div>
   );
