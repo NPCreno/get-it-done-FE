@@ -1,4 +1,4 @@
-import { REF_PATTERN } from "@/app/contracts/analytics";
+import { REF_PATTERN } from "@/app/contracts/signupRefPattern";
 
 /**
  * ANL-01: where a visitor came from, kept on the device for 30 days (first visit wins) and sent with a signup or

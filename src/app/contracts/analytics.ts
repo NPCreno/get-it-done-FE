@@ -14,7 +14,7 @@ export const ANALYTICS_FEATURES = ["bulletin", "legacy", "boards", "repeating", 
 export const EMAIL_KINDS = ["verify", "reset"] as const;
 export const FEEDBACK_CATEGORIES = ["bug", "idea", "other"] as const;
 /** Kept in step with the contract's analytics.refPattern (a test compares them). */
-export const REF_PATTERN = "^[a-z0-9][a-z0-9._-]{0,39}$";
+export { REF_PATTERN } from "./signupRefPattern";
 
 const share = z.number().min(0).max(1).nullable();
 const count = z.number().int().min(0);

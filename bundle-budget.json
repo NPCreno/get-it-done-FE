@@ -1,9 +1,9 @@
 {
-  "$comment": "PERF-03: first-load JS limits per page in KiB (gzip), checked in CI by `pnpm bundle:report --check` after `pnpm build`. Set Dec 24 2026 (after FEAT-04b/04d and FEAT-06 merged) at the measured size plus about 4% (at least 10 KiB). \"*\" is the limit for a page not listed. Raise a limit in the same PR when the growth is wanted.",
+  "$comment": "PERF-03: first-load JS limits per page in KiB (gzip), checked in CI by `pnpm bundle:report --check` after `pnpm build`. Set Dec 24 2026, /admin raised Dec 26 for ANL-01 analytics (after FEAT-04b/04d and FEAT-06 merged) at the measured size plus about 4% (at least 10 KiB). \"*\" is the limit for a page not listed. Raise a limit in the same PR when the growth is wanted.",
   "routes": {
     "*": 300,
     "/": 210,
-    "/admin/[[...segments]]": 625,
+    "/admin/[[...segments]]": 660,
     "/auth/callback/[provider]": 240,
     "/dashboard": 400,
     "/data-deletion": 210,
