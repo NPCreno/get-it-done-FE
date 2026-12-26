@@ -14,6 +14,7 @@ import DeleteAccountSection from "./DeleteAccountSection";
 import NotificationPrefsSection from "./NotificationPrefsSection";
 import PasswordSection from "./PasswordSection";
 import RecoveryCodesSection from "./RecoveryCodesSection";
+import FeedbackSection from "./FeedbackSection";
 import { SETTINGS_COPY } from "./settingsCopy";
 
 const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10";
@@ -47,6 +48,7 @@ export default function SettingsView() {
         <RecoveryCodesSection toast={toast} />
         <ConnectedAccountsSection toast={toast} />
         <ApiTokensSection toast={toast} />
+        <FeedbackSection />
         <DeleteAccountSection />
       </div>
 

@@ -111,7 +111,7 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Time zone: `useTimeZoneSync` in `MainLayout` reads `GET /users/me/preferences` and PATCHes the device's IANA zone when it differs, once per session (`sessionStorage` `gid_tz_synced`); never in `/demo`.
 
 ## Feedback (FEAT-06)
-- Account menu → "Send feedback" → `/feedback?from=<page>` → `components/feedback/FeedbackView`: pick bug / idea / other, write 3 to 2,000 characters, Send → `POST /feedback {category, message, page?}` (201 with the BE's thank-you sentence). 404 = not on this backend yet; 429 = 10 an hour. Rules in `src/lib/feedback.ts`.
+- Account menu → "Send feedback", or Settings → Feedback → "Send feedback" (`settings/FeedbackSection`) → `/feedback?from=<page>` → `components/feedback/FeedbackView`: pick bug / idea / other, write 3 to 2,000 characters, Send → `POST /feedback {category, message, page?}` (201 with the BE's thank-you sentence). 404 = not on this backend yet; 429 = 10 an hour. Rules in `src/lib/feedback.ts`.
 
 ## Trash (FEAT-21, BE FEAT-21a)
 - Deleting a task, a repeating task or a project moves it to the trash; the toast "Moved to Trash" has Undo. Account menu → "Trash" → `/trash`: everything I deleted in the last 30 days, newest first, with Restore and Delete forever. After 30 days the BE removes it (hourly while awake, and the daily `/api/cron/trash-purge`). Skipping a missed repeating day doesn't go to the trash. Sub-tasks aren't in the trash.

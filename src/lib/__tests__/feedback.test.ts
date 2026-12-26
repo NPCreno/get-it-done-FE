@@ -75,3 +75,10 @@ describe("feedbackErrorText", () => {
     expect(feedbackErrorText({ status: 500, kind: "http", message: "SQL error at…" })).toBe(FEEDBACK_COPY.failed);
   });
 });
+
+describe("Settings → Feedback", () => {
+  it("links to the Feedback page from Settings", async () => {
+    const { SETTINGS_FEEDBACK_HREF } = await import("@/app/components/settings/FeedbackSection");
+    expect(SETTINGS_FEEDBACK_HREF).toBe("/feedback?from=%2FprofileSettings");
+  });
+});
