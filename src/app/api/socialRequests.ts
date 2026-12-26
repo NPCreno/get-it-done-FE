@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
+import { browserStore, storedTags } from "@/lib/signupRef";
 import { isSocialMode, type SocialMode, type SocialProvider } from "@/lib/socialSignIn";
 import { IdentitiesSchema, SocialProvidersSchema, SocialStartedSchema } from "../contracts/responses";
 import { identitiesPath, identityPath, socialProvidersPath } from "./paths";
@@ -30,7 +31,14 @@ export const startSocial = (provider: SocialProvider, mode: SocialMode, remember
     method: "POST",
     sameOrigin: true,
     auth: mode !== "login",
-    body: { provider, mode, rememberMe, ...(mode === "login" && next ? { next } : {}) },
+    body: {
+      provider,
+      mode,
+      rememberMe,
+      ...(mode === "login" && next ? { next } : {}),
+      // ANL-01: where the visitor came from, counted only if this sign-in makes a new account.
+      ...(mode === "login" ? storedTags(browserStore()) : {}),
+    },
     schema: SocialStartedSchema,
     timeoutMs: COLD_START_TIMEOUT_MS,
     fallbackError: "We couldn't start that sign-in. Please try again.",

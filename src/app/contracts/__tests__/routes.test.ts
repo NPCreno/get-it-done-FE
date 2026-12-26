@@ -50,6 +50,9 @@ import {
   trashRestorePath,
   trashItemPath,
   trashPurgePath,
+  analyticsPath,
+  analyticsRollupPath,
+  analyticsFeedbackReadPath,
   socialProvidersPath,
   socialStartPath,
   socialCallbackPath,
@@ -158,6 +161,12 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   trashRestore: { build: () => trashRestorePath(ID), values: { id: ID } },
   trashDelete: { build: () => trashItemPath(ID), values: { id: ID } },
   trashPurge: { build: () => trashPurgePath(), values: {} },
+  analyticsGrowth: { build: () => analyticsPath("growth"), values: {} },
+  analyticsEngagement: { build: () => analyticsPath("engagement"), values: {} },
+  analyticsHealth: { build: () => analyticsPath("health"), values: {} },
+  analyticsFeedback: { build: () => analyticsPath("feedback"), values: {} },
+  analyticsRollup: { build: () => analyticsRollupPath(), values: {} },
+  analyticsFeedbackRead: { build: () => analyticsFeedbackReadPath(ID), values: { id: ID } },
 };
 
 describe("request path builders match the vendored contract routes", () => {

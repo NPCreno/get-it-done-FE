@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { signUpSchema } from "@/app/schemas/signUpSchema";
 import { createUser } from "@/app/api/userRequests";
 import { toSignupRequest } from "@/app/contracts/mappers";
+import { browserStore, storedTags } from "@/lib/signupRef";
 import { isUserFacing } from "@/lib/apiClient";
 import { LEGAL_LINKS } from "@/lib/passwordReset";
 import { Button } from "@/app/components/ui/button";
@@ -61,7 +62,7 @@ export default function SignupForm({
       setError("");
       let ok = false;
       try {
-        const signup = await createUser(toSignupRequest(values));
+        const signup = await createUser(toSignupRequest(values, storedTags(browserStore())));
         if (!signup.ok) {
           if (isUserFacing(signup)) fail(signup.message);
           return;

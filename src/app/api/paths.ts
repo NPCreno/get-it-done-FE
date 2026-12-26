@@ -136,5 +136,12 @@ export const trashItemPath = (trashId: string) => apiPath`/trash/${trashId}`;
 /** The daily cron's 30-day purge (server only, internal secret). */
 export const trashPurgePath = () => "/internal/trash/purge";
 
+// ANL-01 admin analytics (server only, internal secret, after the Payload admin check). Aggregates only.
+export const analyticsPath = (kind: "growth" | "engagement" | "health" | "feedback") => `/internal/analytics/${kind}`;
+/** The daily cron's rollup into daily_stats (server only, internal secret). */
+export const analyticsRollupPath = () => "/internal/analytics/rollup";
+/** Marks one feedback read (server only, internal secret). */
+export const analyticsFeedbackReadPath = (id: string) => apiPath`/internal/analytics/feedback/${id}/read`;
+
 // FEAT-20 (BE FEAT-20a): global search over my tasks and projects (`?q=&limit=`).
 export const searchPath = () => "/search";

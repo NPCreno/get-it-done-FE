@@ -141,6 +141,10 @@ export interface CmsUserAuthOperations {
  */
 export interface CmsUser {
   id: number;
+  /**
+   * Admins also see Analytics and can change roles.
+   */
+  role: 'admin' | 'editor';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -519,6 +523,7 @@ export interface PayloadMigration {
  * via the `definition` "cms-users_select".
  */
 export interface CmsUsersSelect<T extends boolean = true> {
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

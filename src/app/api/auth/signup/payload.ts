@@ -1,10 +1,18 @@
 import { CreateUserRequestSchema, type CreateUserRequest } from "@/app/contracts/requests";
+import { normalizeRef } from "@/lib/signupRef";
 
 /**
  * The only fields forwarded to the backend. Anything else in the browser body
  * (user_id, role, ...) is dropped by the zod object. Null when invalid.
  */
 export function buildSignupPayload(raw: unknown): CreateUserRequest | null {
+  // ANL-01: a campaign tag that doesn't fit is dropped, never a reason to refuse the signup.
+  if (typeof raw === "object" && raw !== null) {
+    const { ref, campaign, ...rest } = raw as Record<string, unknown>;
+    const r = normalizeRef(ref);
+    const c = normalizeRef(campaign);
+    raw = { ...rest, ...(r ? { ref: r } : {}), ...(c ? { campaign: c } : {}) };
+  }
   const parsed = CreateUserRequestSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 }

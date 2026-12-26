@@ -78,6 +78,11 @@ export default buildConfig({
     user: CmsUsers.slug,
     importMap: { baseDir: dirname, importMapFile: path.resolve(dirname, "app/(payload)/admin/importMap.js") },
     meta: { titleSuffix: " · Get It Done CMS" },
+    // ANL-01: the admin analytics page (admins only, checked in the view) and its sidebar link.
+    components: {
+      views: { analytics: { Component: "/cms/views/AnalyticsView#AnalyticsView", path: "/analytics", exact: false } },
+      afterNavLinks: ["/cms/components/AnalyticsNavLink#AnalyticsNavLink"],
+    },
   },
   collections: [CmsUsers, Media, DevProjects, DevExperiences, Releases],
   globals: [Home, Header, Footer, DeveloperProfileGlobal, UpdatesPageGlobal],

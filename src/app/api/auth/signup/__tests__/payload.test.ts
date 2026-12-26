@@ -9,6 +9,12 @@ describe("buildSignupPayload", () => {
     expect(out).toEqual(valid);
     expect(Object.keys(out!).sort()).toEqual(["email", "fullname", "password", "username"]);
   });
+  it("ANL-01: forwards a fitting campaign tag, lower-cased, and drops one that doesn't fit", () => {
+    expect(buildSignupPayload({ ...valid, ref: " Launch " })).toEqual({ ...valid, ref: "launch" });
+    expect(buildSignupPayload({ ...valid, ref: "../x" })).toEqual(valid);
+    expect(buildSignupPayload({ ...valid, ref: 12 })).toEqual(valid);
+    expect(buildSignupPayload({ ...valid, campaign: "Spring_27", ref: "google.com" })).toEqual({ ...valid, ref: "google.com", campaign: "spring_27" });
+  });
   it("rejects bad input", () => {
     expect(buildSignupPayload(null)).toBeNull();
     expect(buildSignupPayload({ ...valid, email: "nope" })).toBeNull();

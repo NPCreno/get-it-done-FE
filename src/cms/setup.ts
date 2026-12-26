@@ -79,7 +79,7 @@ async function main(config: SanitizedConfig) {
   const again = await ask("Password again: ", true);
   close();
   if (again !== password) throw new SetupError("The passwords don't match.");
-  await payload.create({ collection: "cms-users", data: { email, password }, overrideAccess: true, context: { disableRevalidate: true } });
+  await payload.create({ collection: "cms-users", data: { email, password, role: "admin" }, overrideAccess: true, context: { disableRevalidate: true } });
   out("cms:setup: done. Sign in at /admin.");
 }
 

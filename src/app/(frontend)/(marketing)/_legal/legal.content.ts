@@ -9,7 +9,7 @@ import { profile } from "@/features/developer/content/profile";
  */
 export const LEGAL_DRAFT = false;
 
-export const LEGAL_UPDATED = "December 24, 2026";
+export const LEGAL_UPDATED = "December 26, 2026";
 
 /** Where privacy and account questions go (the same address the `/developer` page already shows). */
 export const LEGAL_CONTACT = profile.email;
@@ -50,6 +50,7 @@ export const privacy: LegalDoc = {
         "Security codes: hashed recovery codes, password reset links and email confirmation links, which expire.",
         "Access tokens you create for tools and AI assistants (personal access tokens and connector sign-ins), stored hashed.",
         "Points and awards the app gives you, and in-app notifications.",
+        "Usage records: how you signed up (email, Google, Discord or Facebook), the campaign tag of the link you came from if it had one, and the last day you used the app (a date, no time).",
       ],
       after: ["We don't ask for your phone number, address, birthday or payment details. There are no ads and no advertising trackers."],
     },
@@ -61,6 +62,7 @@ export const privacy: LegalDoc = {
         "To send emails you ask for: password reset links and email confirmation links.",
         "To keep accounts safe: sign-in limits, rate limits per IP address, and ending sessions you sign out of.",
         "To fix problems: the servers keep short technical logs of requests and errors.",
+        "To understand how the app is used as a whole: we count things like signups per day, how many people used it, and which features are used. These are totals only: nobody looking at them sees who did what, and they never include what you write in the app.",
         "To keep pages fast: each visit reports how quickly the page loaded and responded, with the page's address and a speed rating only, nothing about who you are. These numbers go to the website's logs on Vercel.",
       ],
       after: ["We don't sell your data, and we don't use it to train AI models."],
@@ -98,7 +100,7 @@ export const privacy: LegalDoc = {
     {
       heading: "Cookies and local storage",
       paras: [
-        "We use only the cookies the app needs: two sign-in cookies that keep you signed in, and one that remembers your theme. The browser also keeps some app state on your device, such as a running focus timer. There are no analytics or advertising cookies.",
+        "We use only the cookies the app needs: two sign-in cookies that keep you signed in, and one that remembers your theme. The browser also keeps some app state on your device, such as a running focus timer and, if you arrived from a campaign link, its tag for 30 days. There are no analytics or advertising cookies.",
       ],
     },
     {

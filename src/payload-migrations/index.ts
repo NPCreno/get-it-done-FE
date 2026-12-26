@@ -3,12 +3,13 @@ import * as migration_20261208_173250_media_static_src from './20261208_173250_m
 import * as migration_20261208_173300_seed_initial_content from './20261208_173300_seed_initial_content';
 import * as migration_20261209_040000_fill_portfolio_media from './20261209_040000_fill_portfolio_media';
 import * as migration_20261209_065622_blob_object_key from './20261209_065622_blob_object_key';
+import * as migration_20261214_055017_updates_releases from './20261214_055017_updates_releases';
 import * as migration_20261214_055100_seed_releases from './20261214_055100_seed_releases';
 import * as migration_20261214_055200_header_updates_link from './20261214_055200_header_updates_link';
-import * as migration_20261214_055017_updates_releases from './20261214_055017_updates_releases';
 import * as migration_20261215_123000_seed_releases_v1_9 from './20261215_123000_seed_releases_v1_9';
 import * as migration_20261222_040000_case_study_v1_9 from './20261222_040000_case_study_v1_9';
 import * as migration_20261224_010000_case_study_shots from './20261224_010000_case_study_shots';
+import * as migration_20261226_101522_cms_user_roles from './20261226_101522_cms_user_roles';
 
 export const migrations = [
   {
@@ -65,5 +66,10 @@ export const migrations = [
     up: migration_20261224_010000_case_study_shots.up,
     down: migration_20261224_010000_case_study_shots.down,
     name: '20261224_010000_case_study_shots',
+  },
+  {
+    up: migration_20261226_101522_cms_user_roles.up,
+    down: migration_20261226_101522_cms_user_roles.down,
+    name: '20261226_101522_cms_user_roles'
   },
 ];
