@@ -9,6 +9,8 @@ import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/field";
 import { Sheet } from "@/app/components/ui/overlay";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/shadcn/popover";
+import { PinGap, PinnedCount } from "@/app/components/stars/PinnedList";
+import { useStarSlide } from "@/app/components/stars/useStarSlide";
 import type { BoardFilters, ProjectTask } from "@/app/contracts/responses";
 import { isUserFacing } from "@/lib/apiClient";
 import type { useToastController } from "@/hooks/useToastController";
@@ -25,6 +27,7 @@ import {
 } from "@/lib/boards";
 import { useCreateTask } from "@/lib/query/mutations";
 import { settled } from "@/lib/query/unwrap";
+import { pinnedView, starKeyOf } from "@/lib/stars";
 import { cn } from "@/lib/utils";
 import { quickAddDraft } from "@/app/components/projects/projectPage";
 import { BoardCard, DoneCard, type CardActions } from "./BoardCard";
@@ -84,6 +87,11 @@ export function BoardColumn(p: ColumnProps) {
     setShowDone(null);
   }
   const [filterOpen, setFilterOpen] = useState(false);
+  // FEAT-22: starred cards on top; past seven, "N starred · Show all".
+  const [allPinned, setAllPinned] = useState(false);
+  const pins = pinnedView(view?.open ?? [], allPinned);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  useStarSlide(listRef, starKeyOf(view?.open ?? []));
   const count = activeFilterCount(filters.filters);
   const chips = filterChips(filters.filters);
   const headingId = `board-h-${board.project_id}`;
@@ -103,6 +111,20 @@ export function BoardColumn(p: ColumnProps) {
     </Button>
   );
   const panel = <BoardFiltersPanel boardTitle={board.title} value={filters} shared={board.shared} onChange={p.onFilters} disabled={!p.filtersReady} />;
+
+  const card = (task: ProjectTask) => (
+    <BoardCard
+      key={task.task_id}
+      task={task}
+      boardId={board.project_id}
+      ctx={ctx}
+      shared={board.shared}
+      dragEnabled={p.dragEnabledFor(task)}
+      actions={p.actionsFor(task)}
+      onTicked={p.onTicked}
+      onStatusError={statusError}
+    />
+  );
 
   return (
     <section
@@ -205,21 +227,34 @@ export function BoardColumn(p: ColumnProps) {
             toast={p.toast}
             actionsFor={p.actionsFor}
           />
-          <SortableContext id={board.project_id} items={view.open.map((t) => t.task_id)} strategy={verticalListSortingStrategy}>
-            <ul ref={drop.setNodeRef} aria-label={`${board.title} tasks`} className="flex min-h-16 flex-col gap-2">
-              {view.open.map((task) => (
-                <BoardCard
-                  key={task.task_id}
-                  task={task}
-                  boardId={board.project_id}
-                  ctx={ctx}
-                  shared={board.shared}
-                  dragEnabled={p.dragEnabledFor(task)}
-                  actions={p.actionsFor(task)}
-                  onTicked={p.onTicked}
-                  onStatusError={statusError}
-                />
-              ))}
+          <SortableContext id={board.project_id} items={[...pins.starred, ...pins.rest].map((t) => t.task_id)} strategy={verticalListSortingStrategy}>
+            <ul
+              ref={(el) => {
+                listRef.current = el;
+                drop.setNodeRef(el);
+              }}
+              aria-label={`${board.title} tasks`}
+              className="flex min-h-16 flex-col gap-2"
+            >
+              {[
+                ...pins.starred.map(card),
+                ...(pins.toggle
+                  ? [
+                      <PinnedCount
+                        key="pinned-count"
+                        total={pins.total}
+                        toggle={pins.toggle}
+                        expanded={allPinned}
+                        onToggle={() => setAllPinned((v) => !v)}
+                        className="flex min-h-11 items-center gap-2 px-1 text-sm leading-5 text-secondary"
+                      />,
+                    ]
+                  : []),
+                ...(pins.starred.length > 0 && pins.rest.length > 0
+                  ? [<PinGap key="pin-gap" className="mx-1.5 border-t border-dashed border-border-strong" />]
+                  : []),
+                ...pins.rest.map(card),
+              ]}
               {view.open.length === 0 ? (
                 view.total === 0 ? (
                   <li className="flex flex-col gap-1 rounded-card border border-dashed border-border-strong p-4 text-sm leading-5">

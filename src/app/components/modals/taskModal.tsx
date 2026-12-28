@@ -32,6 +32,9 @@ interface taskModalProps {
   sharedProjects?: SharedProjectOption[];
   /** FEAT-09: the Assignee field (it loads the project's members itself). */
   assigneeField?: React.ReactNode;
+  /** FEAT-22 (editing only): the star at the end of the title line, and the line under it. */
+  star?: React.ReactNode;
+  starNote?: React.ReactNode;
   preselectedProject?: IProject | null;
   /** UX-08: opened from a project or editing: the Project field shows that project and can't change. */
   projectLocked?: boolean;
@@ -111,6 +114,8 @@ export default function TaskModal({
   project,
   sharedProjects = [],
   assigneeField,
+  star,
+  starNote,
   preselectedProject,
   projectLocked = false,
   isUpdate,
@@ -218,14 +223,20 @@ export default function TaskModal({
           }}
         >
           <div data-field="title">
-            <InputBox
-              type="text"
-              label={F.title.label}
-              placeholder={F.title.placeholder}
-              value={{ name: formik.values.title }}
-              onChange={(e) => formik.setFieldValue("title", e.target.value)}
-              error={formik.errors.title}
-            />
+            <div className="flex items-start gap-1">
+              <div className="min-w-0 flex-1">
+                <InputBox
+                  type="text"
+                  label={F.title.label}
+                  placeholder={F.title.placeholder}
+                  value={{ name: formik.values.title }}
+                  onChange={(e) => formik.setFieldValue("title", e.target.value)}
+                  error={formik.errors.title}
+                />
+              </div>
+              {star}
+            </div>
+            {starNote}
           </div>
 
           <div data-field="description">

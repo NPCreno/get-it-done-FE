@@ -1,6 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import TaskModal, { type SharedProjectOption } from "@/app/components/modals/taskModal";
+import { EditorStar, EditorStarNote } from "@/app/components/stars/EditorStar";
 import type { IProject } from "@/app/interface/IProject";
 import { useSharedProjects } from "@/lib/query/chat";
 import { useProjectsOverview } from "@/lib/query/queries";
@@ -71,6 +72,15 @@ export default function TaskEditorDialog({
           disabled={editor.isLoading}
           onPendingChange={setAssigneePending}
         />
+      }
+      star={editor.task ? <EditorStar task={editor.task} /> : null}
+      starNote={
+        editor.task ? (
+          <EditorStarNote
+            task={editor.task}
+            projectTitle={[...projects, ...(shared.data ?? [])].find((p) => p.project_id === editor.task?.project_id)?.title}
+          />
+        ) : null
       }
       preselectedProject={preselectedProject}
       projectLocked={editor.projectLocked}

@@ -1,7 +1,7 @@
 import type { ProjectTask, RepeatInfo, SubTask, TaskListItem } from "../contracts/responses";
 
 /** Component-facing task: both the user list and the project list satisfy it. */
-export interface ITask extends Omit<ProjectTask, "project_id" | "position" | "subInstances" | "template_id" | "repeat"> {
+export interface ITask extends Omit<ProjectTask, "project_id" | "position" | "subInstances" | "template_id" | "repeat" | "starred" | "starredAt"> {
   project_id: string | null;
   /** FEAT-15: a board's manual order key; only project lists send it. */
   position?: string | null;
@@ -11,4 +11,7 @@ export interface ITask extends Omit<ProjectTask, "project_id" | "position" | "su
   /** BUG-10: a repeating task's series row on the project page and boards (one row per repeat). */
   repeat?: RepeatInfo | null;
   user_id?: string;
+  /** FEAT-22: my own star. */
+  starred?: boolean;
+  starredAt?: string | null;
 }

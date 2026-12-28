@@ -155,6 +155,9 @@ export const ROUTES: readonly Route[] = [
     if (m > analytics.localDate(c.clock.now(), tz).slice(0, 7)) return fail(400, "month can't be in the future.");
     return ownUser(c) ?? envelope(analytics.month(c.store, m, tz), "Month retrieved successfully");
   }),
+  // FEAT-22 stars.
+  r("GET", "/tasks/starred", (c) => envelope(crud.starredTasks(c.store), "Starred tasks fetched successfully")),
+  r("PATCH", "/tasks/:taskId/star", (c) => fromOut(crud.setStar(c.store, c.clock, c.params.taskId, c.body))),
   r("POST", "/tasks/create", (c) => fromOut(crud.createTask(c.store, c.clock, c.body))),
   r("POST", "/tasks/createSubTask", (c) => fromOut(crud.createSubTask(c.store, c.clock, c.body))),
   r("PATCH", "/tasks/update-task-status/:taskId/status/:status", (c) => {

@@ -7,6 +7,7 @@ vi.mock("@/app/api/taskRequests", () => ({
   getDashboardData: vi.fn(() => ok({})),
   getTaskCompletionTrend: vi.fn(() => ok([])),
   getTaskDistributionData: vi.fn(() => ok([])),
+  getStarredTasks: vi.fn(() => ok([])),
   getStreakCount: vi.fn(() => ok({ count: 0 })),
   getToday: vi.fn(() => ok({})),
   getMonth: vi.fn(() => ok({})),
@@ -30,6 +31,7 @@ import {
   projectSpec,
   projectsSpec,
   projectTasksSpec,
+  starredSpec,
   streakSpec,
   summarySpec,
   todaySpec,
@@ -63,6 +65,7 @@ describe("key <=> request: the request is built from the key parameters", () => 
     // R6: every analytics request sends the zone, and its key ends in it.
     ["trend", () => trendSpec("u1", range, TZ), tasks.getTaskCompletionTrend, ["u1", range.start, range.end, TZ], ["analytics", "trend", range.start, range.end, TZ]],
     ["distribution", () => distributionSpec("u1", "11", "2026", TZ), tasks.getTaskDistributionData, ["u1", "11", "2026", TZ], ["analytics", "distribution", "2026", "11", TZ]],
+    ["starred", () => starredSpec("u1", TZ), tasks.getStarredTasks, [TZ], ["tasks", "starred", TZ]],
     ["streak", () => streakSpec("u1", TZ), tasks.getStreakCount, ["u1", TZ], ["analytics", "streak", TZ]],
     ["month", () => monthSpec("u1", "2026-11", TZ), tasks.getMonth, ["u1", "2026-11", TZ], ["analytics", "month", "2026-11", TZ]],
     // RD-5: "My month" sends the zone too, and sits under the analytics prefix (task events refresh it).

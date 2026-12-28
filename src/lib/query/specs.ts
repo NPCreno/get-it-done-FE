@@ -2,6 +2,7 @@ import {
   getDashboardData,
   getMonth,
   getReviewMonth,
+  getStarredTasks,
   getStreakCount,
   getTaskCompletionTrend,
   getTaskDistributionData,
@@ -69,6 +70,12 @@ export const boardFiltersSpec = (id: string, projectId: string) => ({
 export const upcomingSpec = (id: string, w: TaskWindow) => ({
   queryKey: qk.upcoming(id, w),
   queryFn: async ({ signal }: Ctx) => unwrap(await getTasksByUser(id, w.start, w.end, { signal })),
+});
+
+/** FEAT-22 "Starred everywhere". The user is the token; `id` only scopes the cache. */
+export const starredSpec = (id: string, tz: string) => ({
+  queryKey: qk.starred(id, tz),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getStarredTasks(tz, { signal })),
 });
 
 export const projectTasksSpec = (id: string, projectId: string, w: TaskWindow) => ({

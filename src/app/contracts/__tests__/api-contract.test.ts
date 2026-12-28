@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import contract from "../api-contract.json";
+import starFixture from "../__fixtures__/task-star.json";
+import starredFixture from "../__fixtures__/tasks-starred.json";
 import { chatSocketUrl, CLOSE_UNAUTHORIZED, parseChatFrame } from "@/lib/chatSocket";
 import { CHAT_SSE_EVENT } from "@/lib/notificationStream";
 import { formatUnread } from "@/lib/query/chatUnread";
@@ -8,7 +10,7 @@ import { MCP_PATH, mcpServerUrl } from "@/lib/mcpSetup";
 import { DEFAULT_EXPIRY } from "../../components/apiTokens/tokenCopy";
 import { AUTHORIZE_PARAM_KEYS } from "@/lib/oauthConsent";
 import { CONSENT_PATH } from "@/lib/safeNext";
-import { OAUTH_DECISIONS, OAuthAuthorizeParamsSchema, SetTaskAssigneeRequestSchema } from "../requests";
+import { OAUTH_DECISIONS, OAuthAuthorizeParamsSchema, SetTaskAssigneeRequestSchema, StarTaskRequestSchema } from "../requests";
 import { TASKS_SSE_EVENT } from "@/lib/notificationStream";
 import {
   ApiTokenSchema,
@@ -20,6 +22,8 @@ import {
   ChatReadSchema,
   ChatUnreadSchema,
   SharedProjectSchema,
+  StarResultSchema,
+  StarredTaskSchema,
   OAuthCheckResultSchema,
   OAuthDecisionResultSchema,
   OAuthGrantSchema,
@@ -175,6 +179,18 @@ describe("FEAT-09 shared tasks match the contract's tasks section", () => {
       expect(keys(TaskListItemSchema)).toContain(f);
     }
     for (const f of T.fields.userRowExtra) expect(keys(TaskListItemSchema)).toContain(f);
+  });
+
+  it("FEAT-22 the star fields, body and answer", () => {
+    const { star, starBody, starResult } = contract.tasks.fields;
+    for (const f of star) {
+      expect(Object.keys(ProjectTaskSchema.shape)).toContain(f);
+      expect(Object.keys(StarredTaskSchema.shape)).toContain(f);
+    }
+    expect(Object.keys(StarTaskRequestSchema.shape)).toEqual(starBody);
+    expect(Object.keys(StarResultSchema.shape).sort()).toEqual([...starResult].sort());
+    expect(StarredTaskSchema.array().parse(starredFixture.data).length).toBeGreaterThan(0);
+    expect(StarResultSchema.parse(starFixture.data).starred).toBe(true);
   });
 
   it("the assignee body and the tasks event fields", () => {

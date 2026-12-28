@@ -98,7 +98,7 @@ export function chatInvalidationsFor(event: ChatDataEvent, userId: string, proje
  * board and the dashboard widgets. Used by the assignee mutation and by the `tasks` SSE event.
  */
 export function tasksInvalidationsFor(userId: string, projectId: string): QueryKey[] {
-  return [qk.projectTasksOf(userId, projectId), qk.upcomingAll(userId), qk.analytics(userId)];
+  return [qk.projectTasksOf(userId, projectId), qk.upcomingAll(userId), qk.starredAll(userId), qk.analytics(userId)];
 }
 
 /**
@@ -112,6 +112,7 @@ export function boardMoveInvalidations(userId: string, fromProjectId: string, to
     qk.projectTasksOf(userId, fromProjectId),
     qk.projectTasksOf(userId, toProjectId),
     qk.upcomingAll(userId),
+    qk.starredAll(userId),
     qk.projects(userId),
     qk.analytics(userId),
   ];

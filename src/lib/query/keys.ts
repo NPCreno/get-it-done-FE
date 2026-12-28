@@ -32,7 +32,7 @@ export function resourceOf(key: readonly unknown[]): string {
     if (b === "messages") return "chat.messages";
     return key.length > 3 ? "projects.detail" : "projects";
   }
-  if (area === "tasks") return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
+  if (area === "tasks") return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : a === "starred" ? "tasks.starred" : "unknown";
   if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month", "review-month"].includes(a as string)) {
     return `analytics.${a as string}`;
   }
@@ -53,6 +53,9 @@ export const qk = {
   /** FEAT-09 prefixes for a targeted refresh: my task board (every window), one project's tasks. */
   upcomingAll: (id: string) => [...u(id), "tasks", "upcoming"] as const,
   projectTasksOf: (id: string, projectId: string) => [...u(id), "tasks", "project", projectId] as const,
+  /** FEAT-22 every unfinished task I starred. Under `tasks`, so every task change and star refreshes it. */
+  starredAll: (id: string) => [...u(id), "tasks", "starred"] as const,
+  starred: (id: string, tz: string) => [...u(id), "tasks", "starred", tz] as const,
   upcoming: (id: string, w: TaskWindow) => [...u(id), "tasks", "upcoming", w.start, w.end] as const,
   projectTasks: (id: string, projectId: string, w: TaskWindow) =>
     [...u(id), "tasks", "project", projectId, w.start, w.end] as const,

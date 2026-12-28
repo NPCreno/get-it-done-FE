@@ -7,6 +7,7 @@ import type {
   TaskStatus,
 } from "@/app/contracts/enums";
 import type { BoardFilterSet, BoardFilters } from "@/app/contracts/responses";
+import { pinStarred, splitStarred } from "@/lib/stars";
 import { dayOffset, localParts } from "@/lib/whenLabel";
 import type { RepeatInfo } from "@/app/contracts/responses";
 import { repeatMatches, splitRepeating, type RepeatRow } from "@/lib/repeating";
@@ -28,6 +29,8 @@ export interface BoardTask {
   /** BUG-10: a repeating task's one row (pinned block, not a card). */
   repeat?: RepeatInfo | null;
   user_id?: string;
+  /** FEAT-22: my own star: pinned on top of the column. */
+  starred?: boolean;
 }
 
 export interface BoardCtx {
@@ -192,7 +195,7 @@ export function sortCards<T extends BoardTask>(open: readonly T[], sort: BoardSo
 }
 
 export interface BoardView<T extends BoardTask> {
-  /** Open cards that pass the filters, in the board's sort. */
+  /** Open cards that pass the filters: starred ones first, the board's sort inside both blocks. */
   open: T[];
   /** Completed cards that pass the filters (the collapsed "Completed (n)" list), in manual order. */
   done: T[];
@@ -234,7 +237,7 @@ export function boardView<T extends BoardTask>(
     return matchesFilters(before && t.status === "Complete" ? { ...t, status: before } : t, saved.filters, ctx);
   };
   const openAll = tasks.filter(isOpen);
-  const open = sortCards(openAll.filter(pass), saved.sort);
+  const open = pinStarred(sortCards(openAll.filter(pass), saved.sort));
   const done = tasks.filter((t) => !isOpen(t) && pass(t));
   const filtered = activeFilterCount(saved.filters) > 0;
   return {
@@ -326,6 +329,48 @@ export function keyboardSlots(order: readonly { task_id: string }[]): Map<string
 export function dropSlot(list: readonly { task_id: string }[], index: number): MoveSlot {
   if (index <= 0) return list.length ? { afterId: list[0].task_id } : {};
   return { beforeId: list[Math.min(index, list.length) - 1].task_id };
+}
+
+/**
+ * FEAT-22: keyboard moves stay among the pinned cards, or among the rest: the pinned block always shows on top, so
+ * a move across its edge would change nothing on screen.
+ */
+export function pinnedKeyboardSlots(order: readonly { task_id: string; starred?: boolean }[]): ReturnType<typeof keyboardSlots> {
+  const { starred, rest } = splitStarred(order);
+  return new Map([...keyboardSlots(starred), ...keyboardSlots(rest)]);
+}
+
+/**
+ * FEAT-22: a drop inside a board. Null when nothing moves: the card was dropped on itself, or across the edge of
+ * the pinned block (`edge`). `drawn` is the column as drawn.
+ */
+export function dropWithin(
+  drawn: readonly { task_id: string; starred?: boolean }[],
+  taskId: string,
+  overId: string
+): { slot: MoveSlot } | { edge: true } | null {
+  const task = drawn.find((t) => t.task_id === taskId);
+  const over = drawn.find((t) => t.task_id === overId);
+  if (!task || !over || task === over) return null;
+  if (!!task.starred !== !!over.starred) return { edge: true };
+  const group = drawn.filter((t) => !!t.starred === !!task.starred);
+  const down = group.indexOf(over) > group.indexOf(task);
+  const others = group.filter((t) => t !== task);
+  return { slot: dropSlot(others, others.indexOf(over) + (down ? 1 : 0)) };
+}
+
+/** FEAT-22: a drop on another board lands in the card's own block (pinned or not), at the nearest place to the drop. */
+export function dropOnto(
+  drawn: readonly { task_id: string; starred?: boolean }[],
+  task: { task_id: string; starred?: boolean },
+  overId: string | null
+): MoveSlot {
+  const group = drawn.filter((t) => !!t.starred === !!task.starred && t.task_id !== task.task_id);
+  const at = overId ? group.findIndex((t) => t.task_id === overId) : -1;
+  if (at >= 0) return dropSlot(group, at);
+  // Over the other block: a pinned card stops at the end of the pinned ones, another card at the top of the rest.
+  const overOther = overId !== null && drawn.some((t) => t.task_id === overId);
+  return dropSlot(group, overOther && !task.starred ? 0 : group.length);
 }
 
 /** The 1-based place a card will have among `list` (the column without it) after landing at `slot`. */

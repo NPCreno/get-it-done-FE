@@ -109,6 +109,7 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   distributionSpec: () => [U, "11", "2026", "UTC"],
   distributionMonthsSpec: () => [U, "2026", "UTC"],
   streakSpec: () => [U, "Asia/Manila"],
+  starredSpec: () => [U, "Asia/Manila"],
   todaySpec: () => [U, "Asia/Manila", "2026-11-16"],
   monthSpec: () => [U, "2026-11", "Asia/Manila"],
   // taskRequests.ts
@@ -123,6 +124,8 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   getTaskDistributionData: () => [U, "11", "2026", "UTC"],
   getTaskDistributionMonths: () => [U, "2026", "UTC"],
   getStreakCount: () => [U, "Asia/Manila"],
+  getStarredTasks: () => ["Asia/Manila"],
+  setTaskStar: (i) => [i.task, true],
   getToday: () => [U, "Asia/Manila"],
   getMonth: () => [U, "2026-11", "Asia/Manila"],
   updateTaskStatus: (i) => [i.task, "Complete"],

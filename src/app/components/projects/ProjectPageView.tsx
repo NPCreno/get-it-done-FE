@@ -13,6 +13,9 @@ import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
 import { RepeatingSection } from "@/app/components/repeating/RepeatingSection";
+import { PinnedList } from "@/app/components/stars/PinnedList";
+import { StarEmpty, StarPanel, StarTabs, useStarView } from "@/app/components/stars/StarTabs";
+import { StarredEverywhere, isStarredOpen } from "@/app/components/stars/StarredEverywhere";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
@@ -32,6 +35,7 @@ import { useChatMembers, useChatUnread, useRemoveChatMember } from "@/lib/query/
 import { loadStateOf } from "@/lib/query/loadState";
 import { useCreateTask, useDeleteProject, useSetProjectStatus } from "@/lib/query/mutations";
 import { useAllProjectTasks, useProjectSummary, useProjects, useSessionUserId } from "@/lib/query/queries";
+import { useStarredTasks } from "@/lib/query/stars";
 import { settled } from "@/lib/query/unwrap";
 import { useSharingEnabled } from "@/lib/sharing";
 import { openTimerDialog } from "@/lib/timerDialog";
@@ -232,6 +236,13 @@ function ProjectBody(p: BodyProps) {
   const tasksReady = p.tasksState.status === "ready";
   const doneCount = tasksReady ? plain.filter((t) => t.status === "Complete").length : summary.done;
   const total = tasksReady ? plain.length : summary.total;
+  // FEAT-22: the tabs (this project, its starred tasks, every project's).
+  const [view, setView] = useStarView(summary.project_id);
+  const starredTasks = useStarredTasks();
+  const starredOnly = view === "starred";
+  const shownRepeating = starredOnly ? repeating.filter((t) => t.starred) : repeating;
+  const shownOpen = starredOnly ? open.filter((t) => t.starred) : open;
+  const starredCount = open.filter((t) => t.starred).length + repeating.filter((t) => t.starred).length;
   const people = members.data ? [members.data.owner, ...members.data.members] : null;
   const shared = !isOwner || (members.data?.members.length ?? 0) > 0;
 
@@ -346,11 +357,27 @@ function ProjectBody(p: BodyProps) {
 
       <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_280px] desk:items-start desk:gap-12">
         <div className="flex min-w-0 flex-col gap-8">
+          {tasksReady ? (
+            <StarTabs
+              id="project-stars"
+              view={view}
+              onChange={setView}
+              starred={starredCount}
+              everywhere={starredTasks.data?.filter(isStarredOpen).length}
+            />
+          ) : null}
+          <StarPanel id="project-stars" view={view} className="flex min-w-0 flex-col gap-8">
+          {view === "everywhere" ? (
+            <StarredEverywhere query={starredTasks} onEdit={p.onEditTask} onStatusError={(m) => toast.error("Something Went Wrong", m)} />
+          ) : starredOnly && tasksReady && starredCount === 0 ? (
+            <StarEmpty />
+          ) : (
+          <>
           {/* UX-08: also with none yet (not on an archived project), so the first repeating task can be added. */}
-          {tasksReady && showRepeatingSection(repeating.length, summary.status) ? (
+          {tasksReady && (starredOnly ? shownRepeating.length > 0 : showRepeatingSection(repeating.length, summary.status)) ? (
             <RepeatingSection
               projectId={summary.project_id}
-              rows={repeating}
+              rows={shownRepeating}
               sessions={summary.taskSessions}
               toast={toast}
               onNew={p.onNewRepeating}
@@ -358,20 +385,25 @@ function ProjectBody(p: BodyProps) {
             />
           ) : null}
 
+          {starredOnly && tasksReady && shownOpen.length === 0 ? null : (
           <section aria-labelledby="up-next-h">
             <div className="mb-2.5 flex items-baseline justify-between">
               <h2 id="up-next-h" className={HEADING}>
                 Up next
               </h2>
-              {tasksReady ? <span className="text-sm leading-5 text-secondary">{open.length} open</span> : null}
+              {tasksReady ? <span className="text-sm leading-5 text-secondary">{shownOpen.length} open</span> : null}
             </div>
-            <QuickAdd projectId={summary.project_id} title={title} toast={toast} />
+            {/* A new task isn't starred, so it would vanish from the Starred tab. */}
+            {starredOnly ? null : <QuickAdd projectId={summary.project_id} title={title} toast={toast} />}
             {p.tasksState.status === "error" ? (
               <LoadError widget="this project's tasks" failure={p.tasksState.failure} onRetry={p.onRetryTasks} retrying={p.tasksRetrying} />
             ) : tasksReady ? (
-              <ul className="rounded-card border border-border bg-surface-raised">
-                {open.length > 0 ? (
-                  open.map((task) => (
+              shownOpen.length > 0 ? (
+                <PinnedList
+                  className="rounded-card border border-border bg-surface-raised"
+                  tasks={shownOpen}
+                  showAll={starredOnly}
+                  row={(task) => (
                     <OpenTaskRow
                       key={task.task_id}
                       task={task}
@@ -387,15 +419,21 @@ function ProjectBody(p: BodyProps) {
                         onDelete: p.onDeleteTask,
                       }}
                     />
-                  ))
-                ) : (
+                  )}
+                />
+              ) : (
+                <ul className="rounded-card border border-border bg-surface-raised">
                   <li className={cn(TASK_ROW, "pl-4 text-secondary")}>{NOTHING_LEFT}</li>
-                )}
-              </ul>
+                </ul>
+              )
             ) : null}
           </section>
+          )}
 
-          {tasksReady && done.length > 0 ? <DoneSection done={done} now={now} toast={toast} /> : null}
+          {tasksReady && !starredOnly && done.length > 0 ? <DoneSection done={done} now={now} toast={toast} /> : null}
+          </>
+          )}
+          </StarPanel>
         </div>
 
         <ProjectAbout

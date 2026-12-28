@@ -1,0 +1,167 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Clock } from "lucide-react";
+import LoadError from "@/app/components/LoadError";
+import { RepeatBadge } from "@/app/components/repeating/RepeatingParts";
+import { DONE_SETTLE_MS } from "@/app/components/projects/projectPage";
+import { useTaskDone } from "@/app/components/tasks/useTaskDone";
+import { DoneCheck } from "@/app/components/ui/DoneCheck";
+import { doneTitleClasses } from "@/app/components/ui/doneMoment";
+import type { StarredTask } from "@/app/contracts/responses";
+import type { ITask } from "@/app/interface/ITask";
+import { loadStateOf } from "@/lib/query/loadState";
+import type { useStarredTasks } from "@/lib/query/stars";
+import { REPEAT_COPY, isRepeatRow, localDate, repeatMeta } from "@/lib/repeating";
+import { groupByProject } from "@/lib/stars";
+import { cn } from "@/lib/utils";
+import { whenLabel } from "@/lib/whenLabel";
+import { StarButton } from "./StarButton";
+import { StarEmpty } from "./StarTabs";
+import { useTaskStar } from "./useTaskStar";
+
+const ROW = "flex min-h-[60px] items-center gap-0.5 border-t border-border py-1.5 pl-1.5 pr-3 first:border-t-0";
+const never = () => false;
+
+/** Still starred and not finished (the server hides finished ones; this follows a change made here at once). */
+export const isStarredOpen = (t: Pick<StarredTask, "starred" | "status">) => t.starred && t.status !== "Complete";
+
+/** FEAT-22 "Starred everywhere": my unfinished starred tasks of every project, undated ones included. */
+export function StarredEverywhere({
+  query,
+  onEdit,
+  onStatusError,
+}: {
+  query: ReturnType<typeof useStarredTasks>;
+  onEdit: (task: ITask) => void;
+  onStatusError: (message: string) => void;
+}) {
+  const state = loadStateOf(query, never);
+  // A just-ticked row stays until the check's done moment has played.
+  const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const all = timers.current;
+    return () => all.forEach((t) => clearTimeout(t));
+  }, []);
+  const hold = useCallback((id: string) => {
+    setHeld((s) => new Set(s).add(id));
+    timers.current.add(
+      setTimeout(() => {
+        setHeld((s) => {
+          const next = new Set(s);
+          next.delete(id);
+          return next;
+        });
+      }, DONE_SETTLE_MS)
+    );
+  }, []);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const now = useMemo(() => new Date(), [query.dataUpdatedAt]);
+
+  if (state.status === "error")
+    return <LoadError widget="your starred tasks" failure={state.failure} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
+  if (state.status === "loading") return <StarredSkeleton />;
+  const rows = (state.data ?? []).filter((t) => isStarredOpen(t) || (t.starred && held.has(t.task_id)));
+  if (rows.length === 0) return <StarEmpty everywhere />;
+  return (
+    <div className="flex flex-col gap-4">
+      {groupByProject(rows).map((g) => (
+        <section key={g.key} aria-labelledby={`starred-g-${g.key}`} className="flex flex-col gap-1.5">
+          <h3 id={`starred-g-${g.key}`} className="px-1 font-body text-[13px] font-semibold leading-5 text-secondary">
+            {g.title}
+          </h3>
+          <ul className="rounded-card border border-border bg-surface-raised">
+            {g.rows.map((t) => (
+              <StarredRow key={t.task_id} task={t} now={now} onEdit={onEdit} onTicked={hold} onStatusError={onStatusError} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function StarredRow({
+  task,
+  now,
+  onEdit,
+  onTicked,
+  onStatusError,
+}: {
+  task: StarredTask;
+  now: Date;
+  onEdit: (task: ITask) => void;
+  onTicked: (taskId: string) => void;
+  onStatusError: (message: string) => void;
+}) {
+  const done = useTaskDone(task, { onError: onStatusError });
+  const star = useTaskStar(task);
+  const when = whenLabel(task.due_date, now);
+  const repeat = isRepeatRow(task) ? task : null;
+  const tickable = !repeat || repeat.repeat.due_today;
+  return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
+    <li className={ROW} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
+      {tickable ? (
+        <DoneCheck
+          done={done.done}
+          title={task.title}
+          disabled={done.pending}
+          onToggle={() => {
+            if (!done.done) onTicked(task.task_id);
+            done.toggle();
+          }}
+        />
+      ) : (
+        <span className="grid size-11 shrink-0 place-items-center" title={REPEAT_COPY.notDueHint}>
+          <button
+            type="button"
+            disabled
+            aria-label={`${task.title}: not due today`}
+            className="size-[22px] rounded-full border-2 border-dashed border-border-strong opacity-70"
+          />
+        </span>
+      )}
+      <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
+      <div className="min-w-0 flex-1 py-1 pl-1">
+        <button
+          type="button"
+          onClick={() => onEdit(task)}
+          className={cn(
+            "max-w-full break-words text-left text-base leading-6 text-primary hover:underline focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+            doneTitleClasses(done.done)
+          )}
+        >
+          {task.title}
+        </button>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 text-secondary">
+          <span className={cn(task.priority === "High" && "font-bold text-primary")}>{task.priority}</span>
+          {repeat ? (
+            <>
+              <RepeatBadge task={repeat} />
+              <span>{repeatMeta(repeat, undefined, localDate(now)).text}</span>
+            </>
+          ) : (
+            <span className="inline-flex items-center gap-1">
+              {when.late ? <Clock aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" /> : null}
+              {when.text}
+            </span>
+          )}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function StarredSkeleton() {
+  return (
+    <div role="status" aria-label="Loading starred tasks" className="rounded-card border border-border bg-surface-raised">
+      {[0, 1, 2].map((i) => (
+        <div key={i} aria-hidden="true" className="flex min-h-[60px] items-center gap-3 border-t border-border px-4 first:border-t-0">
+          <span className="size-6 shrink-0 rounded-full bg-surface-sunken" />
+          <span className="h-4 w-1/2 animate-pulse rounded bg-surface-sunken motion-reduce:animate-none" />
+        </div>
+      ))}
+    </div>
+  );
+}

@@ -188,6 +188,12 @@ export const SetTaskAssigneeRequestSchema = z.object({
 });
 export type SetTaskAssigneeRequest = z.infer<typeof SetTaskAssigneeRequestSchema>;
 
+/** FEAT-22 `PATCH /tasks/:task_id/star`. */
+export const StarTaskRequestSchema = z.object({
+  starred: z.boolean(),
+});
+export type StarTaskRequest = z.infer<typeof StarTaskRequestSchema>;
+
 /**
  * FEAT-15 `PATCH /tasks/:task_id/position`: land the task on `projectId`. `beforeId` = the card that ends up
  * just above it (wins when both are sent), `afterId` = the card just below; neither = the top of the board.

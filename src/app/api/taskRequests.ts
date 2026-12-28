@@ -9,7 +9,9 @@ import {
   subTaskStatusPath,
   taskAssigneePath,
   taskPositionPath,
+  taskStarPath,
   taskStatusPath,
+  tasksStarredPath,
   todayPath,
 } from "./paths";
 import {
@@ -20,6 +22,8 @@ import {
   MovedTaskSchema,
   ProjectTaskSchema,
   ReviewMonthSchema,
+  StarredTaskSchema,
+  StarResultSchema,
   StreakSchema,
   TaskListItemSchema,
   TodaySchema,
@@ -29,6 +33,7 @@ import {
   CreateSubTaskRequestSchema,
   CreateTaskRequestSchema,
   SetTaskAssigneeRequestSchema,
+  StarTaskRequestSchema,
   MoveTaskRequestSchema,
   type MoveTaskRequest,
   UpdateTaskRequestSchema,
@@ -92,6 +97,27 @@ export const getTasksByProject = (project_id: string, startDate: string, endDate
     schema: ProjectTaskSchema.array(),
     signal: opts?.signal,
     fallbackError: "Failed to load project tasks",
+  });
+
+/** FEAT-22: every unfinished task I starred, across projects (one row per repeating series). */
+export const getStarredTasks = (tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(tasksStarredPath(), {
+    query: { tz },
+    schema: StarredTaskSchema.array(),
+    signal: opts?.signal,
+    fallbackError: "Failed to load starred tasks",
+  });
+
+/** FEAT-22: my own star on a task I can see; on a repeating task it is the whole series'. */
+export const setTaskStar = (taskId: string, starred: boolean, opts?: CallOptions) =>
+  apiClient(taskStarPath(taskId), {
+    method: "PATCH",
+    body: { starred },
+    requestSchema: StarTaskRequestSchema,
+    schema: StarResultSchema,
+    signal: opts?.signal,
+    timeoutMs: opts?.timeoutMs,
+    fallbackError: "Failed to star the task",
   });
 
 export const getDashboardData = (userId: string, startDate: string, endDate: string, opts?: { signal?: AbortSignal }) =>

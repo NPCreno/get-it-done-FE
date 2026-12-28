@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronDown, Ellipsis, Plus } from "lucide-react";
 import { canDeleteTask } from "@/app/components/tasks/assignee";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
@@ -7,6 +7,10 @@ import { Button } from "@/app/components/ui/button";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { StarButton } from "@/app/components/stars/StarButton";
+import { PinGap } from "@/app/components/stars/PinnedList";
+import { useStarSlide } from "@/app/components/stars/useStarSlide";
+import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ITask } from "@/app/interface/ITask";
 import type { ToastController } from "@/hooks/toastController";
 import {
@@ -22,6 +26,7 @@ import {
   writeCollapsed,
 } from "@/lib/repeating";
 import { subtaskText } from "@/lib/boards";
+import { pinStarred, splitStarred, starKeyOf } from "@/lib/stars";
 import { cn } from "@/lib/utils";
 import { sessionsText } from "@/app/components/projects/projectPage";
 import { MissedChip, RepeatBadge, RepeatSubtasks, type RepeatTask } from "./RepeatingParts";
@@ -61,8 +66,15 @@ export function RepeatingSection({
   const key = collapseKey("page", projectId);
   const [collapsed, setCollapsed] = useState(() => readCollapsed(key, false));
   const [expanded, setExpanded] = useState(false);
-  const sorted = sortRepeating(rows);
+  // FEAT-22: starred ones first, the fixed order inside both blocks.
+  const sorted = pinStarred(sortRepeating(rows));
   const view = repeatView(sorted, expanded);
+  const listRef = useRef<HTMLUListElement>(null);
+  useStarSlide(listRef, starKeyOf(sorted));
+  const shown = splitStarred(view.shown);
+  const row = (task: RepeatTask) => (
+    <RepeatTaskRow key={task.task_id} task={task} sessions={sessions[task.task_id] ?? 0} toast={toast} actions={actions} />
+  );
   const toggle = () => {
     setCollapsed((c) => {
       writeCollapsed(key, !c);
@@ -97,10 +109,12 @@ export function RepeatingSection({
         )}
       </div>
       {collapsed || empty ? null : (
-        <ul id={listId} className="rounded-card border border-border bg-surface-raised">
-          {view.shown.map((task) => (
-            <RepeatTaskRow key={task.task_id} task={task} sessions={sessions[task.task_id] ?? 0} toast={toast} actions={actions} />
-          ))}
+        <ul id={listId} ref={listRef} className="rounded-card border border-border bg-surface-raised">
+          {[
+            ...shown.starred.map(row),
+            ...(shown.starred.length > 0 && shown.rest.length > 0 ? [<PinGap key="pin-gap" />] : []),
+            ...shown.rest.map(row),
+          ]}
           {view.toggle ? (
             <li className="flex min-h-11 items-center border-t border-border pl-4">
               <Button variant="text" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
@@ -131,6 +145,7 @@ export function RepeatTaskRow({
   actions: RepeatRowActions;
 }) {
   const done = useTaskDone(task, { onError: (m) => toast?.error("Something Went Wrong", m) });
+  const star = useTaskStar(task);
   const [open, setOpen] = useState(false);
   const due = task.repeat.due_today;
   const isDone = due && (done.done || doneToday(task));
@@ -139,7 +154,8 @@ export function RepeatTaskRow({
   const subsId = `rsubs-${task.task_id}`;
 
   return (
-    <li className="border-t border-border first:border-t-0">
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
+    <li className="border-t border-border first:border-t-0" data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
       <div className={ROW}>
         {due ? (
           <DoneCheck done={isDone} title={task.title} disabled={done.pending} onToggle={done.toggle} />
@@ -153,6 +169,7 @@ export function RepeatTaskRow({
             />
           </span>
         )}
+        <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
         <div className="min-w-0 flex-1 py-1">
           <p className={cn("break-words", doneTitleClasses(isDone))}>{task.title}</p>
           <div className={META}>

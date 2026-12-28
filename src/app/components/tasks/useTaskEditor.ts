@@ -169,6 +169,8 @@ export function useTaskEditor(toast: ToastController) {
   return {
     isOpen: session.open,
     mode: session.mode,
+    /** The task being edited, as it was when the editor opened; null while creating. */
+    task: session.task,
     isLoading,
     assigneeProjectId,
     projectLocked,

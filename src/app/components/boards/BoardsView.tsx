@@ -11,7 +11,6 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { arrayMove } from "@dnd-kit/sortable";
 import { Plus, Search } from "lucide-react";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
@@ -34,8 +33,9 @@ import {
   DEFAULT_BOARD_FILTERS,
   boardReadOnly,
   boardView,
-  dropSlot,
-  keyboardSlots,
+  dropOnto,
+  dropWithin,
+  pinnedKeyboardSlots,
   landedPosition,
   moveAnnouncement,
   type BoardCtx,
@@ -45,6 +45,7 @@ import { loadStateOf } from "@/lib/query/loadState";
 import { useAllBoardFilters, useBoardTasks, useMoveTask, useSaveBoardFilters } from "@/lib/query/boards";
 import { useProjects, useSessionUserId } from "@/lib/query/queries";
 import { settled } from "@/lib/query/unwrap";
+import { STAR_COPY, pinStarred } from "@/lib/stars";
 import { browserTimeZone } from "@/lib/whenLabel";
 import { cn } from "@/lib/utils";
 import { BoardColumn, type BoardMeta } from "./BoardColumn";
@@ -100,12 +101,12 @@ const manualOpen = (tasks: readonly ProjectTask[]) => tasks.filter((t) => t.stat
  * A board's manual order and every card's Alt ↑ / Alt ↓ slot, worked out once per loaded task list (the query
  * keeps the same array until the tasks change), so typing in search doesn't redo it.
  */
-const orderCache = new WeakMap<readonly ProjectTask[], { order: ProjectTask[]; slots: ReturnType<typeof keyboardSlots> }>();
+const orderCache = new WeakMap<readonly ProjectTask[], { order: ProjectTask[]; slots: ReturnType<typeof pinnedKeyboardSlots> }>();
 function boardOrder(tasks: readonly ProjectTask[]) {
   let hit = orderCache.get(tasks);
   if (!hit) {
-    const order = manualOpen(tasks);
-    hit = { order, slots: keyboardSlots(order) };
+    const order = pinStarred(manualOpen(tasks));
+    hit = { order, slots: pinnedKeyboardSlots(order) };
     orderCache.set(tasks, hit);
   }
   return hit;
@@ -198,7 +199,7 @@ export default function BoardsView({
       view = { ...view, open, done, repeating, shown: open.length + done.length + repeating.length, filtered: true };
     }
     const fq = filterQueries[i];
-    const { order, slots } = tasks ? boardOrder(tasks) : { order: [], slots: new Map() as ReturnType<typeof keyboardSlots> };
+    const { order, slots } = tasks ? boardOrder(tasks) : { order: [], slots: new Map() as ReturnType<typeof pinnedKeyboardSlots> };
     return {
       board: { ...board, shared },
       tasks: tasks ?? [],
@@ -276,13 +277,11 @@ export default function BoardsView({
     const drawn = target.view.open;
     const overCard = e.over.id !== `col:${toId}` ? String(e.over.id) : null;
     if (toId === task.project_id) {
-      if (!overCard || overCard === task.task_id) return;
-      const from = drawn.findIndex((t) => t.task_id === task.task_id);
-      const at = drawn.findIndex((t) => t.task_id === overCard);
-      if (from < 0 || at < 0) return;
-      const next = arrayMove(drawn, from, at);
-      const index = next.findIndex((t) => t.task_id === task.task_id);
-      void runMove(task, toId, dropSlot(next.filter((t) => t.task_id !== task.task_id), index));
+      const drop = overCard ? dropWithin(drawn, task.task_id, overCard) : null;
+      if (!drop) return;
+      // FEAT-22: the pinned block keeps its place, so a card can't be dragged across its edge.
+      if ("edge" in drop) setAnnounce(STAR_COPY.boardEdge);
+      else void runMove(task, toId, drop.slot);
       return;
     }
     if (!isCreator(task)) {
@@ -293,9 +292,7 @@ export default function BoardsView({
       void runMove(task, toId, {});
       return;
     }
-    const without = drawn.filter((t) => t.task_id !== task.task_id);
-    const at = overCard ? Math.max(0, without.findIndex((t) => t.task_id === overCard)) : without.length;
-    void runMove(task, toId, dropSlot(without, at));
+    void runMove(task, toId, dropOnto(drawn, task, overCard));
   };
 
   const saveFor = (projectId: string) => (value: BoardFilters) => {
@@ -311,7 +308,7 @@ export default function BoardsView({
           Boards
         </h2>
         <p id={KEY_HINT_ID} className="sr-only">
-          Alt plus Up or Down moves the card. M moves it to another board. E edits it. Delete deletes it.
+          Alt plus Up or Down moves the card. M moves it to another board. E edits it. S stars it. Delete deletes it.
         </p>
         <div aria-live="polite" className="sr-only">
           {announce}

@@ -47,6 +47,9 @@ const sharedTaskFields = {
   can_delete: z.boolean().default(true),
   /** R3 (RB-1): when the task was marked Complete; null while open. Defaulted for an older backend. */
   completedAt: ApiDate.nullable().default(null),
+  /** FEAT-22: my own star (a repeating task's star is its series'). Defaulted for an older backend. */
+  starred: z.boolean().default(false),
+  starredAt: ApiDate.nullable().default(null),
 };
 
 /** getTasksByUser (envelope). project_id is null for tasks without a project. */
@@ -114,6 +117,18 @@ export const ProjectTaskSchema = z.object({
   repeat: RepeatInfoSchema.nullable().default(null),
 });
 export type ProjectTask = z.infer<typeof ProjectTaskSchema>;
+
+/** FEAT-22 `GET /tasks/starred`: the user-list row, plus `repeat` on a repeating series (one row per series). */
+export const StarredTaskSchema = TaskListItemSchema.extend({ repeat: RepeatInfoSchema.nullable().default(null) });
+export type StarredTask = z.infer<typeof StarredTaskSchema>;
+
+/** FEAT-22 `PATCH /tasks/:task_id/star`. */
+export const StarResultSchema = z.object({
+  task_id: z.string(),
+  template_id: z.string().nullable(),
+  starred: z.boolean(),
+  starredAt: ApiDate.nullable(),
+});
 
 const projectColumns = {
   id: z.number(),

@@ -12,6 +12,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -23,7 +24,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000002",
@@ -35,6 +38,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -46,7 +50,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000003",
@@ -58,6 +64,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -69,7 +76,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000004",
@@ -81,6 +90,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -92,7 +102,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000005",
@@ -104,6 +116,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -115,7 +128,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000006",
@@ -127,6 +142,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -138,7 +154,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000007",
@@ -150,6 +168,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -161,7 +180,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000008",
@@ -173,6 +194,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -184,7 +206,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000009",
@@ -196,6 +220,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -207,7 +232,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000010",
@@ -219,6 +246,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -230,7 +258,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000011",
@@ -242,6 +272,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -253,7 +284,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000012",
@@ -265,6 +298,7 @@
       "status": "Pending",
       "due_date": null,
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -276,7 +310,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000013",
@@ -288,6 +324,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -299,7 +336,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000014",
@@ -311,6 +350,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -332,7 +372,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000016",
@@ -344,6 +386,7 @@
       "status": "Pending",
       "due_date": null,
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -355,7 +398,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000017",
@@ -367,6 +412,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -378,7 +424,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000018",
@@ -390,6 +438,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -401,7 +450,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000019",
@@ -413,6 +464,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -424,7 +476,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000020",
@@ -436,6 +490,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -447,7 +502,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000021",
@@ -459,6 +516,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -470,7 +528,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000022",
@@ -482,6 +542,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -493,7 +554,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000023",
@@ -505,6 +568,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -516,7 +580,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000024",
@@ -528,6 +594,7 @@
       "status": "Pending",
       "due_date": "2026-01-15T09:00:00.000Z",
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -539,7 +606,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000025",
@@ -551,6 +620,7 @@
       "status": "Pending",
       "due_date": null,
       "completedAt": null,
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -562,7 +632,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     },
     {
       "id": "00000000-0000-4000-8000-000000000026",
@@ -574,6 +646,7 @@
       "status": "Complete",
       "due_date": null,
       "completedAt": "2026-01-15T09:00:00.000Z",
+      "position": null,
       "createdAt": "2026-01-15T09:00:00.000Z",
       "updatedAt": "2026-01-15T09:00:00.000Z",
       "deletedAt": null,
@@ -585,7 +658,9 @@
       "user_id": "user-000000001",
       "creator_username": "user_a",
       "assignee_username": null,
-      "can_delete": true
+      "can_delete": true,
+      "starred": false,
+      "starredAt": null
     }
   ]
 }
