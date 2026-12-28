@@ -2,6 +2,7 @@ import type { ZodType, output } from "zod";
 import {
   CreateSubTaskRequestSchema,
   CreateTaskRequestSchema,
+  StarTaskRequestSchema,
   UpdateTaskRequestSchema,
 } from "@/app/contracts/requests";
 import type { TaskStatus } from "@/app/contracts/enums";
@@ -76,6 +77,8 @@ export function taskView(store: DemoStore, t: TaskRow) {
     can_delete: true,
     project_owner_username: null,
     completedAt: t.completedAt === null ? null : iso(t.completedAt),
+    starred: !!t.starredAt,
+    starredAt: t.starredAt ? iso(t.starredAt) : null,
   };
 }
 
@@ -125,6 +128,25 @@ export function tasksInWindow(store: DemoStore, start: number, end: number): Tas
   return store.tasks
     .filter((t) => inWindow(t, start, end))
     .sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || a.id - b.id);
+}
+
+/** FEAT-22: every unfinished starred task, by project, then due date (undated last); one row per repeating task. */
+export function starredTasks(store: DemoStore) {
+  const place = (t: TaskRow) => {
+    const i = store.projects.findIndex((p) => p.project_id === t.project_id);
+    return i < 0 ? store.projects.length : i;
+  };
+  const series = new Set<string>();
+  return store.tasks
+    .filter((t) => t.starredAt && t.status !== "Complete")
+    .sort((a, b) => place(a) - place(b) || (a.due ?? Infinity) - (b.due ?? Infinity) || a.id - b.id)
+    .filter((t) => {
+      if (t.template_id === null) return true;
+      if (series.has(t.template_id)) return false;
+      series.add(t.template_id);
+      return true;
+    })
+    .map((t) => ({ ...taskView(store, t), repeat: null }));
 }
 
 // ------------------------------------------------------------------ writes
@@ -216,6 +238,21 @@ export function setTaskStatus(store: DemoStore, clock: Clock, taskId: string, to
   if (!row) return NO_TASK;
   setStatus(row, to, clock.now());
   return good(null, "Task status updated successfully");
+}
+
+/** FEAT-22: a repeating task's star is on every copy. */
+export function setStar(store: DemoStore, clock: Clock, taskId: string, body: unknown): Out<Record<string, unknown>> {
+  if (store.retired) return RETIRED;
+  const p = parse(StarTaskRequestSchema, body);
+  if (!("value" in p)) return p;
+  const row = findTask(store, taskId);
+  if (!row) return NO_TASK;
+  const at = p.value.starred ? (row.starredAt ?? clock.now()) : null;
+  for (const t of store.tasks) if (t === row || (row.template_id !== null && t.template_id === row.template_id)) t.starredAt = at;
+  return good(
+    { task_id: row.task_id, template_id: row.template_id, starred: at !== null, starredAt: at === null ? null : iso(at) },
+    "Star updated"
+  );
 }
 
 export function createSubTask(store: DemoStore, clock: Clock, body: unknown): Out<ReturnType<typeof subTaskView>> {

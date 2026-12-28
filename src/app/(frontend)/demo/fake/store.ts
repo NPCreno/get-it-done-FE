@@ -38,6 +38,8 @@ export interface TaskRow {
   project_id: string | null;
   template_id: string | null;
   subtasks: SubTaskRow[];
+  /** FEAT-22: when it was starred. */
+  starredAt?: number | null;
 }
 
 /**

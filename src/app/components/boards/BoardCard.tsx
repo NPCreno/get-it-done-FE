@@ -10,6 +10,8 @@ import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Avatar } from "@/app/components/ui/display";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { StarButton } from "@/app/components/stars/StarButton";
+import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ProjectTask } from "@/app/contracts/responses";
 import { BOARD_COPY, cardDueText, isOverdue, subtaskText, type BoardCtx } from "@/lib/boards";
 import { cn } from "@/lib/utils";
@@ -37,11 +39,13 @@ export const CardFace = forwardRef<
     shared: boolean;
     done: boolean;
     check: React.ReactNode;
+    /** FEAT-22: top right, before the options. */
+    star?: React.ReactNode;
     menu?: React.ReactNode;
     className?: string;
     style?: React.CSSProperties;
   } & Omit<React.HTMLAttributes<HTMLLIElement>, "style">
->(({ task, ctx, shared, done, check, menu, className, style, ...rest }, ref) => {
+>(({ task, ctx, shared, done, check, star, menu, className, style, ...rest }, ref) => {
   const due = cardDueText(task, ctx);
   const late = isOverdue(task, ctx.now);
   const subs = subtaskText(task);
@@ -82,6 +86,7 @@ export const CardFace = forwardRef<
           ) : null}
         </div>
       </div>
+      {star}
       {menu}
     </li>
   );
@@ -91,7 +96,7 @@ CardFace.displayName = "CardFace";
 /**
  * A board card (handover): check, title, priority, due ("Overdue · Mon", "Today", "Fri"), subtasks "1/4" and the
  * assignee's initial. Pointer drag moves it (dnd-kit). Focused, it takes Alt ↑ / Alt ↓ (move), M (move to
- * board), E (edit) and Delete; the options menu has the same.
+ * board), E (edit), S (star) and Delete; the options menu has the same.
  */
 export function BoardCard({
   task,
@@ -114,6 +119,7 @@ export function BoardCard({
   onStatusError: (message: string) => void;
 }) {
   const done = useTaskDone(task, { onError: onStatusError });
+  const star = useTaskStar(task);
   const sortable = useSortable({ id: task.task_id, data: { boardId }, disabled: !dragEnabled });
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(sortable.transform),
@@ -122,6 +128,8 @@ export function BoardCard({
   const canDelete = canDeleteTask(task);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLLIElement>) => {
+    star.onKeyDown(e);
+    if (e.defaultPrevented) return;
     if (e.altKey && e.key === "ArrowUp" && actions.onMoveUp) {
       e.preventDefault();
       actions.onMoveUp();
@@ -173,6 +181,7 @@ export function BoardCard({
           }}
         />
       }
+      star={<StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />}
       menu={
         <Menu
           trigger={
@@ -215,6 +224,7 @@ export function BoardCard({
 /** A completed card under "Completed (n)": the filled check sets it back to Pending. */
 export function DoneCard({ task, ctx, shared, onStatusError }: { task: ProjectTask; ctx: BoardCtx; shared: boolean; onStatusError: (m: string) => void }) {
   const done = useTaskDone(task, { onError: onStatusError });
+  const star = useTaskStar(task);
   return (
     <CardFace
       task={task}
@@ -222,6 +232,7 @@ export function DoneCard({ task, ctx, shared, onStatusError }: { task: ProjectTa
       shared={shared}
       done={done.done}
       check={<DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={done.toggle} />}
+      star={<StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />}
     />
   );
 }

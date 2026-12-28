@@ -11,6 +11,8 @@ import { canDeleteTask } from './tasks/assignee';
 import { useTaskDone } from './tasks/useTaskDone';
 import { DoneCheck } from './ui/DoneCheck';
 import { doneTitleClasses } from './ui/doneMoment';
+import { StarButton } from './stars/StarButton';
+import { useTaskStar } from './stars/useTaskStar';
 import { PILL_BASE, PILL_PRIORITY, ROW_PRIORITY_EDGE } from './dashboard/dashClasses';
 import { Clock, Repeat } from 'lucide-react';
 import { copyDue } from '@/lib/repeating';
@@ -68,6 +70,8 @@ export function TaskItem({
     requestAnimationFrame(() => addToggleRef.current?.focus());
     return true;
   }, [progress, onToggleSubtasks, task.task_id]);
+  // FEAT-22: my own star; `S` on the row toggles it.
+  const star = useTaskStar(task);
 
   // R6 board 18 `.tr` and `.pr`: the priority edge (Classic) and the pill, from the --dash-* tokens.
   const priorityColor = ROW_PRIORITY_EDGE[task.priority as string] ?? '';
@@ -87,6 +91,7 @@ export function TaskItem({
         onClick={() => {
           handleUpdateTask();
         }}
+        onKeyDown={star.onKeyDown}
         onMouseEnter={() => setShowDeleteModal(true)} 
         onMouseLeave={() => setShowDeleteModal(false)}
         onFocus={() => setShowDeleteModal(true)}
@@ -104,6 +109,7 @@ export function TaskItem({
             taskDone.toggle();
           }} />
         </span>
+        <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} className="-mx-3" />
         
         <div className="flex flex-col flex-1 min-w-0">
           <div className="flex items-center justify-between w-full">

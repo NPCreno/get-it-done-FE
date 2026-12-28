@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { ChevronDown, Ellipsis } from "lucide-react";
+import { StarButton } from "@/app/components/stars/StarButton";
+import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ProjectTask } from "@/app/contracts/responses";
 import type { ITask } from "@/app/interface/ITask";
 import type { ToastController } from "@/hooks/toastController";
@@ -26,6 +28,7 @@ import {
   writeCollapsed,
   type RepeatRow,
 } from "@/lib/repeating";
+import { pinStarred } from "@/lib/stars";
 import { cn } from "@/lib/utils";
 import { MissedChip, RepeatBadge, type RepeatTask } from "@/app/components/repeating/RepeatingParts";
 import type { CardActions } from "./BoardCard";
@@ -59,7 +62,7 @@ export function BoardRepeatBlock({
   const [expanded, setExpanded] = useState(false);
   // A filter that leaves no repeating row hides the block (e.g. Due: No date).
   if (all.length === 0 || (filtered && rows.length === 0)) return null;
-  const sorted = sortRepeating(rows);
+  const sorted = pinStarred(sortRepeating(rows));
   const view = repeatView(sorted, expanded, BOARD_REPEAT_PREVIEW, "");
   const due = all.filter(openToday).length;
   const done = !filtered ? allDoneLine(all) : null;
@@ -112,12 +115,14 @@ export function BoardRepeatBlock({
 
 function BoardRepeatRow({ task, actions, toast }: { task: RepeatTask; actions: CardActions; toast: ToastController | null }) {
   const doneHook = useTaskDone(task as ITask, { onError: (m) => toast?.error("Something Went Wrong", m) });
+  const star = useTaskStar(task as ITask);
   const due = task.repeat.due_today;
   const isDone = due && (doneHook.done || doneToday(task));
   const meta = repeatMeta(task, undefined, localDate());
   const subs = subtaskText({ subInstances: task.subInstances ?? [] });
   return (
-    <li className="flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5">
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
+    <li className="flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5" onKeyDown={star.onKeyDown}>
       {due ? (
         <DoneCheck done={isDone} title={task.title} disabled={doneHook.pending} onToggle={doneHook.toggle} />
       ) : (
@@ -145,6 +150,7 @@ function BoardRepeatRow({ task, actions, toast }: { task: RepeatTask; actions: C
         </div>
       </div>
       <MissedChip task={task} toast={toast} />
+      <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
       <Menu
         trigger={
           <Button variant="ghost" size="icon" aria-label={`Options for ${task.title}`} className="text-secondary">

@@ -44,6 +44,22 @@ const CLOCKS = [
   "2028-02-29T12:00:00Z", // 29 Feb
 ].map(Date.parse);
 
+describe("FEAT-22 stars in the demo", () => {
+  it("stars and unstars, on every copy of a repeating task; the list drops finished ones", async () => {
+    const h = harness();
+    const open = h.store.tasks.filter((t) => t.status !== "Complete" && t.template_id === null);
+    const starred = async () => ((await h.call("GET", "/tasks/starred", { tz: "UTC" })).json.data as { task_id: string }[]).map((t) => t.task_id);
+    expect(await starred()).toEqual([]);
+    const res = await h.call("PATCH", `/tasks/${open[0].task_id}/star`, undefined, { starred: true });
+    expect(res.json.data).toMatchObject({ task_id: open[0].task_id, starred: true });
+    expect(await starred()).toEqual([open[0].task_id]);
+    await h.call("PATCH", `/tasks/update-task-status/${open[0].task_id}/status/Complete`);
+    expect(await starred()).toEqual([]);
+    expect((await h.call("PATCH", "/tasks/nope/star", undefined, { starred: true })).status).toBe(404);
+    expect((await h.call("PATCH", `/tasks/${open[1].task_id}/star`, undefined, {})).status).toBe(400);
+  });
+});
+
 describe("S1: seed invariants at any moment", () => {
   it.each(CLOCKS)("clock %s", (now) => {
     const clock = fixedClock(now);
@@ -243,7 +259,7 @@ describe("router rules", () => {
     expect(matchRoute("GET", "/tasks/task-distribution/demo-user")?.route.key).toBe("GET /tasks/task-distribution/:userId");
     expect(matchRoute("POST", "/tasks/streak/demo-user")).toBeNull();
     expect(matchRoute("PATCH", "/tasks/subTask/abc")?.route.key).toBe("PATCH /tasks/subTask/:subId");
-    expect(ROUTES).toHaveLength(29); // SUB-01: subtask rename // UX-07: distribution months // R6: the heat map route went; today and month came // R3 added overview, summary and the focus POST; R4 notifications (4), preferences (2), password, delete
+    expect(ROUTES).toHaveLength(31); // FEAT-22: the starred list and the star // SUB-01: subtask rename // UX-07: distribution months // R6: the heat map route went; today and month came // R3 added overview, summary and the focus POST; R4 notifications (4), preferences (2), password, delete
   });
 
   it("decodes each segment once", async () => {

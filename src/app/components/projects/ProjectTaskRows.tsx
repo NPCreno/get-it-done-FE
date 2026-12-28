@@ -7,6 +7,8 @@ import { Button } from "@/app/components/ui/button";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { StarButton } from "@/app/components/stars/StarButton";
+import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ITask } from "@/app/interface/ITask";
 import { cn } from "@/lib/utils";
 import { doneLabel, whenLabel } from "@/lib/whenLabel";
@@ -44,9 +46,11 @@ export function OpenTaskRow({
   onTicked: (taskId: string) => void;
 }) {
   const done = useTaskDone(task, { onError: onStatusError });
+  const star = useTaskStar(task);
   const when = whenLabel(task.due_date, now);
   return (
-    <li className={TASK_ROW}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
+    <li className={TASK_ROW} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
       <DoneCheck
         done={done.done}
         title={task.title}
@@ -56,6 +60,7 @@ export function OpenTaskRow({
           done.toggle();
         }}
       />
+      <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
       <div className="min-w-0 flex-1 py-1">
         <p className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
         <div className={META}>
@@ -93,9 +98,12 @@ export function OpenTaskRow({
 /** A done task: the filled check ("Mark not done: …" sets it back to Pending), a struck title, "Done Thu". */
 export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Date; onStatusError: (message: string) => void }) {
   const done = useTaskDone(task, { onError: onStatusError });
+  const star = useTaskStar(task);
   return (
-    <li className={TASK_ROW}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
+    <li className={TASK_ROW} onKeyDown={star.onKeyDown}>
       <DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={done.toggle} />
+      <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
       <div className="min-w-0 flex-1 py-1">
         <p className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
         <div className={META}>

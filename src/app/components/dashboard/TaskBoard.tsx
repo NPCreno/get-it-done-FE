@@ -3,8 +3,12 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { ChevronDown, Plus } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { TaskItem } from "@/app/components/taskItem";
+import { PinnedList } from "@/app/components/stars/PinnedList";
+import { StarEmpty, StarPanel, StarTabs, useStarView } from "@/app/components/stars/StarTabs";
+import { StarredEverywhere, isStarredOpen } from "@/app/components/stars/StarredEverywhere";
 import type { ITask } from "@/app/interface/ITask";
 import { DONE_SETTLE_MS, splitOpenDone } from "@/app/components/tasks/doneSettle";
+import { useStarredTasks } from "@/lib/query/stars";
 import { DASH_COPY } from "./dashboardCopy";
 import { DASH_BTN, DASH_CARD, DASH_SUB } from "./dashClasses";
 import type { DashboardData } from "./useDashboardData";
@@ -77,9 +81,14 @@ export default function TaskBoard({
 
   const { open, done } = splitOpenDone<ITask>(tasks, settling);
 
+  // FEAT-22: starred tasks on top, and the tabs (this list, its starred tasks, every project's).
+  const [view, setView] = useStarView("today");
+  const starredTasks = useStarredTasks();
+  const openStarred = open.filter((t) => t.starred);
+
   const row = (task: ITask, prefix: string) => (
     // Calm and Field notes rule each row off from the one above (`--dash-row-bt`); Classic draws a priority edge.
-    <li key={`${prefix}-${task.task_id}`} className="border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0">
+    <li key={`${prefix}-${task.task_id}`} data-task-id={task.task_id} className="border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0">
       <TaskItem
         task={task}
         handleUpdateTask={() => onEditTask(task)}
@@ -127,8 +136,23 @@ export default function TaskBoard({
         />
       )}
 
-      {upcomingState.status === "error" ? (
+      {upcomingState.status !== "error" && (
+        <StarTabs
+          id="today-stars"
+          view={view}
+          onChange={setView}
+          starred={openStarred.length}
+          everywhere={starredTasks.data?.filter(isStarredOpen).length}
+        />
+      )}
+
+      <StarPanel id="today-stars" view={view} className="flex flex-1 flex-col gap-[14px]">
+      {view === "everywhere" ? (
+        <StarredEverywhere query={starredTasks} onEdit={onEditTask} onStatusError={(m) => notify(m, "error")} />
+      ) : upcomingState.status === "error" ? (
         <LoadError widget="your tasks" failure={upcomingState.failure} onRetry={() => void upcoming.refetch()} retrying={upcoming.isFetching} />
+      ) : view === "starred" ? (
+        openStarred.length > 0 ? <PinnedList className="flex flex-col gap-1" tasks={openStarred} row={(t) => row(t, "active")} showAll /> : <StarEmpty />
       ) : upcomingState.status === "empty" || (upcomingState.status === "ready" && open.length === 0 && done.length === 0) ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
           <h3 className="text-xl font-bold leading-[26px] text-th-ink-hd [font-family:var(--dash-f-body)]">{DASH_COPY.recent.emptyTitle}</h3>
@@ -137,7 +161,13 @@ export default function TaskBoard({
       ) : (
         <>
           {open.length > 0 ? (
-            <ul className="flex flex-col gap-1">{open.map((t) => row(t, "active"))}</ul>
+            <PinnedList
+              className="flex flex-col gap-1"
+              gapClassName="h-2"
+              countClassName="flex min-h-11 items-center gap-2 pl-3 text-sm leading-5 text-th-ink-sub"
+              tasks={open}
+              row={(t) => row(t, "active")}
+            />
           ) : (
             // Not drawn on board 18: everything in the window is done. The R1 copy stays.
             <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
@@ -161,6 +191,7 @@ export default function TaskBoard({
           )}
         </>
       )}
+      </StarPanel>
     </section>
   );
 }

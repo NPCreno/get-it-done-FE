@@ -62,6 +62,7 @@ describe("FEAT-15 move a card", () => {
       qk.projectTasksOf(U, "P"),
       qk.projectTasksOf(U, "Q"),
       qk.upcomingAll(U),
+      qk.starredAll(U),
       qk.projects(U),
       qk.analytics(U),
     ]);
