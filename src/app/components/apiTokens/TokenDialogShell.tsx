@@ -1,6 +1,7 @@
 "use client";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
+import { LAYER } from "@/app/components/ui/layers";
 
 type ContentProps = ComponentPropsWithoutRef<typeof DialogContent>;
 
@@ -30,7 +31,7 @@ export default function TokenDialogShell({
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent
-        overlayClassName={`fixed inset-0 z-[60] flex items-center justify-center bg-th-overlay`}
+        overlayClassName={`fixed inset-0 ${LAYER.panel} flex items-center justify-center bg-th-overlay`}
         className={`modal-popup flex ${width} max-h-[calc(100vh-32px)] max-w-[calc(100vw-32px)] flex-col gap-4 overflow-y-auto rounded-[10px] p-5 shadow-lg bg-th-card text-th-ink`}
         onPointerDownOutside={onPointerDownOutside}
         onCloseAutoFocus={onCloseAutoFocus}

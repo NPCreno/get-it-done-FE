@@ -93,6 +93,20 @@ describe("the login alert", () => {
     expect(loginAlertFor(429, undefined)).toEqual({ kind: "text", text: TOO_MANY_REQUESTS });
   });
 
+  it("UX-01: a 429 with Retry-After names the wait", () => {
+    expect(loginAlertFor(429, "ThrottlerException: Too Many Requests", 40)).toEqual({
+      kind: "text",
+      text: "Too many attempts. Try again in 40 seconds.",
+    });
+    const lock = "Too many failed attempts for this account. Try again in 15 minutes.";
+    expect(loginAlertFor(429, lock, 600)).toEqual({
+      kind: "text",
+      text: "Too many failed attempts for this account. Try again in 10 minutes.",
+    });
+    expect(loginAlertFor(429, lock, null)).toEqual({ kind: "text", text: lock });
+    expect(loginAlertFor(401, "x", 30)).toEqual({ kind: "credentials" });
+  });
+
   it("anything else keeps today's text", () => {
     expect(loginAlertFor(502, "Login failed")).toEqual({ kind: "text", text: "Login failed" });
     expect(loginAlertFor(0, null)).toEqual({ kind: "text", text: "Login failed" });
@@ -100,11 +114,12 @@ describe("the login alert", () => {
   });
 });
 
-describe("hidden until real pages exist", () => {
-  it("password reset is on since FEAT-12 (recovery codes); the legal links are off", () => {
+describe("hidden until real pages exist (legal links on since LEGAL-01)", () => {
+  it("password reset is on since FEAT-12 (recovery codes); the legal links are on since LEGAL-01", () => {
     expect(PASSWORD_RESET_ENABLED).toBe(true);
-    expect(LEGAL_LINKS).toBeNull();
-    expect(showTermsLine(LEGAL_LINKS)).toBe(false);
+    expect(LEGAL_LINKS).toEqual({ terms: "/terms", privacy: "/privacy" });
+    expect(showTermsLine(LEGAL_LINKS)).toBe(true);
+    expect(showTermsLine(null)).toBe(false);
     expect(showTermsLine({ terms: "/terms", privacy: "/privacy" })).toBe(true);
   });
 
@@ -122,9 +137,11 @@ describe("hidden until real pages exist", () => {
     expect(html.match(/href="\/forgot-password"/g)).toHaveLength(2);
   });
 
-  it("sign up renders no terms line", () => {
+  it("LEGAL-01: sign up renders the terms line, linking /terms and /privacy", () => {
     const html = renderToStaticMarkup(createElement(SignupForm, { onSignedUp: () => undefined }));
-    expect(html).not.toContain("By creating an account");
+    expect(text(html)).toMatch(/By creating an account you agree to the  ?Terms  ?and  ?Privacy policy ?\./);
+    expect(html).toContain('href="/terms"');
+    expect(html).toContain('href="/privacy"');
     expect(html).not.toContain("[Terms]");
   });
 });

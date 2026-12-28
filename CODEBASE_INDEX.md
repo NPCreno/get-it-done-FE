@@ -30,6 +30,7 @@ One line per significant source file. Paths are relative to the repo root.
 - `src/app/(frontend)/oauth/layout.tsx`, `oauth/authorize/page.tsx` — FEAT-07d OAuth consent page (no sidebar, noindex); the body is `components/oauth/ConsentView.tsx`
 
 ## Proxy and BFF
+- `src/lib/csp.ts` — SEC-10: the Content Security Policy (`cspFor`, `sitePolicy`, `adminPolicy`, `LOCKED_POLICY`, `newNonce`, `apiSources`, `parseCspReport`); the proxy sends it, `src/app/api/csp-report/route.ts` logs violations. Tests `src/__tests__/csp.test.ts`
 - `src/proxy.ts` — NEXT-16: Next 16's Proxy (formerly `middleware.ts`, export `proxy`, Node runtime). open routes first (`isOpenRoute`), then the public-route allowlist, `jwtVerify`, proactive and expired-token refresh. Its `config.matcher` skips `public/` files by extension; `src/__tests__/middlewareMatcher.test.ts` pins which paths run it
 - `src/__tests__/proxyRefresh.test.ts` — NEXT-16: the proxy's silent refresh (expired or missing access token, proactive refresh, no refresh for a prefetch, waking vs rejected backend) through the real `proxy` with only `refreshWithBackend` stubbed
 - `src/app/api/auth/session.ts` — edge-safe shared session helpers: `BACKEND_COLD_START_MS` (55 s, UX-03), `refreshWithBackend` (ok / invalid / unavailable; `timeoutMs`, 10 s for the proxy), `setSessionCookies`, `clearSessionCookies`, `revokeWithBackend`, `backendAuthHeaders`, `isSameOrigin`
@@ -105,8 +106,7 @@ Modals (`modals/`)
 - `taskModal.tsx` — create and edit tasks and subtasks
 - `projectModal.tsx` — create and edit projects
 - `viewProject.tsx` — project detail view
-- `pomodoro.tsx` — the Pomodoro dialog (default export `PomodoroModal`): picks `DialTimer` / `TicketTimer` / `HorizonTimer` by `pomodoroStyleOf(userData)` and shows the switch-type confirm (FEAT-10)
-- `confirmation.tsx` — confirmation dialog
+- `pomodoro.tsx` — the Pomodoro dialog (default export `PomodoroModal`): picks `DialTimer` / `TicketTimer` / `HorizonTimer` by `pomodoroStyleOf(userData)` and shows the switch-type confirm (FEAT-10; the kit `ConfirmDialog` since ARCH-03)
 
 Layout and navigation
 - `errors/` — ARCH-04: `RouteError.tsx` (`RouteError` for `error.tsx`/`global-error.tsx`, `RouteMessage` for `not-found.tsx`; places app/page/section), `WidgetBoundary.tsx` (one card's or Bulletin widget's boundary, `catchError`, `WidgetFallback`), pure `errorCopy.ts` (`ERROR_COPY`, `pageNameFor`, `errorReference`, `shellWide`); tests `errors/__tests__/arch04.test.ts`
@@ -134,7 +134,8 @@ Dashboard and data display
 Inputs and small UI
 - `inputBox.tsx`, `dropdown.tsx`, `datePicker.tsx`, `datePickerWithTime.tsx`, `weekdaySelector.tsx` — form controls (R5, board 14: kit fields; `dropdown.tsx` exports `FieldSelect` on Radix Select, `datePicker.tsx` the `CalendarField` popover and `CalendarTodayContext`)
 - `src/app/components/fields/` — R5 pure rules: `fieldRules.ts` (field classes, "(optional)", priority flags, option marks and groups, weekday toggles), `calendar.ts` (Monday-first month grid, time parsing, local-midnight days), `taskDialog.ts` (dialog copy, field order and first invalid field, dialog and sheet classes); tests in `__tests__/taskCreator.test.ts`
-- `toast.tsx` — feedback
+- `ToastHost.tsx` — draws the page's toast (`useToastController`, kit `ui/toast.tsx`)
+- `ui/layers.ts` — ARCH-03: `LAYER` (`dialog` z-50 < `panel` z-[60] < `confirm` z-[70] < `popover` z-[75] < `toast` z-[80]), the one stacking scale for overlays; gate in `ui/__tests__/layers.test.ts`
 - `loader.tsx` — `LoadingPage` (UX-04; reads the theme), `LoaderView` (pure, theme prop) and `ThemeLoaderMark` (RD-3: Classic's arc tile, Calm's ripple disc, Field notes' wordmark with a pen sweep), an overlay for a first load (`variant="page"`) or the mark alone (`variant="inline"`); `loaderClasses.ts` — its class strings, `CALM_LOADER`, `FIELD_LOADER` and `PAGE_IN_CLASS` (tested in `__tests__/loader.test.ts` with the Tailwind motion tokens)
 - `brand/ThemeWordmark.tsx`, `brand/wordmarkClasses.ts` — RD-3 wordmark per theme and place (sidebar, drawer, auth, loader), accessible name "Get It Done"; tests in `__tests__/themeWordmark.test.ts`
 - `icons/AppIcons.tsx` — RD-3 inline SVG icons in `currentColor` (navigation, stat cards, trash, check disc); tests in `__tests__/appIcons.test.ts`
@@ -215,7 +216,7 @@ shadcn (`shadcn/`)
 
 ## CMS (CMS-01, plan 62, Payload 3)
 - `src/payload.config.ts` — Payload config: `cms-users`, `media`, `dev-projects`, `dev-experiences`, `releases` (UPD-01); globals `home`, `header`, `footer`, `developer-profile`, `updates-page` (UPD-01); Postgres adapter (`push: false`, `prodMigrations`), `/cms-api`, GraphQL off, Blob plugin only with a token, `cms-setup` bin
-- `src/payload-types.ts` — generated (`pnpm cms:types`); `src/payload-migrations/` — schema and `seed_initial_content` migrations, `index.ts` lists them in run order. DEV-02: `20261208_173250_media_static_src` (media rows get `staticSrc`, `alt`, `caption`, `width`, `height`, `kind`, `caseOnly`; dated before the seed so a fresh database has the columns when the seed runs) and `20261209_040000_fill_portfolio_media` (fills `media` on `get-it-done`/`stash-it` only while empty). CMS-03: `20261209_065622_blob_object_key` adds `media._objectkey`, the hidden `_objectKey` field the Vercel Blob plugin adds when `BLOB_READ_WRITE_TOKEN` is set (generate schema migrations with a dummy Blob token, so the plugin is on as in production). UPD-01: `20261214_055017_updates_releases` (releases tables, `updates_page`), `20261214_055100_seed_releases` (code history, only missing versions) and `20261214_055200_header_updates_link` ("Updates" after Pricing in the CMS header, once)
+- `src/payload-types.ts` — generated (`pnpm cms:types`); `src/payload-migrations/` — schema and `seed_initial_content` migrations, `index.ts` lists them in run order. DEV-02: `20261208_173250_media_static_src` (media rows get `staticSrc`, `alt`, `caption`, `width`, `height`, `kind`, `caseOnly`; dated before the seed so a fresh database has the columns when the seed runs) and `20261209_040000_fill_portfolio_media` (fills `media` on `get-it-done`/`stash-it` only while empty). CMS-03: `20261209_065622_blob_object_key` adds `media._objectkey`, the hidden `_objectKey` field the Vercel Blob plugin adds when `BLOB_READ_WRITE_TOKEN` is set (generate schema migrations with a dummy Blob token, so the plugin is on as in production). UPD-01: `20261214_055017_updates_releases` (releases tables, `updates_page`), `20261214_055100_seed_releases` (code history, only missing versions) and `20261214_055200_header_updates_link` ("Updates" after Pricing in the CMS header, once). DEV-04: `20261222_040000_case_study_v1_9` (fills `built`/`highlights` on `get-it-done` only while both are empty, `seed/fillCaseStudy.ts`)
 - `src/app/(payload)/` — second root layout: `layout.tsx` (minimal html while off), `admin/[[...segments]]/` (admin UI, `importMap.js` generated), `cms-api/[...slug]/route.ts` (REST), `cms-preview/route.ts` and `exit/route.ts` (draft mode), `cms-media/[file]/route.ts` (local uploads)
 - `src/cms/enabled.ts` — `cmsEnabled`, `blobEnabled`, `CMS_ROUTES`/`isCmsRoute`, `isFirstUserPath`
 - `src/cms/load.ts` — `getHomeContent`, `getDeveloperContent`, `getUpdatesContent` (UPD-01), `loadWithFallback` (3 s, code content on any failure), `unstable_cache` under tags

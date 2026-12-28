@@ -65,10 +65,14 @@ export async function POST(req: NextRequest) {
   const tokens = apiResponse.ok ? parseSessionTokens(result.data) : null;
 
   if (!apiResponse.ok || !tokens) {
-    return NextResponse.json(
+    const failed = NextResponse.json(
       { success: false, message: (typeof result.message === "string" && result.message) || "Login failed" },
       { status: apiResponse.ok ? 502 : apiResponse.status }
     );
+    // UX-01: the login form says how long to wait.
+    const retryAfter = apiResponse.headers.get("retry-after");
+    if (apiResponse.status === 429 && retryAfter) failed.headers.set("Retry-After", retryAfter);
+    return failed;
   }
 
   const response = NextResponse.json({ success: true });

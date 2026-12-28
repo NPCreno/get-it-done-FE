@@ -11,6 +11,7 @@ import { loadStateOf } from "@/lib/query/loadState";
 import { useOAuthCheck, useOAuthDecision } from "@/lib/query/oauth";
 import { useProfile } from "@/lib/query/queries";
 import { settled } from "@/lib/query/unwrap";
+import { TOO_MANY_ATTEMPTS, rateLimitMessage } from "@/lib/retryAfter";
 import { withNext } from "@/lib/safeNext";
 
 /** What an approved app can do. Fixed copy: it describes the `mcp` scope, whatever the app asks. */
@@ -109,7 +110,7 @@ export default function ConsentView() {
     }
     setSendError(
       f.status === 429
-        ? "Too many attempts. Wait a minute and try again."
+        ? rateLimitMessage(null, f.retryAfterSeconds) ?? TOO_MANY_ATTEMPTS
         : "Couldn't send your answer. Check your connection and try again. If our server was asleep, it can take a minute to wake up."
     );
   };

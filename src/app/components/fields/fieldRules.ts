@@ -1,6 +1,7 @@
 import { TASK_PRIORITIES } from "@/app/contracts/enums";
 import { cn } from "@/lib/utils";
 import { controlClasses } from "@/app/components/ui/field";
+import { LAYER } from "@/app/components/ui/layers";
 
 /*
  * R5 (board 14): the rules and class strings of the task creator's fields, kept pure so they are tested
@@ -27,7 +28,7 @@ export function fieldTrigger(invalid = false): string {
 }
 
 /** The raised menu card (board 14 `.menu`): dropdown lists and the date popover. */
-export const FIELD_MENU = "z-50 rounded-card border border-border bg-surface-raised text-primary shadow-raised font-body";
+export const FIELD_MENU = `${LAYER.popover} rounded-card border border-border bg-surface-raised text-primary shadow-raised font-body`;
 
 const OPTIONAL = " (optional)";
 

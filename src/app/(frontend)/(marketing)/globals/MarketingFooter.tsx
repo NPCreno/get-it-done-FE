@@ -3,12 +3,20 @@ import { cn } from "@/lib/utils";
 import { footer as codeFooter, type FooterContent } from "../home.content";
 import { MK } from "../mkClasses";
 import { LogoMark } from "../parts";
+import { LEGAL_COLUMN } from "../_legal/legal.content";
 
 /**
  * Global `footer`, minimal (plan 58 §0.2): the brand and the Product column on board 21's grid
- * (`2fr 1fr 1fr 1fr` from 768). Company and Legal render nothing until real pages exist (plan 54 §0.3).
+ * (`2fr 1fr 1fr 1fr` from 768). Company renders nothing until real pages exist (plan 54 §0.3). LEGAL-01: the Legal
+ * column (Privacy, Terms) comes from code after the global's columns, so it shows whatever the CMS `footer` holds;
+ * a global that already has a "Legal" column keeps its own.
  * Links are 40 px rows, as drawn, with a 44 px hit area. CMS-01: the layout passes the `footer` global.
  */
+/** The footer's columns plus LEGAL-01's Legal column, unless one is already called "Legal". */
+export function withLegalColumn(columns: FooterContent["columns"]): FooterContent["columns"] {
+  return columns.some((c) => c.heading.trim().toLowerCase() === "legal") ? columns : [...columns, LEGAL_COLUMN];
+}
+
 export function MarketingFooter({ year = new Date().getFullYear(), footer = codeFooter }: { year?: number; footer?: FooterContent }) {
   return (
     <footer className={MK.wrap}>
@@ -19,7 +27,7 @@ export function MarketingFooter({ year = new Date().getFullYear(), footer = code
           </span>
           <p className="mt-2 text-[14px] text-secondary">{footer.tagline}</p>
         </div>
-        {footer.columns.map((col) => (
+        {withLegalColumn(footer.columns).map((col) => (
           <div key={col.heading}>
             <h2 className="mb-1.5 text-[13px] font-extrabold leading-[18px] text-secondary">{col.heading}</h2>
             <ul>

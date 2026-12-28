@@ -4,6 +4,7 @@ import { expireSession, refreshSession } from "./clientSession";
 import { getActiveApiTransport, type ApiTransport } from "./apiTransport";
 import { SLOW_MS, serverWake } from "./serverWake";
 import { tokenUserId } from "./sessionUser";
+import { parseRetryAfter, rateLimitMessage } from "./retryAfter";
 
 export type ApiFailureKind =
   | "network"
@@ -23,6 +24,8 @@ export type ApiFailure = {
   kind: ApiFailureKind;
   message: string;
   detail?: string;
+  /** UX-01: a 429's `Retry-After`, in seconds, when the response had a usable one. */
+  retryAfterSeconds?: number;
 };
 export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 
@@ -217,7 +220,8 @@ function toResult<T>(
   text: string,
   opts: ApiRequestOptions<T>,
   method: string,
-  pathForLog: string
+  pathForLog: string,
+  retryAfter?: string | null
 ): ApiResult<T> {
   if (status >= 200 && status < 300) {
     let result = interpretSuccess<T>(status, text, opts);
@@ -236,7 +240,15 @@ function toResult<T>(
   }
   const kind: ApiFailureKind = status === 401 || status === 403 ? "forbidden" : "http";
   console.warn("[api]", method, pathForLog, status, kind);
-  return fail(status, kind, errorMessage(tryParse(text), opts.fallbackError));
+  const message = errorMessage(tryParse(text), opts.fallbackError);
+  if (status === 429) {
+    // UX-01: say how long to wait. Without a usable Retry-After the server's sentence stays as it was.
+    const seconds = parseRetryAfter(retryAfter);
+    if (seconds !== null) {
+      return { ...fail(status, kind, rateLimitMessage(message, seconds) ?? message), retryAfterSeconds: seconds };
+    }
+  }
+  return fail(status, kind, message);
 }
 
 /** Runs the request through the installed transport. No token, no refresh, no fetch. */
@@ -344,6 +356,7 @@ async function execute<T>(path: string, opts: ApiRequestOptions<T>, isRetry: boo
 
   let status: number;
   let text: string;
+  let retryAfter: string | null = null;
   try {
     const res = await fetch(url, {
       method,
@@ -356,6 +369,8 @@ async function execute<T>(path: string, opts: ApiRequestOptions<T>, isRetry: boo
       signal: composed.signal,
     });
     status = res.status;
+    // UX-01: cross-origin, the BE exposes Retry-After (CORS exposedHeaders); same-origin BFF routes pass it on.
+    retryAfter = res.headers?.get?.("retry-after") ?? null;
     text = await res.text(); // body read inside the try so a stalled body also times out
   } catch {
     if (composed.state.timedOut) {
@@ -390,7 +405,7 @@ async function execute<T>(path: string, opts: ApiRequestOptions<T>, isRetry: boo
     return execute<T>(path, opts, true);
   }
 
-  return toResult<T>(status, text, opts, method, pathForLog);
+  return toResult<T>(status, text, opts, method, pathForLog, retryAfter);
 }
 
 /** Never throws: only programming errors can reject. */

@@ -71,8 +71,47 @@ export const projects: Project[] = [
       repoFrontend: "https://github.com/NPCreno/get-it-done-fe",
       repoBackend: "https://github.com/NPCreno/get-it-done-be",
     },
-    // Plan 60 review decision 4: no case-study copy is drawn for Get It Done, so its case study is the header,
-    // this Stack tile and the bottom row. Nothing else is invented.
+    // DEV-04: "What I built" and "Technical highlights" cover the v1.9.x work (Dec 15 to 22), each line checked
+    // against its PR. No role, team or next-time tile: nothing is invented for those.
+    built: [
+      {
+        title: "Boards for every project.",
+        body: "Projects showed only as a newest-first list. I added a List | Boards switch where each project is a column you reorder by drag (dnd-kit), Alt ↑/↓ or Move to board. The API keeps each task's manual position and each user's saved filters, and locks both boards during a move so moves can't deadlock.",
+      },
+      {
+        title: "A Bulletin dashboard people arrange themselves.",
+        body: "Today had one fixed layout. Each account now saves its own 12-column grid of widgets to add, move and resize, a background (their own JPG or PNG up to 5 MB) and up to 10 PNG stickers that rotate and layer. Widgets reflow to their size, and a Legacy/Bulletin setting keeps the saved layout.",
+      },
+      {
+        title: "Repeating tasks that don't flood a project.",
+        body: "A daily task is stored once per date for 31 days, so it filled about 30 rows on the project page and on every board. `?repeats=series` now returns one row per repeating task with its next date, today's state and missed days, shown in its own Repeating section with Done or Skip per missed day. Without the parameter the endpoint answers as before.",
+      },
+      {
+        title: "A public release history.",
+        body: "`/updates` lists every release from Payload CMS: filter by change type, jump between versions, load older releases, and share a link to one release.",
+      },
+      {
+        title: "Sign-in on Vercel previews.",
+        body: "Each preview push gets a new host, so the browser blocked API calls and the chat socket refused them. CORS and the WebSocket now share https-only rules that match just this project's deployment and branch preview hosts.",
+      },
+      {
+        title: "A safer password reset.",
+        body: "The reset email failed for names containing `{{` after the reset token was saved, and the request form said \"Sent.\" for any address. Only the template is checked for placeholders now, and the message is neutral, so the form can't reveal who has an account.",
+      },
+      {
+        title: "Polish from feedback.",
+        body: "The month picker lists only months with completed tasks (one SQL query grouped by the user's local month), and a task made on a project page starts in that project with today as its start date.",
+      },
+    ],
+    highlights: [
+      { title: "Review before merge", body: "28 code review findings on Boards (13 backend, 15 frontend) fixed, each with a test." },
+      { title: "Optimistic moves", body: "Cards move at once; a failed move undoes only that card and keeps edits made since." },
+      {
+        title: "Safe layout saves",
+        body: "Bulletin saves are versioned, so an older save can't overwrite a newer one, and a layout that breaks a size rule is repaired on load the same way on server and client.",
+      },
+      { title: "Local dates", body: "Streaks, repeats and the month picker follow each user's time zone, on the server and in the app." },
+    ],
     stack: [{ group: "App · my side", items: GET_IT_DONE_STACK, owner: "me" }],
   },
   {

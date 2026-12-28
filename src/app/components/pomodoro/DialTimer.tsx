@@ -7,6 +7,7 @@ import { faceLine } from "./faceCopy";
 import { accent, surface } from "./faceClasses";
 import ModeRadios from "./ModeRadios";
 import type { PomodoroController } from "./usePomodoroController";
+import { LAYER } from "@/app/components/ui/layers";
 
 const TICKS = dialTicksPath();
 const NUMBERS = dialNumbers();
@@ -22,7 +23,7 @@ export default function DialTimer({ ctl }: { ctl: PomodoroController }) {
   const idleReset = !ctl.canReset;
   return (
     <DialogContent
-      overlayClassName={`fixed inset-0 z-50 flex items-end md:items-center justify-center ${s.scrim}`}
+      overlayClassName={`fixed inset-0 ${LAYER.dialog} flex items-end md:items-center justify-center ${s.scrim}`}
       className={`relative flex flex-col items-center gap-[18px] w-full md:w-[440px] min-h-[92%] md:min-h-0 rounded-t-3xl md:rounded-3xl border-t md:border px-4 pt-3 pb-7 md:px-6 md:pt-5 font-ui ${s.card} ${s.border} ${s.txt}`}
     >
       <DialogTitle className="sr-only">Pomodoro timer</DialogTitle>
