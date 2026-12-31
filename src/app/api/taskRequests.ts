@@ -13,6 +13,7 @@ import {
   taskRepeatPath,
   taskStatusPath,
   tasksStarredPath,
+  tableViewsPath,
   taskSortsPath,
   taskTagsPath,
   tagFiltersPath,
@@ -34,6 +35,8 @@ import {
   StarResultSchema,
   ListSortSchema,
   StreakSchema,
+  TableViewSchema,
+  type TableView,
   TagFilterSchema,
   TagSchema,
   TagsSchema,
@@ -174,6 +177,21 @@ export const saveTaskSort = (body: SaveSortRequest, opts?: CallOptions & { asUse
     signal: opts?.signal,
     timeoutMs: opts?.timeoutMs,
     fallbackError: "Failed to save the sort",
+  });
+
+/** FEAT-27: how I left every table I changed; an older backend answers 404. */
+export const getTableViews = (opts?: { signal?: AbortSignal }) =>
+  apiClient(tableViewsPath(), { schema: TableViewSchema.array(), signal: opts?.signal, fallbackError: "Failed to load your table" });
+
+export const saveTableView = (body: TableView, opts?: CallOptions & { asUser?: string }) =>
+  apiClient(tableViewsPath(), {
+    method: "PUT",
+    body,
+    asUser: opts?.asUser,
+    requestSchema: TableViewSchema,
+    schema: TableViewSchema,
+    timeoutMs: opts?.timeoutMs,
+    fallbackError: "Failed to save the table",
   });
 
 /** FEAT-26: my tags with their open task counts, and each list's tag filter; an older backend answers 404. */

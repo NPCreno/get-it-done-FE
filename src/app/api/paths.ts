@@ -58,6 +58,9 @@ export const tasksStarredPath = () => "/tasks/starred";
 // FEAT-23: my sort of each task list (GET all, PUT one).
 export const taskSortsPath = () => "/tasks/sorts";
 
+// FEAT-27: how I left each table (GET all, PUT one).
+export const tableViewsPath = () => "/table-views";
+
 // FEAT-26: my tags on a task, my tags and their list filters, and one tag.
 export const taskTagsPath = (taskId: string) => apiPath`/tasks/${taskId}/tags`;
 

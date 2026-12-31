@@ -50,12 +50,12 @@ export type ProjectTab = ProjectStatus;
 
 export const PROJECT_TABS: readonly ProjectTab[] = ["active", "finished", "archived"];
 
-/** FEAT-15b: the projects page as a list (rows) or as boards (columns of cards). */
-export type ProjectsLayout = "list" | "boards";
+/** The projects page as a list (rows), as boards (FEAT-15b, columns of cards) or as a table of tasks (FEAT-27). */
+export type ProjectsLayout = "list" | "boards" | "table";
 
 /** `?view=` → the layout; anything else (or nothing) is the list. */
 export function layoutFromParam(value: string | null | undefined): ProjectsLayout {
-  return value === "boards" ? "boards" : "list";
+  return value === "boards" || value === "table" ? value : "list";
 }
 
 /** `?tab=` → the tab; anything else (or nothing) is Active. */
@@ -63,11 +63,12 @@ export function tabFromParam(value: string | null | undefined): ProjectTab {
   return value === "finished" || value === "archived" ? value : "active";
 }
 
-/** The URL for a tab: Active is the bare `/projects`. */
-export function projectsHref(tab: ProjectTab, view: ProjectsLayout = "list"): string {
+/** The URL for a tab: Active is the bare `/projects`. `from`: the project "This project" goes back to (the table). */
+export function projectsHref(tab: ProjectTab, view: ProjectsLayout = "list", from?: string | null): string {
   const params = new URLSearchParams();
   if (tab !== "active") params.set("tab", tab);
-  if (view === "boards") params.set("view", "boards");
+  if (view !== "list") params.set("view", view);
+  if (view === "table" && from) params.set("from", from);
   const qs = params.toString();
   return qs ? `/projects?${qs}` : "/projects";
 }

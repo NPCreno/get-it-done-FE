@@ -7,6 +7,11 @@ import {
   SORT_DIRS,
   SORT_FIELDS,
   TAG_COLORS,
+  TABLE_COLUMNS,
+  TABLE_DUES,
+  TABLE_GROUPS,
+  TABLE_SORT_FIELDS,
+  TABLE_STATUSES,
   TAG_MATCHES,
   BOARD_SORTS,
   BOARD_STATUS_FILTERS,
@@ -180,6 +185,24 @@ export const TagFilterSchema = z.object({
   match: z.enum(TAG_MATCHES),
 });
 export type TagFilter = z.infer<typeof TagFilterSchema>;
+
+/** FEAT-27 `GET` and `PUT /table-views`: how I left one table (`all` or `project:<id>`). `sort` null is the manual order. */
+export const TableViewSchema = z.object({
+  list: z.string(),
+  filters: z.object({
+    status: z.enum(TABLE_STATUSES),
+    priority: z.array(z.enum(TASK_PRIORITIES)),
+    due: z.array(z.enum(TABLE_DUES)),
+    /** Project ids; `none` is a task without a project. */
+    projects: z.array(z.string()),
+    tags: z.array(z.string()),
+    match: z.enum(TAG_MATCHES),
+  }),
+  group: z.enum(TABLE_GROUPS),
+  sort: z.object({ field: z.enum(TABLE_SORT_FIELDS), dir: z.enum(SORT_DIRS) }).nullable(),
+  columns: z.array(z.object({ id: z.enum(TABLE_COLUMNS), width: z.number().int().nullable(), hidden: z.boolean() })),
+});
+export type TableView = z.infer<typeof TableViewSchema>;
 
 export const TagsSchema = z.object({ tags: z.array(TagSchema), filters: z.array(TagFilterSchema) });
 export type Tags = z.infer<typeof TagsSchema>;

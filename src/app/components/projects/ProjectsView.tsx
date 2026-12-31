@@ -15,9 +15,11 @@ import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import { takeFlashToast } from "@/lib/flashToast";
 import { useTrashUndo } from "@/app/components/trash/useTrashUndo";
 import { loadStateOf } from "@/lib/query/loadState";
-import { useProjectsOverview } from "@/lib/query/queries";
+import { useProjectsOverview, useSessionUserId } from "@/lib/query/queries";
 import BoardsView from "@/app/components/boards/BoardsView";
-import { BOARD_COPY } from "@/lib/boards";
+import AllTasksTable from "@/app/components/table/AllTasksTable";
+import { ScopeTabs, ViewTabs } from "@/app/components/table/ViewTabs";
+import { projectHref, writeProjectView } from "@/lib/projectView";
 import ProjectEditorDialog from "./ProjectEditorDialog";
 import { HEADING, ProjectList } from "./ProjectRow";
 import {
@@ -58,6 +60,8 @@ export default function ProjectsView() {
   const params = useSearchParams();
   const tab = tabFromParam(params?.get("tab"));
   const layout = layoutFromParam(params?.get("view"));
+  const from = params?.get("from") || null;
+  const me = useSessionUserId() ?? "";
 
   const query = useProjectsOverview();
   const state = loadStateOf(query, isEmptyOverview);
@@ -80,17 +84,15 @@ export default function ProjectsView() {
 
   const setTab = (next: string) => {
     const t = tabFromParam(next);
-    if (t !== tab) router.replace(projectsHref(t, layout), { scroll: false });
+    if (t !== tab) router.replace(projectsHref(t, layout, from), { scroll: false });
   };
-  const setLayout = (next: string) => {
-    const l: ProjectsLayout = next === "boards" ? "boards" : "list";
-    if (l !== layout) router.replace(projectsHref(tab, l), { scroll: false });
-  };
+  const setLayout = (next: ProjectsLayout) => router.replace(projectsHref(tab, next), { scroll: false });
 
   const retry = () => void query.refetch();
   const data = state.status === "ready" || state.status === "empty" ? state.data : null;
   const ownEmpty = !!data && data.projects.length === 0;
   const subtitle = data && !ownEmpty ? projectsSubtitle(data.counts) : null;
+  const table = layout === "table" && !!data;
   const anyBoards = !!data && (!ownEmpty || data.shared.length > 0);
 
   return (
@@ -100,7 +102,7 @@ export default function ProjectsView() {
         className={`flex flex-col gap-6 font-body text-base leading-6 ${pageIn.active ? PAGE_IN_CLASS : ""}`}
         onAnimationEnd={pageIn.onAnimationEnd}
       >
-        {state.status !== "loading" && (
+        {state.status !== "loading" && !table && (
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="flex flex-col gap-1.5">
               <h1 ref={headingRef} tabIndex={-1} className={`${TITLE} outline-none`}>
@@ -110,16 +112,7 @@ export default function ProjectsView() {
             </div>
             <div className="flex basis-full flex-wrap items-center gap-3 md:basis-auto">
               {anyBoards && (
-                <Tabs
-                  label="Show projects as"
-                  items={[
-                    { value: "list", label: BOARD_COPY.listTab },
-                    { value: "boards", label: BOARD_COPY.boardsTab },
-                  ]}
-                  value={layout}
-                  onValueChange={setLayout}
-                  tabClassName="px-[14px]"
-                />
+                <ViewTabs value={layout} onChange={setLayout} />
               )}
               {!ownEmpty && (
                 <Button className="flex-1 md:flex-none" onClick={() => projectEditor.open()}>
@@ -139,7 +132,7 @@ export default function ProjectsView() {
           <LoadError widget="your projects" failure={state.refreshFailure} onRetry={retry} retrying={query.isFetching} variant="compact" />
         )}
 
-        {data && ownEmpty && (
+        {data && ownEmpty && !table && (
           <EmptyState
             icon={<Folder strokeWidth={2} />}
             title={EMPTY_COPY.title}
@@ -156,6 +149,29 @@ export default function ProjectsView() {
         {data && layout === "list" && !ownEmpty && <OwnProjects data={data} tab={tab} now={now} onTab={setTab} />}
 
         {data && layout === "list" && <SharedProjects data={data} tab={tab} now={now} />}
+
+        {table && (
+          <AllTasksTable
+            data={data}
+            tab={tab}
+            toast={toast}
+            titleClass={TITLE}
+            lead={
+              <>
+                <ViewTabs value="table" onChange={setLayout} />
+                {from ? (
+                  <ScopeTabs
+                    all
+                    onChange={() => {
+                      writeProjectView(me, from, "table");
+                      router.push(projectHref(from, "table"));
+                    }}
+                  />
+                ) : null}
+              </>
+            }
+          />
+        )}
 
         {data && layout === "boards" && anyBoards && (
           <>

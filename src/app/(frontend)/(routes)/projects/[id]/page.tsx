@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { useParams } from "next/navigation";
 import ProjectPageView from "@/app/components/projects/ProjectPageView";
 
@@ -6,5 +7,10 @@ import ProjectPageView from "@/app/components/projects/ProjectPageView";
 export default function ProjectPage() {
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === "string" ? params.id : "";
-  return <ProjectPageView key={id} projectId={id} />;
+  // The view lives in `?view=` (useSearchParams).
+  return (
+    <Suspense fallback={null}>
+      <ProjectPageView key={id} projectId={id} />
+    </Suspense>
+  );
 }

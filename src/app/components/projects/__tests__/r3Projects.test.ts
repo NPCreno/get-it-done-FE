@@ -71,6 +71,9 @@ describe("tabs", () => {
 
   it("FEAT-15b: ?view=boards picks the Boards layout and the href keeps both", () => {
     expect(layoutFromParam("boards")).toBe("boards");
+    expect(layoutFromParam("table")).toBe("table");
+    expect(projectsHref("active", "table", "p1")).toBe("/projects?view=table&from=p1");
+    expect(projectsHref("active", "boards", "p1")).toBe("/projects?view=boards");
     expect(layoutFromParam(null)).toBe("list");
     expect(layoutFromParam("grid")).toBe("list");
     expect(projectsHref("active", "boards")).toBe("/projects?view=boards");

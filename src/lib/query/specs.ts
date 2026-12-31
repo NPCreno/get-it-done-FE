@@ -5,6 +5,7 @@ import {
   getStarredTasks,
   getTaggedTasks,
   getTags,
+  getTableViews,
   getTaskSorts,
   getStreakCount,
   getTaskCompletionTrend,
@@ -88,6 +89,12 @@ export const starredSpec = (id: string, tz: string) => ({
 export const sortsSpec = (id: string) => ({
   queryKey: qk.taskSorts(id),
   queryFn: async ({ signal }: Ctx) => unwrap(await getTaskSorts({ signal })),
+});
+
+/** FEAT-27 how I left every table. The user is the token; `id` only scopes the cache. */
+export const tableViewsSpec = (id: string) => ({
+  queryKey: qk.tableViews(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getTableViews({ signal })),
 });
 
 /** FEAT-26 my tags and tag filters. The user is the token; `id` only scopes the cache. */

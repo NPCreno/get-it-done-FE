@@ -32,6 +32,7 @@ export function StarButton({
   onToggle,
   size = "row",
   className,
+  tabIndex,
 }: {
   taskId: string;
   title: string;
@@ -39,6 +40,7 @@ export function StarButton({
   onToggle: () => void;
   size?: "row" | "editor";
   className?: string;
+  tabIndex?: number;
 }) {
   const icon = useRef<HTMLSpanElement>(null);
   const pressed = useRef(false);
@@ -58,6 +60,7 @@ export function StarButton({
     <button
       type="button"
       data-star={taskId}
+      tabIndex={tabIndex}
       aria-pressed={starred}
       aria-label={starLabel(starred, title)}
       onClick={(e) => {
