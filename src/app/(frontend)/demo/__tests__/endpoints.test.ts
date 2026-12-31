@@ -64,6 +64,12 @@ const ALLOW: Record<string, string> = {
   revokeApiToken: "account settings are not in the demo",
   // FEAT-09 shared tasks (taskRequests.ts)
   setTaskAssignee: "assignment needs a shared project; not in the demo",
+  // FEAT-26 managing tags
+  updateTag: "managing tags is in Settings, which the demo has no route to",
+  mergeTag: "managing tags is in Settings, which the demo has no route to",
+  deleteTag: "managing tags is in Settings, which the demo has no route to",
+  getTaggedTasks: "a tag's tasks open from Settings, which the demo has no route to",
+  taggedSpec: "a tag's tasks open from Settings, which the demo has no route to",
   // FEAT-15 boards
   boardFiltersSpec: "boards are on the projects page, not the dashboard",
   getBoardFilters: "boards are on the projects page, not the dashboard",
@@ -119,6 +125,7 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   streakSpec: () => [U, "Asia/Manila"],
   starredSpec: () => [U, "Asia/Manila"],
   sortsSpec: () => [U],
+  tagsSpec: () => [U],
   todaySpec: () => [U, "Asia/Manila", "2026-11-16"],
   monthSpec: () => [U, "2026-11", "Asia/Manila"],
   // taskRequests.ts
@@ -140,6 +147,9 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   getTaskSorts: () => [],
   saveTaskSort: (i) => [{ list: "today", field: "manual", dir: "asc", order: [i.task] }],
   setTaskStar: (i) => [i.task, true],
+  getTags: () => [],
+  setTaskTags: (i) => [i.task, ["errand"]],
+  saveTagFilter: () => [{ list: "today", tags: [], match: "all" }],
   getToday: () => [U, "Asia/Manila"],
   getMonth: () => [U, "2026-11", "Asia/Manila"],
   updateTaskStatus: (i) => [i.task, "Complete"],

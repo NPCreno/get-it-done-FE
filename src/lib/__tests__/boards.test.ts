@@ -15,6 +15,7 @@ import {
   matchesFilters,
   moveAnnouncement,
   moveInLists,
+  openCountText,
   shownText,
   sortCards,
   subtaskText,
@@ -189,5 +190,19 @@ describe("moving", () => {
     const r = moveInLists(order, other, { task_id: "b" }, {});
     expect(r.from.map((t) => t.task_id)).toEqual(["a", "c"]);
     expect(r.to.map((t) => t.task_id)).toEqual(["b", "x"]);
+  });
+});
+
+describe("FEAT-26 the tag filter", () => {
+  it("joins the other filters, and a column says 1 of 3 open", () => {
+    const cards = [task({ task_id: "a", tags: ["e"], priority: "High" }), task({ task_id: "b", tags: ["e", "h"] }), task({ task_id: "c" })];
+    const ids = (tags: string[], match: "all" | "any", saved = DEFAULT_BOARD_FILTERS) =>
+      boardView(cards, saved, ctx, new Map(), { tags, match }).open.map((t) => t.task_id);
+    expect(ids(["e", "h"], "all")).toEqual(["b"]);
+    expect(ids(["e", "h"], "any")).toEqual(["a", "b"]);
+    expect(ids(["e"], "all", { filters: { ...DEFAULT_FILTER_SET, priority: ["High"] }, sort: "manual" })).toEqual(["a"]);
+    const v = boardView(cards, DEFAULT_BOARD_FILTERS, ctx, new Map(), { tags: ["h"], match: "all" });
+    expect([v.filtered, v.openTotal, openCountText(v.openTotal, v.open.length)]).toEqual([true, 3, "1 of 3 open"]);
+    expect(openCountText(3)).toBe("3 open");
   });
 });

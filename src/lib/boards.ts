@@ -8,6 +8,7 @@ import type {
 } from "@/app/contracts/enums";
 import type { BoardFilterSet, BoardFilters } from "@/app/contracts/responses";
 import { pinStarred, splitStarred } from "@/lib/stars";
+import { NO_TAG_FILTER, passesTags, type PickedTags } from "@/lib/tags";
 import { dayOffset, localParts } from "@/lib/whenLabel";
 import type { RepeatInfo } from "@/app/contracts/responses";
 import { repeatFinished, repeatMatches, splitRepeating, type RepeatRow } from "@/lib/repeating";
@@ -31,6 +32,8 @@ export interface BoardTask {
   user_id?: string;
   /** FEAT-22: my own star: pinned on top of the column. */
   starred?: boolean;
+  /** FEAT-26: the ids of my own tags. */
+  tags?: readonly string[];
 }
 
 export interface BoardCtx {
@@ -224,23 +227,25 @@ export function boardView<T extends BoardTask>(
   all: readonly T[],
   saved: BoardFilters,
   ctx: BoardCtx,
-  holdOpen: ReadonlyMap<string, TaskStatus> = new Map()
+  holdOpen: ReadonlyMap<string, TaskStatus> = new Map(),
+  /** FEAT-26: my tag filter of this board. */
+  tags: PickedTags = NO_TAG_FILTER
 ): BoardView<T> {
   // FEAT-25: a repeat whose N times are all done sits with the completed cards, once its message has been shown.
   const { plain: tasks, repeating: repeatingAll } = splitRepeating(all, (t) => repeatFinished(t) && !holdOpen.has(t.task_id));
   const today = localToday(ctx);
-  const repeating = repeatingAll.filter((t) => repeatMatches(t, saved.filters, { today, userId: ctx.userId }));
+  const repeating = repeatingAll.filter((t) => passesTags(t, tags) && repeatMatches(t, saved.filters, { today, userId: ctx.userId }));
   const isOpen = (t: T) => t.status !== "Complete" || holdOpen.has(t.task_id);
   // A card held for its done moment is filtered with the status it had before the tick (an explicit
   // Overdue stays Overdue), so the animation plays.
   const pass = (t: T) => {
     const before = holdOpen.get(t.task_id);
-    return matchesFilters(before && t.status === "Complete" ? { ...t, status: before } : t, saved.filters, ctx);
+    return passesTags(t, tags) && matchesFilters(before && t.status === "Complete" ? { ...t, status: before } : t, saved.filters, ctx);
   };
   const openAll = tasks.filter(isOpen);
   const open = pinStarred(sortCards(openAll.filter(pass), saved.sort));
   const done = tasks.filter((t) => !isOpen(t) && pass(t));
-  const filtered = activeFilterCount(saved.filters) > 0;
+  const filtered = activeFilterCount(saved.filters) > 0 || tags.tags.length > 0;
   return {
     open,
     done,
@@ -253,7 +258,8 @@ export function boardView<T extends BoardTask>(
   };
 }
 
-export const openCountText = (n: number) => `${n} open`;
+/** "7 open"; while a filter is on, "3 of 7 open". */
+export const openCountText = (n: number, shown = n) => (shown === n ? `${n} open` : `${shown} of ${n} open`);
 export const shownText = (shown: number, total: number) => `${shown} of ${total} shown`;
 export const completedText = (n: number) => `Completed (${n})`;
 

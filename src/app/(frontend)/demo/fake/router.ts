@@ -161,6 +161,10 @@ export const ROUTES: readonly Route[] = [
   // FEAT-23 list sorts.
   r("GET", "/tasks/sorts", (c) => envelope(c.store.sorts, "Sorts fetched successfully")),
   r("PUT", "/tasks/sorts", (c) => fromOut(crud.saveSort(c.store, c.body))),
+  // FEAT-26 tags (managing them is in Settings, which the demo has no route to).
+  r("GET", "/tags", (c) => envelope(crud.allTags(c.store), "Tags fetched successfully")),
+  r("PUT", "/tags/filters", (c) => fromOut(crud.saveTagFilter(c.store, c.body))),
+  r("PUT", "/tasks/:taskId/tags", (c) => fromOut(crud.setTags(c.store, c.params.taskId, c.body))),
   r("POST", "/tasks/create", (c) => fromOut(crud.createTask(c.store, c.clock, c.body))),
   r("POST", "/tasks/createSubTask", (c) => fromOut(crud.createSubTask(c.store, c.clock, c.body))),
   r("PATCH", "/tasks/update-task-status/:taskId/status/:status", (c) => {

@@ -1,9 +1,11 @@
 "use client";
 import { Folder, Plus } from "lucide-react";
 import type { QuickProject } from "@/lib/quickAdd";
+import { TagDot } from "@/app/components/tags/TaskTags";
+import type { Tag } from "@/app/contracts/responses";
 import { cn } from "@/lib/utils";
 
-export type Suggestion = { kind: "project"; project: QuickProject } | { kind: "create"; name: string };
+export type Suggestion = { kind: "project"; project: QuickProject } | { kind: "create"; name: string } | { kind: "tag"; tag: Tag };
 
 export const optionId = (listId: string, i: number) => `${listId}-${i}`;
 
@@ -39,7 +41,7 @@ export default function ProjectSuggestions({
     <ul
       id={id}
       role="listbox"
-      aria-label="Projects"
+      aria-label={items[0]?.kind === "tag" ? "Tags" : "Projects"}
       className={cn(
         "max-md:flex max-md:gap-2 max-md:overflow-x-auto max-md:pb-1",
         "md:absolute md:inset-x-0 md:top-full md:z-10 md:mt-1 md:rounded-control md:border md:border-border md:bg-surface-raised md:p-1 md:shadow-raised"
@@ -49,7 +51,7 @@ export default function ProjectSuggestions({
         // The box handles the keys (aria-activedescendant).
         // eslint-disable-next-line jsx-a11y/click-events-have-key-events
         <li
-          key={s.kind === "project" ? s.project.project_id : "create"}
+          key={s.kind === "project" ? s.project.project_id : s.kind === "tag" ? s.tag.id : "create"}
           id={optionId(id, i)}
           role="option"
           aria-selected={i === active}
@@ -75,6 +77,16 @@ export default function ProjectSuggestions({
                   {s.project.open} {s.project.open === 1 ? "task" : "tasks"}
                 </span>
               ) : null}
+            </>
+          ) : s.kind === "tag" ? (
+            <>
+              <TagDot color={s.tag.color} />
+              <span className="min-w-0 truncate max-md:max-w-[180px]">
+                <Match title={s.tag.name} query={query} />
+              </span>
+              <span className="ml-auto shrink-0 text-xs text-secondary max-md:sr-only">
+                {s.tag.count} {s.tag.count === 1 ? "task" : "tasks"}
+              </span>
             </>
           ) : (
             <>

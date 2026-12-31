@@ -1,10 +1,11 @@
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { FileText, Folder, Loader2, Search, SquareCheck } from "lucide-react";
+import { FileText, Folder, Loader2, Search, SquareCheck, Tag } from "lucide-react";
 import { Dialog as Root, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
 import { Button } from "@/app/components/ui/button";
 import { LAYER } from "@/app/components/ui/layers";
+import { useTags } from "@/lib/query/tags";
 import { useGlobalSearch } from "@/lib/query/search";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +28,7 @@ const optionId = (key: string) => `global-search-opt-${key.replace(/[^A-Za-z0-9_
 const GROUP_ICONS: Record<SearchGroup, React.ReactNode> = {
   pages: <FileText aria-hidden="true" className="size-4" strokeWidth={2} />,
   projects: <Folder aria-hidden="true" className="size-4" strokeWidth={2} />,
+  tags: <Tag aria-hidden="true" className="size-4" strokeWidth={2} />,
   tasks: <SquareCheck aria-hidden="true" className="size-4" strokeWidth={2} />,
 };
 
@@ -63,11 +65,12 @@ export default function GlobalSearch() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  const { tags } = useTags();
   const typed = normalizeQuery(raw);
   const searching = typed.length >= SEARCH_RULES.queryMin;
   const items = React.useMemo(
-    () => (searching ? buildItems(typed, enabled ? query.data : undefined) : ALL_PAGES),
-    [searching, typed, enabled, query.data]
+    () => (searching ? buildItems(typed, enabled ? query.data : undefined, tags) : ALL_PAGES),
+    [searching, typed, enabled, query.data, tags]
   );
   // A new list starts at its first row.
   React.useEffect(() => setActive(items.length ? 0 : -1), [items]);
@@ -103,7 +106,7 @@ export default function GlobalSearch() {
   const failed = searching && query.isError && !query.data;
   const empty = searching && !pending && !failed && items.length === 0;
 
-  const groups = (["pages", "projects", "tasks"] as SearchGroup[])
+  const groups = (["pages", "projects", "tags", "tasks"] as SearchGroup[])
     .map((g) => ({ group: g, rows: items.map((it, index) => ({ it, index })).filter((r) => r.it.group === g) }))
     .filter((g) => g.rows.length > 0);
 

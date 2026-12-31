@@ -58,6 +58,19 @@ export const tasksStarredPath = () => "/tasks/starred";
 // FEAT-23: my sort of each task list (GET all, PUT one).
 export const taskSortsPath = () => "/tasks/sorts";
 
+// FEAT-26: my tags on a task, my tags and their list filters, and one tag.
+export const taskTagsPath = (taskId: string) => apiPath`/tasks/${taskId}/tags`;
+
+export const tagsPath = () => "/tags";
+
+export const tagFiltersPath = () => "/tags/filters";
+
+export const tagPath = (tagId: string) => apiPath`/tags/${tagId}`;
+
+export const tagMergePath = (tagId: string) => apiPath`/tags/${tagId}/merge`;
+
+export const tagTasksPath = (tagId: string) => apiPath`/tags/${tagId}/tasks`;
+
 // FEAT-15 boards: a task's place on a board (same call moves it to another board), and my saved board filters.
 /** FEAT-25: how one task repeats. */
 export const taskRepeatPath = (taskId: string) => apiPath`/tasks/${taskId}/repeat`;

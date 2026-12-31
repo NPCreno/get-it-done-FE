@@ -3,13 +3,16 @@ import {
   CreateSubTaskRequestSchema,
   CreateTaskRequestSchema,
   SaveSortRequestSchema,
+  SaveTagFilterRequestSchema,
+  SetTaskTagsRequestSchema,
   StarTaskRequestSchema,
   UpdateRepeatRequestSchema,
   UpdateTaskRequestSchema,
 } from "@/app/contracts/requests";
 import type { TaskStatus } from "@/app/contracts/enums";
 import { withSort } from "@/lib/taskSort";
-import type { ListSort, TaskRepeat } from "@/app/contracts/responses";
+import { nextTagColor, tagKey, withFilter } from "@/lib/tags";
+import type { ListSort, TagFilter, Tags, TaskRepeat } from "@/app/contracts/responses";
 import { parseRule, repeatDates } from "@/lib/repeatRule";
 import { localDate } from "@/lib/repeating";
 import { DAY_MS, iso, utcDay, type Clock } from "./clock";
@@ -85,6 +88,7 @@ export function taskView(store: DemoStore, t: TaskRow) {
     completedAt: t.completedAt === null ? null : iso(t.completedAt),
     starred: !!t.starredAt,
     starredAt: t.starredAt ? iso(t.starredAt) : null,
+    tags: t.tags ?? [],
   };
 }
 
@@ -239,6 +243,7 @@ export function createTask(store: DemoStore, clock: Clock, body: unknown): Out<R
     rrule: v.repeat?.rrule ?? null,
     subtasks: [],
   };
+  if (v.tags) row.tags = tagIds(store, v.tags);
   setStatus(row, v.status, now);
   store.tasks.push(row);
   return good(taskView(store, row), "Task created successfully");
@@ -299,6 +304,46 @@ export function setStar(store: DemoStore, clock: Clock, taskId: string, body: un
     { task_id: row.task_id, template_id: row.template_id, starred: at !== null, starredAt: at === null ? null : iso(at) },
     "Star updated"
   );
+}
+
+/** FEAT-26: the ids of these names; a name that is no tag yet becomes one. */
+function tagIds(store: DemoStore, names: readonly string[]): string[] {
+  const ids = names.map((name) => {
+    let tag = store.tags.find((t) => tagKey(t.name) === tagKey(name));
+    if (!tag) {
+      tag = { id: `demo-tag-${store.tags.length + 1}`, name, color: nextTagColor(store.tags.map((t) => t.color)) };
+      store.tags.push(tag);
+    }
+    return tag.id;
+  });
+  return [...new Set(ids)];
+}
+
+export function allTags(store: DemoStore): Tags {
+  const count = (id: string) => store.tasks.filter((t) => t.status !== "Complete" && t.tags?.includes(id)).length;
+  return {
+    tags: store.tags.map((t) => ({ ...t, count: count(t.id) })).sort((a, b) => a.name.localeCompare(b.name)),
+    filters: store.tagFilters,
+  };
+}
+
+export function setTags(store: DemoStore, taskId: string, body: unknown): Out<Record<string, unknown>> {
+  if (store.retired) return RETIRED;
+  const p = parse(SetTaskTagsRequestSchema, body);
+  if (!("value" in p)) return p;
+  const row = findTask(store, taskId);
+  if (!row) return NO_TASK;
+  const tags = tagIds(store, p.value.tags);
+  for (const t of store.tasks) if (t === row || (row.template_id !== null && t.template_id === row.template_id)) t.tags = tags;
+  return good({ task_id: row.task_id, template_id: row.template_id, tags }, "Tags updated");
+}
+
+export function saveTagFilter(store: DemoStore, body: unknown): Out<TagFilter> {
+  if (store.retired) return RETIRED;
+  const p = parse(SaveTagFilterRequestSchema, body);
+  if (!("value" in p)) return p;
+  store.tagFilters = withFilter(store.tagFilters, p.value);
+  return good(p.value, "Tag filter saved");
 }
 
 /** FEAT-23: one list's sort; `order` left out keeps the saved one. */

@@ -75,7 +75,7 @@ export const SmartField = React.forwardRef<HTMLTextAreaElement, SmartFieldProps>
               const part = parsed.parts.find((p) => p.end === el.selectionEnd);
               if (!part) return;
               e.preventDefault();
-              smart.undo(part.kind);
+              smart.undo(part.kind, part.tag);
             }
           }}
           className={cn(

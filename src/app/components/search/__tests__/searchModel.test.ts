@@ -122,6 +122,15 @@ describe("buildItems", () => {
     expect(buildItems("today", undefined).map((i) => i.href)).toEqual(["/dashboard"]);
   });
 
+  it("FEAT-26 finds my tags, with or without #, and opens the tag's page", () => {
+    const tags = [{ id: "t1", name: "errand", color: "orange" as const, count: 3 }];
+    for (const q of ["erra", "#erra"]) {
+      const found = buildItems(q, undefined, tags).filter((i) => i.group === "tags");
+      expect(found.map((i) => i.href)).toEqual(["/tags/t1"]);
+    }
+    expect(buildItems("milk", undefined, tags)).toEqual([]);
+  });
+
   it("every page link is a real signed-in route", () => {
     for (const p of SEARCH_PAGES) expect(p.href.startsWith("/")).toBe(true);
   });

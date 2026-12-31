@@ -7,6 +7,7 @@ import { useSharedProjects } from "@/lib/query/chat";
 import { useProjectsOverview } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
 import { RepeatField } from "@/app/components/repeating/RepeatField";
+import { TagsField } from "@/app/components/tags/TagsField";
 import AssigneeSelect from "./AssigneeSelect";
 import { selectableProjects } from "./assignee";
 import type { TaskEditor } from "./useTaskEditor";
@@ -78,6 +79,7 @@ export default function TaskEditorDialog({
           onPendingChange={setAssigneePending}
         />
       }
+      tagsField={<TagsField value={values.tags ?? []} onChange={(names) => setFieldValue("tags", names)} disabled={editor.isLoading} />}
       star={editor.task ? <EditorStar task={editor.task} /> : null}
       starNote={
         editor.task ? (

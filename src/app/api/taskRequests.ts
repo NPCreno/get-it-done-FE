@@ -14,6 +14,12 @@ import {
   taskStatusPath,
   tasksStarredPath,
   taskSortsPath,
+  taskTagsPath,
+  tagFiltersPath,
+  tagMergePath,
+  tagPath,
+  tagTasksPath,
+  tagsPath,
   todayPath,
 } from "./paths";
 import {
@@ -28,6 +34,10 @@ import {
   StarResultSchema,
   ListSortSchema,
   StreakSchema,
+  TagFilterSchema,
+  TagSchema,
+  TagsSchema,
+  TaskTagsResultSchema,
   TaskListItemSchema,
   TaskRepeatSchema,
   TodaySchema,
@@ -40,6 +50,12 @@ import {
   StarTaskRequestSchema,
   SaveSortRequestSchema,
   type SaveSortRequest,
+  MergeTagRequestSchema,
+  SaveTagFilterRequestSchema,
+  type SaveTagFilterRequest,
+  SetTaskTagsRequestSchema,
+  UpdateTagRequestSchema,
+  type UpdateTagRequest,
   MoveTaskRequestSchema,
   type MoveTaskRequest,
   UpdateRepeatRequestSchema,
@@ -158,6 +174,61 @@ export const saveTaskSort = (body: SaveSortRequest, opts?: CallOptions & { asUse
     signal: opts?.signal,
     timeoutMs: opts?.timeoutMs,
     fallbackError: "Failed to save the sort",
+  });
+
+/** FEAT-26: my tags with their open task counts, and each list's tag filter; an older backend answers 404. */
+export const getTags = (opts?: { signal?: AbortSignal }) =>
+  apiClient(tagsPath(), { schema: TagsSchema, signal: opts?.signal, fallbackError: "Failed to load your tags" });
+
+/** FEAT-26: replaces my tags on a task (on a repeating one, on its series). */
+export const setTaskTags = (taskId: string, tags: string[]) =>
+  apiClient(taskTagsPath(taskId), {
+    method: "PUT",
+    body: { tags },
+    requestSchema: SetTaskTagsRequestSchema,
+    schema: TaskTagsResultSchema,
+    fallbackError: "Failed to save the tags",
+  });
+
+export const saveTagFilter = (body: SaveTagFilterRequest, opts?: CallOptions & { asUser?: string }) =>
+  apiClient(tagFiltersPath(), {
+    method: "PUT",
+    body,
+    asUser: opts?.asUser,
+    requestSchema: SaveTagFilterRequestSchema,
+    schema: TagFilterSchema,
+    timeoutMs: opts?.timeoutMs,
+    fallbackError: "Failed to save the tag filter",
+  });
+
+export const updateTag = (tagId: string, body: UpdateTagRequest) =>
+  apiClient(tagPath(tagId), {
+    method: "PATCH",
+    body,
+    requestSchema: UpdateTagRequestSchema,
+    schema: TagSchema,
+    fallbackError: "Failed to change the tag",
+  });
+
+export const mergeTag = (tagId: string, into: string) =>
+  apiClient(tagMergePath(tagId), {
+    method: "POST",
+    body: { into },
+    requestSchema: MergeTagRequestSchema,
+    expect: "none",
+    fallbackError: "Failed to merge the tags",
+  });
+
+export const deleteTag = (tagId: string) =>
+  apiClient(tagPath(tagId), { method: "DELETE", expect: "none", fallbackError: "Failed to delete the tag" });
+
+/** FEAT-26: every unfinished task with the tag, across projects, in the starred list's shape. */
+export const getTaggedTasks = (tagId: string, tz: string, opts?: { signal?: AbortSignal }) =>
+  apiClient(tagTasksPath(tagId), {
+    query: { tz },
+    schema: StarredTaskSchema.array(),
+    signal: opts?.signal,
+    fallbackError: "Failed to load the tagged tasks",
   });
 
 export const getDashboardData = (userId: string, startDate: string, endDate: string, opts?: { signal?: AbortSignal }) =>

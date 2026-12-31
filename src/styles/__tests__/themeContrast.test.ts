@@ -588,3 +588,18 @@ describe("RD-5 wrap up the day and month in review tokens", () => {
     }
   });
 });
+
+describe("FEAT-26 tag dots", () => {
+  const blocks = [...css.matchAll(/([^{}]*)\{([^}]*--tag-red:[^}]*)\}/g)];
+  it("each color is seen on the card and the page of every theme (3:1)", () => {
+    expect(blocks).toHaveLength(2);
+    for (const [, selector, body] of blocks) {
+      const mode = /data-mode="?dark/.test(selector) ? "dark" : "light";
+      const dots = [...body.matchAll(/--tag-(\w+):\s*(#[0-9A-Fa-f]{6})/g)];
+      expect(dots).toHaveLength(8);
+      for (const theme of THEMES) for (const [, name, hex] of dots) for (const bg of ["card", "page"]) {
+        expect(contrast(hex, tokens(theme, mode)[bg]), `${name} on ${theme} ${mode} ${bg}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+});

@@ -14,6 +14,7 @@ import type { BoardFilters, ProjectTask } from "@/app/contracts/responses";
 import type { useToastController } from "@/hooks/useToastController";
 import {
   BOARD_COPY,
+  DEFAULT_FILTER_SET,
   activeFilterCount,
   completedText,
   filterChips,
@@ -27,6 +28,8 @@ import { pinnedView, starKeyOf } from "@/lib/stars";
 import { cn } from "@/lib/utils";
 import InlineQuickAdd from "@/app/components/quickAdd/InlineQuickAdd";
 import { BoardCard, DoneCard, type CardActions } from "./BoardCard";
+import { useListTags, type ListTagsApi } from "@/app/components/tags/TagFilter";
+import { boardTagList } from "@/lib/tags";
 import { BoardFiltersPanel } from "./BoardFiltersPanel";
 import { DONE_SETTLE_MS } from "@/app/components/projects/projectPage";
 import { FINISHED_MS, finishesNow } from "@/lib/repeating";
@@ -43,6 +46,8 @@ export interface BoardMeta {
 export interface ColumnProps {
   board: BoardMeta;
   view: BoardView<ProjectTask> | null;
+  /** Every task of the board, for the tag counts. */
+  tasks: readonly ProjectTask[];
   loadFailure: Parameters<typeof LoadError>[0]["failure"] | null;
   onRetry: () => void;
   retrying: boolean;
@@ -78,7 +83,8 @@ export function BoardColumn(p: ColumnProps) {
   const autoOpen = !!view?.filtered && view.open.length === 0 && view.done.length > 0;
   const showDone = showDoneChoice ?? autoOpen;
   // A new filter goes back to the automatic state.
-  const filterKey = JSON.stringify(filters.filters);
+  const tags = useListTags(boardTagList(board.project_id), p.tasks);
+  const filterKey = JSON.stringify([filters.filters, tags.picked]);
   const [seenFilters, setSeenFilters] = useState(filterKey);
   if (seenFilters !== filterKey) {
     setSeenFilters(filterKey);
@@ -90,8 +96,16 @@ export function BoardColumn(p: ColumnProps) {
   const pins = pinnedView(view?.open ?? [], allPinned);
   const listRef = useRef<HTMLUListElement | null>(null);
   useStarSlide(listRef, starKeyOf(view?.open ?? []));
-  const count = activeFilterCount(filters.filters);
-  const chips = filterChips(filters.filters);
+  const count = activeFilterCount(filters.filters) + tags.picked.tags.length;
+  const chips = [
+    ...filterChips(filters.filters).map((c) => ({
+      label: c.label,
+      remove: () => p.onFilters({ ...filters, filters: withoutChip(filters.filters, c.key) }),
+    })),
+    ...tags.tags
+      .filter((t) => tags.picked.tags.includes(t.id))
+      .map((t) => ({ label: `#${t.name}`, remove: () => tags.set({ ...tags.picked, tags: tags.picked.tags.filter((id) => id !== t.id) }) })),
+  ];
   const headingId = `board-h-${board.project_id}`;
   const statusError = (m: string) => p.toast.error("Something Went Wrong", m);
 
@@ -108,7 +122,7 @@ export function BoardColumn(p: ColumnProps) {
       {phone ? filterLabel : count ? <span className="sr-only">{count}</span> : null}
     </Button>
   );
-  const panel = <BoardFiltersPanel boardTitle={board.title} value={filters} shared={board.shared} onChange={p.onFilters} disabled={!p.filtersReady} />;
+  const panel = <BoardFiltersPanel boardTitle={board.title} value={filters} shared={board.shared} onChange={p.onFilters} disabled={!p.filtersReady} tags={tags} />;
 
   const card = (task: ProjectTask) => (
     <BoardCard
@@ -140,7 +154,7 @@ export function BoardColumn(p: ColumnProps) {
               {board.title}
             </Link>
           </h2>
-          {view ? <span className="text-sm leading-5 text-secondary">{openCountText(view.openTotal)}</span> : null}
+          {view ? <span className="text-sm leading-5 text-secondary">{openCountText(view.openTotal, view.filtered ? view.open.length : undefined)}</span> : null}
           {p.filtersFailed ? (
             <span className="text-sm leading-5 text-secondary">
               {"Filters didn't load. "}
@@ -191,7 +205,7 @@ export function BoardColumn(p: ColumnProps) {
                 <button
                   type="button"
                   aria-label={`Remove filter ${c.label}`}
-                  onClick={() => p.onFilters({ ...filters, filters: withoutChip(filters.filters, c.key) })}
+                  onClick={c.remove}
                   className="inline-flex min-h-7 items-center gap-1 rounded-full bg-accent-subtle px-2.5 text-sm font-bold leading-5 text-accent-text focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
                 >
                   {c.label}
@@ -202,14 +216,17 @@ export function BoardColumn(p: ColumnProps) {
           </ul>
           <div className="flex items-center justify-between text-sm leading-5 text-secondary">
             <span aria-live="polite">{shownText(view.shown, view.total)}</span>
-            <Button variant="text" onClick={() => p.onFilters({ ...filters, filters: { status: [], priority: [], due: [], assignee: "anyone", q: "" } })}>
+            <Button variant="text" onClick={() => {
+                if (tags.on) tags.clear();
+                if (activeFilterCount(filters.filters)) p.onFilters({ ...filters, filters: DEFAULT_FILTER_SET });
+              }}>
               {BOARD_COPY.clear}
             </Button>
           </div>
         </div>
       ) : null}
 
-      {p.archived ? null : <AddTask projectId={board.project_id} title={board.title} toast={p.toast} />}
+      {p.archived ? null : <AddTask projectId={board.project_id} title={board.title} toast={p.toast} tagFilter={tags} />}
 
       {p.loadFailure ? (
         <LoadError widget={`${board.title}'s tasks`} failure={p.loadFailure} onRetry={p.onRetry} retrying={p.retrying} variant="compact" />
@@ -299,7 +316,7 @@ export function BoardColumn(p: ColumnProps) {
 }
 
 /** "Add a task" in place: the button opens a field; Enter adds (and stays open), Esc cancels. FEAT-24: reads dates. */
-function AddTask({ projectId, title, toast }: { projectId: string; title: string; toast: ToastLike }) {
+function AddTask({ projectId, title, toast, tagFilter }: { projectId: string; title: string; toast: ToastLike; tagFilter: ListTagsApi }) {
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   if (!open) {
@@ -324,6 +341,7 @@ function AddTask({ projectId, title, toast }: { projectId: string; title: string
       }}
       onLeaveEmpty={() => setOpen(false)}
       toast={toast}
+      tagFilter={tagFilter}
     />
   );
 }

@@ -8,6 +8,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } fr
 import { Button } from "@/app/components/ui/button";
 import { assigneeAfterProjectChange } from "@/app/components/tasks/assignee";
 import { projectFieldValue, showProjectField } from "@/app/components/tasks/projectFieldRules";
+import { escapesTagList } from "@/app/components/tags/TagsField";
 import { QUICK_COPY } from "@/lib/quickAdd";
 import { cn } from "@/lib/utils";
 import {
@@ -37,6 +38,8 @@ interface taskModalProps {
   sharedProjects?: SharedProjectOption[];
   /** FEAT-09: the Assignee field (it loads the project's members itself). */
   assigneeField?: React.ReactNode;
+  /** FEAT-26: my tags on the task, after Project. */
+  tagsField?: React.ReactNode;
   /** FEAT-22 (editing only): the star at the end of the title line, and the line under it. */
   star?: React.ReactNode;
   starNote?: React.ReactNode;
@@ -87,6 +90,7 @@ export default function TaskModal({
   project,
   sharedProjects = [],
   assigneeField,
+  tagsField,
   star,
   starNote,
   repeatField,
@@ -146,6 +150,9 @@ export default function TaskModal({
       <DialogContent
         overlayClassName={cn(C.overlay, onBack && C.grownOverlay)}
         className={cn(C.content, onBack && C.grown)}
+        onEscapeKeyDown={(e) => {
+          if (escapesTagList(e)) e.preventDefault();
+        }}
         onOpenAutoFocus={(e) => {
           // From quick add the way back comes first in the form; start at the title instead.
           const title = onBack ? formRef.current?.querySelector<HTMLElement>('[data-field="title"] input') : null;
@@ -247,6 +254,8 @@ export default function TaskModal({
             </div>
             ) : null}
           </div>
+
+          {tagsField}
 
           {/* FEAT-09 (not drawn on board 14): the Assignee field on its own row. */}
           {assigneeField}

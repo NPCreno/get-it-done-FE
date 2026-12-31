@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ChevronDown, Ellipsis } from "lucide-react";
 import { StarButton } from "@/app/components/stars/StarButton";
+import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ProjectTask } from "@/app/contracts/responses";
 import type { ITask } from "@/app/interface/ITask";
@@ -168,6 +169,7 @@ function BoardRepeatRow({
               <span aria-label={`Subtasks ${subs}`}>{subs}</span>
             </>
           ) : null}
+          <TaskTags task={task} small />
         </div>
       </div>
       <MissedChip task={task} toast={toast} />

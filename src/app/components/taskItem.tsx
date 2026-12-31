@@ -13,6 +13,7 @@ import { DoneCheck } from './ui/DoneCheck';
 import { doneTitleClasses } from './ui/doneMoment';
 import { StarButton } from './stars/StarButton';
 import { useTaskStar } from './stars/useTaskStar';
+import { TaskTags } from './tags/TaskTags';
 import { PILL_BASE, PILL_PRIORITY, ROW_PRIORITY_EDGE } from './dashboard/dashClasses';
 import { Clock, Repeat } from 'lucide-react';
 import { copyDue } from '@/lib/repeating';
@@ -141,6 +142,7 @@ export function TaskItem({
                   <span className={repeatDue.late ? 'font-semibold' : undefined}>{repeatDue.text}</span>
                 </p>
               )}
+              <TaskTags task={task} className="mt-0.5" />
               {task.description && (
                 <p className="text-xs text-th-ink-faint truncate">
                   {task.description}

@@ -21,6 +21,9 @@ import {
   activeFilterCount,
   toggleValue,
 } from "@/lib/boards";
+import { TagChecklist } from "@/app/components/tags/TagChecklist";
+import type { ListTagsApi } from "@/app/components/tags/TagFilter";
+import { TAG_COPY } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 
 /** How long the search box waits after the last key before it saves. */
@@ -90,12 +93,15 @@ export function BoardFiltersPanel({
   value,
   shared,
   onChange,
+  tags,
   disabled = false,
 }: {
   boardTitle: string;
   value: BoardFilters;
   shared: boolean;
   onChange: (next: BoardFilters) => void;
+  /** FEAT-26: my tag filter of this board. */
+  tags?: ListTagsApi;
   /** The saved filters haven't loaded: nothing can change yet (a change would overwrite them). */
   disabled?: boolean;
 }) {
@@ -196,6 +202,13 @@ export function BoardFiltersPanel({
         </fieldset>
       ) : null}
 
+      {tags?.available ? (
+        <fieldset className="min-w-0">
+          <legend className={LEGEND}>{TAG_COPY.tags}</legend>
+          <TagChecklist tags={tags.tags} counts={tags.counts} picked={tags.picked} onChange={tags.set} />
+        </fieldset>
+      ) : null}
+
       <fieldset>
         <legend className={LEGEND}>{BOARD_COPY.sort}</legend>
         <RadioPills
@@ -211,12 +224,13 @@ export function BoardFiltersPanel({
       <div>
         <Button
           variant="text"
-          disabled={disabled || (activeFilterCount(f) === 0 && !q)}
+          disabled={disabled || (activeFilterCount(f) === 0 && !q && !tags?.on)}
           onClick={() => {
             clearTimeout(timer.current);
             pending.current = null;
             setQ("");
-            set(DEFAULT_FILTER_SET);
+            if (tags?.on) tags.clear();
+            if (activeFilterCount(f) > 0) set(DEFAULT_FILTER_SET);
           }}
         >
           {BOARD_COPY.clearAll}

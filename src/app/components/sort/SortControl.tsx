@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Check, ListFilter } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/shadcn/popover";
 import { Button } from "@/app/components/ui/button";
@@ -14,7 +14,18 @@ import type { ListSortApi } from "./useListSort";
 export const SORT_PHONE_QUERY = "(max-width: 639px)";
 
 /** "Sorted by Due date · soonest first" and the View button with the list's sort (FEAT-23). */
-export function SortControl({ api, onReorder, className }: { api: ListSortApi; onReorder: () => void; className?: string }) {
+export function SortControl({
+  api,
+  onReorder,
+  tags,
+  className,
+}: {
+  api: ListSortApi;
+  onReorder: () => void;
+  /** FEAT-26: the Tags button, left of View. */
+  tags?: ReactNode;
+  className?: string;
+}) {
   const phone = useMediaQuery(SORT_PHONE_QUERY);
   const [open, setOpen] = useState(false);
   const trigger = (
@@ -45,6 +56,8 @@ export function SortControl({ api, onReorder, className }: { api: ListSortApi; o
       <div aria-live="polite" className="sr-only">
         {api.live}
       </div>
+      <div className="flex min-w-0 shrink-0 items-center gap-2">
+      {tags}
       {phone ? (
         <>
           {trigger}
@@ -71,6 +84,7 @@ export function SortControl({ api, onReorder, className }: { api: ListSortApi; o
           </PopoverContent>
         </Popover>
       )}
+      </div>
     </div>
   );
 }

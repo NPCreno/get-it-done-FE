@@ -10,6 +10,7 @@ import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { PinGap } from "@/app/components/stars/PinnedList";
 import { useStarSlide } from "@/app/components/stars/useStarSlide";
+import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ITask } from "@/app/interface/ITask";
 import type { ToastController } from "@/hooks/toastController";
@@ -208,6 +209,7 @@ export function RepeatTaskRow({
                 </button>
               </>
             ) : null}
+            <TaskTags task={task} />
           </div>
         </div>
         <MissedChip task={task} toast={toast} />

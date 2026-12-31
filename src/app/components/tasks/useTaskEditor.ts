@@ -10,9 +10,11 @@ import type { ITaskFormErrors } from "@/app/interface/forms/ITaskFormErrors";
 import type { ITaskFormValues } from "@/app/interface/forms/ITaskFormValues";
 import type { ToastController } from "@/hooks/toastController";
 import { useCreateTask, useSetTaskAssignee, useSetTaskRepeat, useUpdateTask } from "@/lib/query/mutations";
+import { useSetTaskTags, useTags } from "@/lib/query/tags";
 import { settled } from "@/lib/query/unwrap";
 import { draftOf, newDraft, planRepeat, repeatChange, type RepeatContext } from "@/lib/repeatDraft";
 import { localDate } from "@/lib/repeating";
+import { sameTags, tagsOfRow } from "@/lib/tags";
 import { assigneeChange, UNASSIGNED } from "./assignee";
 import { outcomeOf, outcomeOfException, outcomeOfUpdate, showToast, type SaveMode } from "./taskSaveOutcome";
 
@@ -31,6 +33,7 @@ const initialValues = (): ITaskFormValues => ({
   repeat: newDraft("never", localDate()),
   project: "",
   assignee_id: UNASSIGNED,
+  tags: [],
 });
 
 /**
@@ -57,7 +60,7 @@ export interface OpenTaskEditor {
   /** BUG-10: "+ New repeating" opens the creator with Repeat on Daily. */
   recurring?: boolean;
   /** FEAT-24: what quick add understood; the project can still be changed. */
-  prefill?: Pick<ITaskFormValues, "title" | "description" | "priority" | "due_date" | "project_id">;
+  prefill?: Pick<ITaskFormValues, "title" | "description" | "priority" | "due_date" | "project_id" | "tags">;
 }
 
 /**
@@ -71,15 +74,18 @@ export function useTaskEditor(toast: ToastController) {
   const updateTask = useUpdateTask();
   const setAssignee = useSetTaskAssignee();
   const setRepeat = useSetTaskRepeat();
+  const setTags = useSetTaskTags();
+  const { tags: allTags } = useTags();
   const [repeatPart, setRepeatPart] = useState<RepeatPart>(NEW_REPEAT);
   const [attempt, setAttempt] = useState(0);
   // Which opening a schedule was read for; a late answer to an earlier one is dropped.
   const opening = useRef(0);
-  const [session, setSession] = useState<{ open: boolean; mode: SaveMode; task: ITask | null; projectId: string | undefined }>({
+  const [session, setSession] = useState<{ open: boolean; mode: SaveMode; task: ITask | null; projectId: string | undefined; tags: string[] }>({
     open: false,
     mode: "create",
     task: null,
     projectId: undefined,
+    tags: [],
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -113,6 +119,7 @@ export function useTaskEditor(toast: ToastController) {
   const open = useCallback(
     ({ mode, task, projectId, recurring, prefill }: OpenTaskEditor) => {
       const edited = mode === "update" ? task ?? null : null;
+      const tags = edited ? tagsOfRow(edited, allTags).map((t) => t.name) : [];
       resetForm({
         values: edited
           ? {
@@ -124,6 +131,7 @@ export function useTaskEditor(toast: ToastController) {
               due_date: edited.due_date || null,
               project_id: edited.project_id || "",
               assignee_id: edited.assignee_id ?? UNASSIGNED,
+              tags,
             }
           : // R5 (board 14): a new task starts with Priority unset ("Select priority"). UX-06: a new task is
             // always Pending, so the creator has no Status field. UX-08: opened from a project, the task
@@ -138,7 +146,7 @@ export function useTaskEditor(toast: ToastController) {
             },
       });
       setSelectedTaskData(edited);
-      setSession({ open: true, mode, task: edited, projectId });
+      setSession({ open: true, mode, task: edited, projectId, tags });
       setAttempt(0);
       if (edited) void loadRepeat(edited);
       else {
@@ -146,14 +154,14 @@ export function useTaskEditor(toast: ToastController) {
         setRepeatPart(NEW_REPEAT);
       }
     },
-    [resetForm, setSelectedTaskData, loadRepeat]
+    [resetForm, setSelectedTaskData, loadRepeat, allTags]
   );
 
   const close = useCallback(() => {
     opening.current++;
     resetForm({ values: initialValues() }); // values, errors and touched
     setSelectedTaskData(null);
-    setSession({ open: false, mode: "create", task: null, projectId: undefined });
+    setSession({ open: false, mode: "create", task: null, projectId: undefined, tags: [] });
   }, [resetForm, setSelectedTaskData]);
 
   // FEAT-25: the schedule the form describes now, and (editing) what saving would change about it.
@@ -197,7 +205,9 @@ export function useTaskEditor(toast: ToastController) {
             ? await settled(setAssignee.mutateAsync({ taskId, projectId: session.task.project_id, assigneeId: who.assigneeId }))
             : null;
         const repeated = result.ok && change ? await settled(setRepeat.mutateAsync({ taskId, body: change })) : null;
-        const outcome = outcomeOfUpdate(result, { assignee: assigned, repeat: repeated });
+        const picked = values.tags ?? [];
+        const tagged = result.ok && !sameTags(session.tags, picked) ? await settled(setTags.mutateAsync({ taskId, tags: picked })) : null;
+        const outcome = outcomeOfUpdate(result, { assignee: assigned, repeat: repeated, tags: tagged });
         showToast(toast, outcome.toast);
         if (outcome.close) close();
         return;

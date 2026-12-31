@@ -103,6 +103,7 @@ export function toCreateTaskRequest(
     due_date: recurring ? undefined : toIso(v.due_date),
     // FEAT-09: only a non-recurring task in a project can start assigned.
     assignee_id: recurring ? undefined : emptyToUndefined(v.assignee_id),
+    ...(v.tags?.length ? { tags: v.tags } : {}),
   };
 }
 

@@ -6,6 +6,8 @@ import {
   BOARD_DUE_FILTERS,
   SORT_DIRS,
   SORT_FIELDS,
+  TAG_COLORS,
+  TAG_MATCHES,
   BOARD_SORTS,
   BOARD_STATUS_FILTERS,
   DASHBOARD_MODES,
@@ -52,6 +54,8 @@ const sharedTaskFields = {
   /** FEAT-22: my own star (a repeating task's star is its series'). Defaulted for an older backend. */
   starred: z.boolean().default(false),
   starredAt: ApiDate.nullable().default(null),
+  /** FEAT-26: the ids of my own tags on it (a repeating task's are its series'). Defaulted for an older backend. */
+  tags: z.array(z.string()).default([]),
 };
 
 /** getTasksByUser (envelope). project_id is null for tasks without a project. */
@@ -160,6 +164,32 @@ export const ListSortSchema = z.object({
   order: z.array(z.string()),
 });
 export type ListSort = z.infer<typeof ListSortSchema>;
+
+/** FEAT-26 `GET /tags`: my tags (`count` = tasks not finished, a series once) and the tag filter of each list. */
+export const TagSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: z.enum(TAG_COLORS).catch("gray"),
+  count: Count.default(0),
+});
+export type Tag = z.infer<typeof TagSchema>;
+
+export const TagFilterSchema = z.object({
+  list: z.string(),
+  tags: z.array(z.string()),
+  match: z.enum(TAG_MATCHES),
+});
+export type TagFilter = z.infer<typeof TagFilterSchema>;
+
+export const TagsSchema = z.object({ tags: z.array(TagSchema), filters: z.array(TagFilterSchema) });
+export type Tags = z.infer<typeof TagsSchema>;
+
+/** FEAT-26 `PUT /tasks/:task_id/tags`. */
+export const TaskTagsResultSchema = z.object({
+  task_id: z.string(),
+  template_id: z.string().nullable(),
+  tags: z.array(z.string()),
+});
 
 const projectColumns = {
   id: z.number(),
