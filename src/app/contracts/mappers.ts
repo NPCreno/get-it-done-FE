@@ -9,12 +9,13 @@ import type {
 } from "./requests";
 import {
   NEW_TASK_STATUSES,
-  REPEAT_EVERY,
   TASK_PRIORITIES,
   TASK_STATUSES,
   WEEKDAYS,
   narrow,
 } from "./enums";
+import { formatRule } from "@/lib/repeatRule";
+import type { RepeatPlan } from "@/lib/repeatDraft";
 import type {
   ProfileFormValues,
   ProjectFormValues,
@@ -69,22 +70,28 @@ export function toIso(value: DateInput): string | undefined {
 const emptyToNull = (v: string | null | undefined): string | null => (v === undefined || v === null || v === "" ? null : v);
 const emptyToUndefined = (v: string | null | undefined): string | undefined => (v === undefined || v === null || v === "" ? undefined : v);
 
-/** Weekday names only, de-duplicated, in the order given. Drops "" and unknowns. */
-export function cleanRepeatDays(days: readonly string[] | undefined): (typeof WEEKDAYS)[number][] {
-  const out: (typeof WEEKDAYS)[number][] = [];
-  for (const d of days ?? []) {
-    const day = narrow(WEEKDAYS, d);
-    if (day && !out.includes(day)) out.push(day);
-  }
-  return out;
+/**
+ * The rule in the words of a backend from before FEAT-25, which ignores `repeat`; nothing for a rule it doesn't
+ * know, so it refuses the task instead of repeating it wrongly.
+ */
+function oldRepeatFields({ rule, start }: RepeatPlan): Pick<CreateTaskDraft, "repeat_every" | "repeat_days" | "start_date" | "end_date"> {
+  if (!rule || rule.interval !== 1 || rule.end.kind === "count") return {};
+  const dates = { start_date: toIso(start), end_date: rule.end.kind === "until" ? toIso(rule.end.date) : undefined };
+  if (rule.freq === "day") return { repeat_every: "Day", ...dates };
+  if (rule.freq === "week")
+    // `WEEKDAYS` starts on Monday, the rule's 0 is Sunday.
+    return { repeat_every: "Week", repeat_days: WEEKDAYS.filter((_, i) => rule.weekdays.includes((i + 1) % 7)), ...dates };
+  if (rule.freq === "month" && rule.on === "day" && rule.day === Number(start.slice(8))) return { repeat_every: "Month", ...dates };
+  return {};
 }
 
+/** `repeat` is the plan the form showed (`planRepeat`); without a rule the task is a one-off. */
 export function toCreateTaskRequest(
-  v: TaskFormValues,
-  opts: { projectId?: string } = {}
+  v: Omit<TaskFormValues, "repeat">,
+  opts: { projectId?: string; repeat?: RepeatPlan } = {}
 ): CreateTaskDraft {
-  const recurring = v.isRecurring === true;
-  const repeatEvery = narrow(REPEAT_EVERY, v.repeat_every);
+  const plan = opts.repeat?.rule ? opts.repeat : null;
+  const recurring = plan !== null;
   return {
     project_id: emptyToUndefined(opts.projectId ?? v.project_id),
     title: v.title,
@@ -92,10 +99,7 @@ export function toCreateTaskRequest(
     priority: narrow(TASK_PRIORITIES, v.priority),
     status: narrow(NEW_TASK_STATUSES, v.status) ?? "Pending",
     isRecurring: recurring,
-    repeat_every: recurring ? repeatEvery : undefined,
-    repeat_days: recurring && repeatEvery === "Week" ? cleanRepeatDays(v.repeat_days) : undefined,
-    start_date: recurring ? toIso(v.start_date) : undefined,
-    end_date: recurring ? toIso(v.end_date) : undefined,
+    ...(plan ? { repeat: { rrule: formatRule(plan.rule!), start: plan.start }, ...oldRepeatFields(plan) } : {}),
     due_date: recurring ? undefined : toIso(v.due_date),
     // FEAT-09: only a non-recurring task in a project can start assigned.
     assignee_id: recurring ? undefined : emptyToUndefined(v.assignee_id),

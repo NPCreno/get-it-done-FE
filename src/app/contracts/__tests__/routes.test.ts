@@ -24,6 +24,7 @@ import {
   taskStarPath,
   tasksStarredPath,
   taskSortsPath,
+  taskRepeatPath,
   boardFiltersPath,
   projectPath,
   projectsOverviewPath,
@@ -112,6 +113,7 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   // FEAT-09 shared tasks
   taskAssignee: { build: () => taskAssigneePath(ID), values: { task_id: ID } },
   // FEAT-15 boards
+  taskRepeat: { build: () => taskRepeatPath(ID), values: { task_id: ID } },
   taskPosition: { build: () => taskPositionPath(ID), values: { task_id: ID } },
   boardFilters: { build: () => boardFiltersPath(ID), values: { project_id: ID } },
   boardFiltersUpdate: { build: () => boardFiltersPath(ID), values: { project_id: ID } },

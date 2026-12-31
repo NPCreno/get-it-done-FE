@@ -9,9 +9,6 @@ export const TASK_MESSAGES = {
   descriptionMin: "Use at least 2 characters.",
   priority: "Pick a priority.",
   status: "Pick a status.",
-  repeatEvery: "Pick how often it repeats.",
-  repeatDays: "Pick at least one day.",
-  startDate: "Pick a start date.",
 } as const;
 
 export const createTaskSchema = yup.object().shape({
@@ -33,34 +30,4 @@ export const createTaskSchema = yup.object().shape({
   status: yup
     .string()
     .required(TASK_MESSAGES.status),
-
-  isRecurring: yup
-    .boolean()
-    .required(), // include this field in the schema to base conditions on
-
-  repeat_every: yup
-    .string()
-    .when("isRecurring", {
-      is: true,
-      then: (schema) => schema.required(TASK_MESSAGES.repeatEvery),
-      otherwise: (schema) => schema.optional(),
-    }),
-
-  repeat_days: yup
-    .array()
-    .of(yup.string().required())
-    .when(["isRecurring", "repeat_every"], {
-      is: (isRecurring: boolean, repeatEvery: string) =>
-        isRecurring && repeatEvery === "Week",
-      then: (schema) => schema.min(1, TASK_MESSAGES.repeatDays).required(TASK_MESSAGES.repeatDays),
-      otherwise: (schema) => schema.optional(),
-    }),
-
-  start_date: yup
-    .mixed()
-    .when("isRecurring", {
-      is: true,
-      then: () => yup.date().typeError(TASK_MESSAGES.startDate).required(TASK_MESSAGES.startDate),
-      otherwise: () => yup.mixed().nullable().optional(),
-    }),
 });

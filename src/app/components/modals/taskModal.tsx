@@ -1,15 +1,15 @@
-import React, { useEffect, useId, useRef } from "react";
 import { ArrowLeft, Loader2, X } from "lucide-react";
+import React, { useId, useRef } from "react";
 import InputBox from "../inputBox";
 import { IProject } from "@/app/interface/IProject";
+import type { ITaskFormValues as FormValues } from "@/app/interface/forms/ITaskFormValues";
+import type { ITaskFormErrors as FormErrors } from "@/app/interface/forms/ITaskFormErrors";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
 import { Button } from "@/app/components/ui/button";
-import { Switch } from "@/app/components/ui/controls";
 import { assigneeAfterProjectChange } from "@/app/components/tasks/assignee";
 import { projectFieldValue, showProjectField } from "@/app/components/tasks/projectFieldRules";
 import { QUICK_COPY } from "@/lib/quickAdd";
 import { cn } from "@/lib/utils";
-import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
 import {
   firstInvalidField,
   TASK_DIALOG_CLASSES as C,
@@ -25,10 +25,13 @@ export interface SharedProjectOption {
   owner_username: string;
 }
 
+type SaveHandler = () => Promise<Partial<Record<string, unknown>> | void>;
+
 interface taskModalProps {
   onClose: () => void;
   formik: FormikType;
-  handleCreateTask: (values: FormValues) => void;
+  /** Saves; resolves to the fields to fix when it can't. */
+  handleCreateTask: SaveHandler;
   project: IProject[];
   /** FEAT-09: shared projects, shown as a second group in the project picker. */
   sharedProjects?: SharedProjectOption[];
@@ -37,51 +40,18 @@ interface taskModalProps {
   /** FEAT-22 (editing only): the star at the end of the title line, and the line under it. */
   star?: React.ReactNode;
   starNote?: React.ReactNode;
+  /** FEAT-25: the Repeat part, last in the form. */
+  repeatField?: React.ReactNode;
   preselectedProject?: IProject | null;
   /** UX-08: opened from a project or editing: the Project field shows that project and can't change. */
   projectLocked?: boolean;
   isUpdate?: boolean;
-  handleUpdateTask: (values: FormValues) => void;
+  handleUpdateTask: SaveHandler;
   isLoading?: boolean;
   /** UX-06c: Create waits (shows the spinner) while the new task's default assignee is being worked out. */
   submitWaiting?: boolean;
   /** FEAT-24: opened from quick add: "Back to quick add", and the dialog grows out of the pop-up. */
   onBack?: () => void;
-}
-
-interface FormValues {
-  title: string;
-  description: string;
-  priority: string;
-  project: string;
-  project_id: string;
-  project_title: string;
-  project_color: string;
-  status: string;
-  due_date: string | null;
-  isRecurring: boolean;
-  repeat_every: string;
-  repeat_days: string[];
-  start_date: string | null;
-  end_date: string | null;
-  assignee_id?: string;
-}
-
-interface FormErrors {
-  title?: string;
-  description?: string;
-  priority?: string;
-  project?: string;
-  project_id?: string;
-  project_title?: string;
-  project_color?: string;
-  status?: string;
-  due_date?: string;
-  isRecurring?: string;
-  repeat_every?: string;
-  repeat_days?: string[] | string;
-  start_date?: string;
-  end_date?: string;
 }
 
 interface FormikType {
@@ -99,10 +69,9 @@ interface FormikType {
   setFieldError: (field: keyof FormErrors, message: string) => void;
 }
 
-// No dots on these: priority shows a flag (by name), status and repeat have no mark.
+// No dots on these: priority shows a flag (by name), status has no mark.
 const priorityOptions = [{ name: "Low" }, { name: "Medium" }, { name: "High" }];
 const statusOptions = [{ name: "Pending" }, { name: "Complete" }];
-const repeatEveryOptions = [{ name: "Day" }, { name: "Week" }, { name: "Month" }];
 
 const isoOrNull = (v: string) => (v ? new Date(v).toISOString() : null);
 
@@ -120,6 +89,7 @@ export default function TaskModal({
   assigneeField,
   star,
   starNote,
+  repeatField,
   preselectedProject,
   projectLocked = false,
   isUpdate,
@@ -129,9 +99,7 @@ export default function TaskModal({
 }: taskModalProps) {
   const busy = Boolean(isLoading) || submitWaiting;
   const formId = useId();
-  const repeatId = useId();
   const formRef = useRef<HTMLFormElement>(null);
-  const focusPending = useRef(false);
   const copy = taskDialogCopy(!!isUpdate);
 
   const projectOptions = [
@@ -156,40 +124,12 @@ export default function TaskModal({
     projectId: formik.values.project_id,
   });
 
-  const clearAllData = () => {
-    formik.setFieldValue("title", "");
-    formik.setFieldValue("description", "");
-    formik.setFieldValue("priority", "");
-    formik.setFieldValue("project", "");
-    formik.setFieldValue("status", "");
-    formik.setFieldValue("due_date", null);
-    formik.setFieldValue("isRecurring", false);
-    formik.setFieldValue("repeat_every", "");
-    formik.setFieldValue("repeat_days", []);
-    formik.setFieldValue("start_date", null);
-    formik.setFieldValue("end_date", null);
-    formik.setFieldError("title", "");
-    formik.setFieldError("description", "");
-    formik.setFieldError("priority", "");
-    formik.setFieldError("project", "");
-    formik.setFieldError("status", "");
-    formik.setFieldError("due_date", "");
-  };
-
-  // A failed Create shows every error at once, then focuses the first invalid field in form order.
-  useEffect(() => {
-    if (!focusPending.current) return;
-    focusPending.current = false;
-    const field = firstInvalidField(formik.errors as Record<string, unknown>);
+  // A refused save shows every error at once, then focuses the first invalid field in form order.
+  const submit = async () => {
+    const invalid = await (isUpdate ? handleUpdateTask() : handleCreateTask());
+    const field = invalid && firstInvalidField(invalid);
     if (!field) return;
-    const box = formRef.current?.querySelector(`[data-field="${field}"]`);
-    box?.querySelector<HTMLElement>("input, textarea, button:not(:disabled)")?.focus();
-  }, [formik.errors]);
-
-  const submit = () => {
-    focusPending.current = true;
-    if (isUpdate) handleUpdateTask(formik.values);
-    else handleCreateTask(formik.values);
+    formRef.current?.querySelector(`[data-field="${field}"]`)?.querySelector<HTMLElement>("input, textarea, button:not(:disabled)")?.focus();
   };
 
   const dateValue = (v: string | null) => ({ name: v ? v.toString() : "" });
@@ -199,7 +139,6 @@ export default function TaskModal({
       open
       onOpenChange={(open) => {
         if (!open) {
-          clearAllData();
           onClose();
         }
       }}
@@ -218,7 +157,7 @@ export default function TaskModal({
         <div className={C.header}>
           <div className="flex flex-col gap-0.5">
             {/* A repeating task doesn't fit in one line, so there is no way back from one. */}
-            {onBack && !formik.values.isRecurring ? (
+            {onBack && formik.values.repeat.choice === "never" ? (
               <Button variant="text" className="self-start" disabled={busy} onClick={onBack}>
                 <ArrowLeft aria-hidden="true" strokeWidth={2} />
                 {QUICK_COPY.back}
@@ -241,7 +180,7 @@ export default function TaskModal({
           className={C.body}
           onSubmit={(e) => {
             e.preventDefault();
-            if (!busy) submit();
+            if (!busy) void submit();
           }}
         >
           <div data-field="title">
@@ -339,81 +278,7 @@ export default function TaskModal({
             </div>
           </div>
 
-          {!isUpdate && (
-            <div>
-              <div className={C.repeatRow}>
-                <div>
-                  <p id={`${repeatId}-t`} className={FIELD_LABEL}>
-                    {F.repeatTitle}
-                  </p>
-                  <p className="font-body text-sm leading-5 text-secondary">{F.repeatLine}</p>
-                </div>
-                <Switch
-                  checked={formik.values.isRecurring}
-                  onCheckedChange={(on) => formik.setFieldValue("isRecurring", on)}
-                  labelledBy={`${repeatId}-t`}
-                />
-              </div>
-
-              {formik.values.isRecurring && (
-                <div className={C.repeatBody}>
-                  <div className={C.two}>
-                    <div data-field="repeat_every" className="min-w-0">
-                      <InputBox
-                        type="dropdown"
-                        label={F.repeatEvery.label}
-                        value={{ name: formik.values.repeat_every }}
-                        onSelect={(option) => formik.setFieldValue("repeat_every", option.name)}
-                        placeholder={F.repeatEvery.placeholder}
-                        dropdownptions={repeatEveryOptions}
-                        error={formik.errors.repeat_every}
-                      />
-                    </div>
-                    <div data-field="repeat_days" className="min-w-0">
-                      <InputBox
-                        type="weekdayselector"
-                        label={F.repeatDays.label}
-                        value={{ name: formik.values.repeat_days.join(",") }}
-                        onChange={(e) =>
-                          formik.setFieldValue("repeat_days", e.target.name ? e.target.name.split(",").filter(Boolean) : [])
-                        }
-                        placeholder={F.repeatDays.placeholder}
-                        error={
-                          Array.isArray(formik.errors.repeat_days)
-                            ? formik.errors.repeat_days.join(", ")
-                            : formik.errors.repeat_days
-                        }
-                        disabled={formik.values.repeat_every !== "Week"}
-                      />
-                    </div>
-                  </div>
-
-                  <div className={C.two}>
-                    <div data-field="start_date" className="min-w-0">
-                      <InputBox
-                        type="date"
-                        label={F.start.label}
-                        value={dateValue(formik.values.start_date)}
-                        onChange={(e) => formik.setFieldValue("start_date", isoOrNull(e.target.value))}
-                        placeholder={F.start.placeholder}
-                        error={formik.errors.start_date}
-                      />
-                    </div>
-                    <div data-field="end_date" className="min-w-0">
-                      <InputBox
-                        type="date"
-                        label={F.end.label}
-                        value={dateValue(formik.values.end_date)}
-                        onChange={(e) => formik.setFieldValue("end_date", isoOrNull(e.target.value))}
-                        placeholder={F.end.placeholder}
-                        error={formik.errors.end_date}
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          {repeatField}
         </form>
 
         <div className={C.footer}>

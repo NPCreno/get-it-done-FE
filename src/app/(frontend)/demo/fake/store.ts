@@ -38,6 +38,8 @@ export interface TaskRow {
   completedAt: number | null;
   project_id: string | null;
   template_id: string | null;
+  /** FEAT-25: how it repeats. */
+  rrule?: string | null;
   subtasks: SubTaskRow[];
   /** FEAT-22: when it was starred. */
   starredAt?: number | null;

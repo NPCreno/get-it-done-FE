@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 import { DatePicker } from "./datePicker";
 import { CustomDropdownMenu } from "./dropdown";
 import { DatePickerWithTime } from "./datePickerWithTime";
-import WeekdaySelector from "./weekdaySelector";
 import { FIELD_LABEL, FIELD_OPTIONAL, fieldControl, splitOptional } from "./fields/fieldRules";
 export interface DropdownOption {
   name: string;
@@ -22,11 +21,11 @@ interface InputBoxProps {
     color?: string;
     project_id?: string;
   };
-  /** Text, date and weekday inputs. */
+  /** Text and date inputs. */
   onChange?: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   /** Dropdowns: receives the chosen option directly (no synthetic event). */
   onSelect?: (option: DropdownOption) => void;
-  type?: "text" | "textarea" | "date" | "dropdown" | "weekdayselector" | "datewithtime" | 'password' | 'email';
+  type?: "text" | "textarea" | "date" | "dropdown" | "datewithtime" | 'password' | 'email';
   error?: string;
   disabled?: boolean;
   onBlur?: (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
@@ -49,7 +48,7 @@ interface InputBoxProps {
 /**
  * R5 (board 14): one field. The label sits above (Lato 700 14/20, 6 px gap; a trailing " (optional)" is quieter),
  * the control is 44 px on the kit's control style, and an error is a 2 px `error` border plus an icon and text
- * under it. Props and the eight types are unchanged, so every caller keeps working.
+ * under it. Props and the types are unchanged, so every caller keeps working.
  */
 export default function InputBox({
   label,
@@ -165,19 +164,6 @@ export default function InputBox({
           errorId={describedBy}
           invalid={invalid}
           disabled={disabled}
-        />
-      ) : type === "weekdayselector" ? (
-        <WeekdaySelector
-          onChange={(days: string[]) => {
-            const syntheticEvent = {
-              target: { name: days.join(","), value: days.join(",") },
-            } as React.ChangeEvent<HTMLInputElement>;
-            onChange?.(syntheticEvent);
-          }}
-          defaultSelected={value.name ? value.name.split(",") : []}
-          isDisabled={disabled}
-          labelId={labelId}
-          errorId={describedBy}
         />
       ) : type === "dropdown" ? (
         <CustomDropdownMenu

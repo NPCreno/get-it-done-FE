@@ -4,11 +4,14 @@ import {
   CreateTaskRequestSchema,
   SaveSortRequestSchema,
   StarTaskRequestSchema,
+  UpdateRepeatRequestSchema,
   UpdateTaskRequestSchema,
 } from "@/app/contracts/requests";
 import type { TaskStatus } from "@/app/contracts/enums";
-import type { ListSort } from "@/app/contracts/responses";
 import { withSort } from "@/lib/taskSort";
+import type { ListSort, TaskRepeat } from "@/app/contracts/responses";
+import { parseRule, repeatDates } from "@/lib/repeatRule";
+import { localDate } from "@/lib/repeating";
 import { DAY_MS, iso, utcDay, type Clock } from "./clock";
 import { DEMO_USER } from "./seed";
 import type { DemoStore, ProjectRow, SubTaskRow, TaskRow } from "./store";
@@ -171,6 +174,45 @@ function findSub(store: DemoStore, id: string): { task: TaskRow; sub: SubTaskRow
   return undefined;
 }
 
+/** The end of a local day, when a repeating task's copy is due. */
+const localEnd = (day: string) => new Date(`${day}T23:59:00`).toISOString();
+
+/** FEAT-25: how the one copy the demo has repeats. */
+function repeatOf(clock: Clock, t: TaskRow): TaskRepeat {
+  const today = localDate(new Date(clock.now()));
+  const done = t.template_id && t.status === "Complete" ? 1 : 0;
+  return {
+    template_id: t.template_id,
+    rrule: t.template_id ? (t.rrule ?? "FREQ=DAILY") : null,
+    start: t.template_id ? localDate(new Date(t.due ?? t.createdAt)) : null,
+    date: t.template_id ? localDate(new Date(t.due ?? t.createdAt)) : null,
+    done,
+    counted: done,
+    min_start: today,
+    can_edit: true,
+  };
+}
+
+export function getRepeat(store: DemoStore, clock: Clock, taskId: string): Out<TaskRepeat> {
+  const row = findTask(store, taskId);
+  return row ? good(repeatOf(clock, row), "Repeat fetched successfully") : NO_TASK;
+}
+
+export function setRepeat(store: DemoStore, clock: Clock, taskId: string, body: unknown): Out<TaskRepeat> {
+  if (store.retired) return RETIRED;
+  const p = parse(UpdateRepeatRequestSchema, body);
+  if (!("value" in p)) return p;
+  const row = findTask(store, taskId);
+  if (!row) return NO_TASK;
+  const { rrule, start } = p.value;
+  row.rrule = rrule;
+  row.template_id = rrule === null ? null : (row.template_id ?? `TMP-demo-${row.id}`);
+  const rule = parseRule(rrule);
+  const [first] = rule && start ? repeatDates(rule, start, { limit: 1 }) : [];
+  if (first && (row.due === null || localDate(new Date(row.due)) !== first)) row.due = Date.parse(localEnd(first));
+  return good(repeatOf(clock, row), "Repeat updated successfully");
+}
+
 export function createTask(store: DemoStore, clock: Clock, body: unknown): Out<ReturnType<typeof taskView>> {
   if (store.retired) return RETIRED;
   const p = parse(CreateTaskRequestSchema, body);
@@ -179,7 +221,7 @@ export function createTask(store: DemoStore, clock: Clock, body: unknown): Out<R
   if (v.project_id !== undefined && !projectOf(store, v.project_id)) return bad(404, "Project not found");
   const now = clock.now();
   const id = store.nextId("task");
-  const due = v.due_date ?? v.start_date;
+  const due = v.due_date ?? v.start_date ?? (v.repeat && localEnd(v.repeat.start));
   const row: TaskRow = {
     id,
     task_id: `demo-task-${id}`,
@@ -194,6 +236,7 @@ export function createTask(store: DemoStore, clock: Clock, body: unknown): Out<R
     project_id: v.project_id ?? null,
     // Recurring tasks make ONE instance in the demo (no generation during a session).
     template_id: v.isRecurring ? `TMP-demo-${id}` : null,
+    rrule: v.repeat?.rrule ?? null,
     subtasks: [],
   };
   setStatus(row, v.status, now);

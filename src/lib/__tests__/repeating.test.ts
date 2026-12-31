@@ -30,6 +30,8 @@ const info = (o: Partial<RepeatInfo> = {}): RepeatInfo => ({
   done_today: false,
   next_date: "2026-12-17",
   missed: [],
+  rrule: null,
+  progress: null,
   ...o,
 });
 

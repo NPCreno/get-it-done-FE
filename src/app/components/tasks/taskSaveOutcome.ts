@@ -35,14 +35,21 @@ export function outcomeOf(mode: SaveMode, result: Settled<unknown>): SaveOutcome
   return { close: false, reset: false, toast: isUserFacing(result.failure) ? { kind: "failure", failure: result.failure } : null };
 }
 
+/** FEAT-25: the fields saved, the new repeat schedule did not. */
+export const REPEAT_PARTIAL_FAILURE = "Your changes are saved, but the repeat stayed as it was. Open the task to try again.";
+
 /**
- * FEAT-09 edit save: the field update decides the outcome. If it succeeded and the assignee call
- * then failed, the task is still saved, so the dialog closes with a warning instead.
+ * Edit save: the field update decides the outcome. If it succeeded and a later call (FEAT-09 the assignee, FEAT-25
+ * the repeat) then failed, the task is still saved, so the dialog closes with a warning instead.
  */
-export function outcomeWithAssignee(result: Settled<unknown>, assignee: Settled<unknown> | null): SaveOutcome {
+export function outcomeOfUpdate(
+  result: Settled<unknown>,
+  { assignee, repeat }: { assignee: Settled<unknown> | null; repeat: Settled<unknown> | null }
+): SaveOutcome {
   const base = outcomeOf("update", result);
-  if (!result.ok || !assignee || assignee.ok) return base;
-  return { ...base, toast: { kind: "warning", title: COPY.update.title, message: ASSIGNEE_PARTIAL_FAILURE } };
+  if (!result.ok) return base;
+  const message = repeat && !repeat.ok ? REPEAT_PARTIAL_FAILURE : assignee && !assignee.ok ? ASSIGNEE_PARTIAL_FAILURE : null;
+  return message ? { ...base, toast: { kind: "warning", title: COPY.update.title, message } } : base;
 }
 
 /** An exception thrown inside the save handler: same as a failure, with the generic copy. */

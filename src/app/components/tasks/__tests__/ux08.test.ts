@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { toCreateTaskRequest } from "@/app/contracts/mappers";
 import { REPEAT_COPY, repeatCounts, showRepeatingSection } from "@/lib/repeating";
 import { projectFieldValue } from "../projectFieldRules";
-import { todayStartIso } from "../taskDefaults";
+import type { TaskFormValues } from "@/app/contracts/forms";
+import { newDraft, planRepeat } from "@/lib/repeatDraft";
 
 const OPTIONS = [
   { name: "Home", project_id: "PRJ-1", color: "blue" },
@@ -34,7 +35,7 @@ describe("UX-08 the Project field shows the task's project", () => {
     expect(projectFieldValue(OPTIONS, { project_id: "PRJ-x" })).toEqual({ name: "", color: "", project_id: "PRJ-x" });
   });
   it("a task created from a project page is sent with that project", () => {
-    const draft = toCreateTaskRequest({
+    const values = {
       title: "Water plants",
       description: "",
       due_date: null,
@@ -43,24 +44,13 @@ describe("UX-08 the Project field shows the task's project", () => {
       project_color: "",
       priority: "Low",
       status: "Pending",
-      isRecurring: false,
-      repeat_every: "",
-      repeat_days: [],
-      start_date: todayStartIso(),
-      end_date: null,
+      repeat: newDraft("never", "2026-12-31"),
       project: "",
       assignee_id: "",
-    });
+    } satisfies TaskFormValues;
+    const draft = toCreateTaskRequest(values, { repeat: planRepeat(values.repeat, null, "2026-12-31") });
     expect(draft.project_id).toBe("PRJ-1");
     expect(draft.start_date).toBeUndefined(); // only a repeating task sends a start date
-  });
-});
-
-describe("UX-08 Start date defaults to today", () => {
-  it("is local midnight of the given day", () => {
-    const now = new Date(2026, 11, 22, 21, 45, 10);
-    const d = new Date(todayStartIso(now));
-    expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 11, 22, 0, 0]);
   });
 });
 

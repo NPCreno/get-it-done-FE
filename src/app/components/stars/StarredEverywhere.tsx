@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Clock } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
-import { RepeatBadge } from "@/app/components/repeating/RepeatingParts";
+import { RepeatBadge, RepeatProgress } from "@/app/components/repeating/RepeatingParts";
 import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
 import { SortControl } from "@/app/components/sort/SortControl";
 import { SortDnd, UndatedLabel, useSortRow } from "@/app/components/sort/SortDnd";
@@ -184,6 +184,7 @@ function StarredRow({
           {repeat ? (
             <>
               <RepeatBadge task={repeat} />
+              <RepeatProgress task={repeat} />
               <span>{repeatMeta(repeat, undefined, localDate(now)).text}</span>
             </>
           ) : (

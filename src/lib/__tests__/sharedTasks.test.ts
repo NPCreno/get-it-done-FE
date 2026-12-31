@@ -22,7 +22,8 @@ import {
   showRecurringAssigneeHint,
   UNASSIGNED,
 } from "@/app/components/tasks/assignee";
-import { outcomeWithAssignee } from "@/app/components/tasks/taskSaveOutcome";
+import { newDraft, planRepeat } from "@/lib/repeatDraft";
+import { outcomeOfUpdate, REPEAT_PARTIAL_FAILURE } from "@/app/components/tasks/taskSaveOutcome";
 import { toCreateTaskRequest } from "@/app/contracts/mappers";
 import { CreateTaskRequestSchema, SetTaskAssigneeRequestSchema } from "@/app/contracts/requests";
 import {
@@ -130,11 +131,11 @@ describe("requests", () => {
   it("the create mapper sends the assignee, but never for a recurring task or Unassigned", () => {
     const v = {
       title: "T", description: "", priority: "Low", status: "Pending", project_id: P, project_title: "", project_color: "", project: "",
-      due_date: null, isRecurring: false, repeat_every: "", repeat_days: [], start_date: null, end_date: null, assignee_id: "user-b",
+      due_date: null, repeat: newDraft("daily", "2026-12-31"), assignee_id: "user-b",
     } satisfies TaskFormValues;
     expect(toCreateTaskRequest(v).assignee_id).toBe("user-b");
     expect(toCreateTaskRequest({ ...v, assignee_id: UNASSIGNED }).assignee_id).toBeUndefined();
-    expect(toCreateTaskRequest({ ...v, isRecurring: true, repeat_every: "Day" }).assignee_id).toBeUndefined();
+    expect(toCreateTaskRequest(v, { repeat: planRepeat(v.repeat, null, "2026-12-31") }).assignee_id).toBeUndefined();
   });
 });
 
@@ -189,7 +190,7 @@ describe("edit saving", () => {
   const fail = { ok: false as const, failure: { ok: false as const, status: 500, kind: "http" as const, message: "x" } };
 
   it("a failed assignee call after a saved update closes with the partial-failure toast", () => {
-    expect(outcomeWithAssignee(ok, fail)).toEqual({
+    expect(outcomeOfUpdate(ok, { assignee: fail, repeat: null })).toEqual({
       close: true,
       reset: true,
       toast: { kind: "warning", title: "Task Updated", message: ASSIGNEE_PARTIAL_FAILURE },
@@ -198,9 +199,10 @@ describe("edit saving", () => {
   });
 
   it("otherwise it is the plain update outcome", () => {
-    expect(outcomeWithAssignee(ok, ok).toast).toMatchObject({ kind: "success", title: "Task Updated" });
-    expect(outcomeWithAssignee(ok, null).toast).toMatchObject({ kind: "success" });
-    expect(outcomeWithAssignee(fail, null)).toMatchObject({ close: false, toast: { kind: "failure" } });
+    expect(outcomeOfUpdate(ok, { assignee: ok, repeat: ok }).toast).toMatchObject({ kind: "success", title: "Task Updated" });
+    expect(outcomeOfUpdate(ok, { assignee: null, repeat: fail })).toMatchObject({ close: true, toast: { kind: "warning", message: REPEAT_PARTIAL_FAILURE } });
+    expect(outcomeOfUpdate(ok, { assignee: null, repeat: null }).toast).toMatchObject({ kind: "success" });
+    expect(outcomeOfUpdate(fail, { assignee: null, repeat: null })).toMatchObject({ close: false, toast: { kind: "failure" } });
   });
 });
 

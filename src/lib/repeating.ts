@@ -1,6 +1,8 @@
 import type { BoardFilterSet } from "@/app/contracts/responses";
 import type { RepeatInfo } from "@/app/contracts/responses";
 import type { TaskStatus } from "@/app/contracts/enums";
+import { parseRule } from "@/lib/repeatRule";
+import { ordinal, repeatSentence, ruleBadge } from "@/lib/repeatText";
 import { clockTime, dayOffset, localParts, shortDate } from "@/lib/whenLabel";
 
 /**
@@ -41,12 +43,15 @@ export function isRepeatRow<T extends RepeatRowLike>(t: T): t is RepeatRow<T> {
   return !!t.repeat;
 }
 
-/** The plain rows and the repeating rows, each in the order they came. */
-export function splitRepeating<T extends RepeatRowLike>(tasks: readonly T[]): { plain: T[]; repeating: RepeatRow<T>[] } {
+/**
+ * The plain rows and the repeating rows, each in the order they came. A repeating row that `ended` counts as plain
+ * (FEAT-25).
+ */
+export function splitRepeating<T extends RepeatRowLike>(tasks: readonly T[], ended: (t: T) => boolean = () => false): { plain: T[]; repeating: RepeatRow<T>[] } {
   const plain: T[] = [];
   const repeating: RepeatRow<T>[] = [];
   for (const t of tasks) {
-    if (isRepeatRow(t)) repeating.push(t);
+    if (isRepeatRow(t) && !ended(t)) repeating.push(t);
     else plain.push(t);
   }
   return { plain, repeating };
@@ -57,6 +62,38 @@ export function doneToday(t: RepeatRow<RepeatRowLike>): boolean {
   return t.repeat.due_today && t.status === "Complete";
 }
 
+/**
+ * FEAT-25: "3 of 6" of a repeat that ends after N times, else null. The server's count, plus or minus today's tick
+ * while that is on its way.
+ */
+export function repeatProgress(t: RepeatRowLike): { done: number; total: number } | null {
+  const r = t.repeat;
+  if (!r?.progress) return null;
+  const { done, total } = r.progress;
+  const ticked = t.status === "Complete";
+  // A finished repeat comes back as its last copy, which isn't due today but can still be unticked.
+  const counted = r.due_today ? r.done_today : done >= total;
+  return { done: Math.min(total, Math.max(0, done + Number(ticked) - Number(counted))), total };
+}
+
+/** FEAT-25: every one of its N times is done: it belongs with the done tasks. */
+export function repeatFinished(t: RepeatRowLike): boolean {
+  const p = repeatProgress(t);
+  return !!p && p.done >= p.total;
+}
+
+/** FEAT-25: ticking today's copy is the last of its N times. */
+export function finishesNow(t: RepeatRowLike): boolean {
+  const p = repeatProgress(t);
+  return !!p && t.status !== "Complete" && p.done + 1 >= p.total;
+}
+
+export const progressText = (p: { done: number; total: number }) => `${p.done} of ${p.total}`;
+/** FEAT-25: the segment bar is drawn up to this many times; above it the words say it alone. */
+export const PROGRESS_BAR_MAX = 10;
+/** FEAT-25: how long "All 6 done. Nice run!" stays before the row is with the done tasks. */
+export const FINISHED_MS = 4000;
+
 /** Due today and not ticked yet. */
 export function openToday(t: RepeatRow<RepeatRowLike>): boolean {
   return t.repeat.due_today && t.status !== "Complete";
@@ -64,7 +101,8 @@ export function openToday(t: RepeatRow<RepeatRowLike>): boolean {
 
 /** The section order (BD-Spec): due today and open, then done today, then not due, soonest first. */
 export function sortRepeating<T extends RepeatRowLike>(rows: readonly RepeatRow<T>[]): RepeatRow<T>[] {
-  const rank = (t: RepeatRow<T>) => (openToday(t) ? 0 : doneToday(t) ? 1 : 2);
+  // One that just finished keeps its place while its message shows.
+  const rank = (t: RepeatRow<T>) => (openToday(t) || repeatFinished(t) ? 0 : doneToday(t) ? 1 : 2);
   return [...rows].sort((a, b) => {
     const r = rank(a) - rank(b);
     if (r) return r;
@@ -111,14 +149,27 @@ function weekDays(days: readonly string[] | null): string[] {
   return WEEK_ORDER.filter((d) => set.has(d));
 }
 
-function ordinal(n: number): string {
-  const tens = n % 100;
-  if (tens >= 11 && tens <= 13) return `${n}th`;
-  return `${n}${{ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th"}`;
+type OldWords = Pick<RepeatInfo, "every" | "days" | "month_day">;
+
+export interface RepeatWords {
+  /** "Every 2 weeks · Mon, Thu". */
+  long: string;
+  /** For a narrow board column: "2 wks · Mon, Thu". */
+  short: string;
+  /** Read out: "Every 2 weeks on Mon and Thu, until Mar 30". */
+  full: string;
 }
 
-/** The badge (BD-Rows): "Daily", "Weekly · Wed", "Mon, Thu", "Weekdays", "Monthly · 15th". */
-export function repeatBadge(r: Pick<RepeatInfo, "every" | "days" | "month_day">): string {
+/** FEAT-25: a row's badge. A row from an older backend has no rule, only the old words. */
+export function repeatWords(r: OldWords & { rrule?: string | null }, today: string = localDate()): RepeatWords {
+  const rule = parseRule(r.rrule);
+  if (rule) return { ...ruleBadge(rule), full: repeatSentence(rule, today) };
+  const badge = repeatBadge(r);
+  return { long: badge, short: badge, full: `Repeats ${badge}` };
+}
+
+/** The badge in the old words (BD-Rows): "Daily", "Weekly · Wed", "Mon, Thu", "Weekdays", "Monthly · 15th". */
+export function repeatBadge(r: OldWords): string {
   if (r.every === "Day") return "Daily";
   if (r.every === "Month") return r.month_day ? `Monthly · ${ordinal(r.month_day)}` : "Monthly";
   const days = weekDays(r.days);
@@ -129,8 +180,10 @@ export function repeatBadge(r: Pick<RepeatInfo, "every" | "days" | "month_day">)
   return days.map((d) => SHORT[d]).join(", ");
 }
 
-/** The delete dialog's "This task repeats daily." words: "daily", "every Wed", "every Mon and Thu". */
-export function repeatsText(r: Pick<RepeatInfo, "every" | "days" | "month_day">): string {
+/** The delete dialog's "This task repeats daily." words: "every 2 weeks on Mon and Thu", "daily", "every Wed". */
+export function repeatsText(r: OldWords & { rrule?: string | null }, today: string = localDate()): string {
+  const rule = parseRule(r.rrule);
+  if (rule) return repeatSentence(rule, today).replace(/^E/, "e");
   if (r.every === "Day") return "daily";
   if (r.every === "Month") return r.month_day ? `monthly, on the ${ordinal(r.month_day)}` : "monthly";
   const days = weekDays(r.days).map((d) => SHORT[d]);

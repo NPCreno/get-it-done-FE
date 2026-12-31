@@ -26,12 +26,6 @@ export const TASK_FIELD_COPY = {
   project: { label: "Project (optional)", placeholder: "Select project" },
   status: { label: "Status", placeholder: "Select status" },
   due: { label: "Due date (optional)", placeholder: "Select date and time" },
-  repeatTitle: "Repeat this task",
-  repeatLine: "Daily, weekly or monthly.",
-  repeatEvery: { label: "Repeat every", placeholder: "Select how often" },
-  repeatDays: { label: "Repeat days", placeholder: "Select repeat days" },
-  start: { label: "Start date", placeholder: "Select start date" },
-  end: { label: "End date (optional)", placeholder: "Select end date" },
   cancel: "Cancel",
 } as const;
 
@@ -43,10 +37,8 @@ export const TASK_FIELD_ORDER = [
   "project",
   "status",
   "due_date",
-  "repeat_every",
   "repeat_days",
-  "start_date",
-  "end_date",
+  "repeat_end",
 ] as const;
 
 export type TaskFieldName = (typeof TASK_FIELD_ORDER)[number];
@@ -85,8 +77,6 @@ export const TASK_DIALOG_CLASSES = {
   body: cn("flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6 pb-2 pt-4", "max-[599px]:px-4"),
   /** Two columns from 600 px, stacked below. */
   two: "grid gap-4 min-[600px]:grid-cols-2",
-  repeatRow: "flex items-center justify-between gap-4 border-t border-border py-[14px]",
-  repeatBody: "flex flex-col gap-4 pb-2",
   /** Stacked full width with the primary on top below 600 px; right-aligned from 600 px. */
   footer: cn(
     "flex shrink-0 flex-col-reverse gap-2 border-t border-border px-6 pb-5 pt-4",

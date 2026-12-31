@@ -13,6 +13,7 @@ import { useMoveToTop, useSortRow } from "@/app/components/sort/SortDnd";
 import { SORT_COPY } from "@/lib/taskSort";
 import type { ITask } from "@/app/interface/ITask";
 import { cn } from "@/lib/utils";
+import { progressText, repeatProgress } from "@/lib/repeating";
 import { doneLabel, whenLabel } from "@/lib/whenLabel";
 import { sessionsText } from "./projectPage";
 
@@ -124,6 +125,7 @@ export function OpenTaskRow({
 
 /** A done task: the filled check ("Mark not done: …" sets it back to Pending), a struck title, "Done Thu". */
 export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Date; onStatusError: (message: string) => void }) {
+  const ended = repeatProgress(task);
   const done = useTaskDone(task, { onError: onStatusError });
   const star = useTaskStar(task);
   return (
@@ -135,6 +137,8 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
         <p className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
         <div className={META}>
           <span className="inline-flex items-center gap-1">{doneLabel(task.completedAt, now)}</span>
+          {/* FEAT-25: a repeat that ended after N times. */}
+          {ended ? <span>finished {progressText(ended)}</span> : null}
         </div>
       </div>
     </li>

@@ -8,10 +8,5 @@ export interface ITaskFormErrors {
     project_color?: string;
     status?: string;
     due_date?: string;
-    isRecurring?: string;
-    repeat_every?: string;
-    repeat_days?: string[] | string;
-    start_date?: string;
-    end_date?: string;
     user_id?: string;
 }

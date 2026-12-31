@@ -92,8 +92,28 @@ export const RepeatInfoSchema = z.object({
   done_today: z.boolean(),
   next_date: z.string().nullable(),
   missed: z.array(z.object({ task_id: z.string(), date: z.string() })).default([]),
+  /** FEAT-25: the whole rule (`every`, `days` and `month_day` are its nearest old words); null from an older backend. */
+  rrule: z.string().nullable().default(null),
+  /** FEAT-25: "3 of 6" of a rule that ends after N times. */
+  progress: z.object({ done: z.number().int(), total: z.number().int() }).nullable().default(null),
 });
 export type RepeatInfo = z.infer<typeof RepeatInfoSchema>;
+
+/** FEAT-25 `GET` and `PATCH /tasks/:task_id/repeat`. A one-off task has no template, rule or start. */
+export const TaskRepeatSchema = z.object({
+  template_id: z.string().nullable(),
+  rrule: z.string().nullable(),
+  start: z.string().nullable(),
+  /** The copy's own day, in the owner's time zone (its `due_date` can read as another day on this device). */
+  date: z.string().nullable(),
+  /** Copies done so far, and those that count towards "after N times". */
+  done: z.number().int(),
+  counted: z.number().int(),
+  /** The earliest day a changed schedule can start. */
+  min_start: z.string(),
+  can_edit: z.boolean(),
+});
+export type TaskRepeat = z.infer<typeof TaskRepeatSchema>;
 
 export const ProjectTaskSchema = z.object({
   id: z.string(), // a uuid since OPS-04 (BUG-05)
