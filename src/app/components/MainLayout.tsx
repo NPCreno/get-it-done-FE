@@ -9,6 +9,7 @@ import { shallowEqual } from "../utils/shallowEqual";
 import { useNotificationStream } from "@/lib/useNotificationStream";
 import { useFocusQueueFlush } from "@/lib/useFocusQueueFlush";
 import ServerWakeBanner from "./ServerWakeBanner";
+import QuickAddProvider from "./quickAdd/QuickAddProvider";
 import AppShell from "./shell/AppShell";
 import ShellPomodoro from "./shell/ShellPomodoro";
 import { useAppearanceCookie } from "@/hooks/useAppearance";
@@ -69,7 +70,7 @@ export default function MainLayout({ children, wide = false }: { children: React
       onLogout={logOutAndLeave}
       wide={wide}
     >
-      {children}
+      <QuickAddProvider>{children}</QuickAddProvider>
     </AppShell>
   );
 }

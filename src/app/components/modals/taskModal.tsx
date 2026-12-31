@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef } from "react";
-import { Loader2, X } from "lucide-react";
+import { ArrowLeft, Loader2, X } from "lucide-react";
 import InputBox from "../inputBox";
 import { IProject } from "@/app/interface/IProject";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
@@ -7,6 +7,8 @@ import { Button } from "@/app/components/ui/button";
 import { Switch } from "@/app/components/ui/controls";
 import { assigneeAfterProjectChange } from "@/app/components/tasks/assignee";
 import { projectFieldValue, showProjectField } from "@/app/components/tasks/projectFieldRules";
+import { QUICK_COPY } from "@/lib/quickAdd";
+import { cn } from "@/lib/utils";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
 import {
   firstInvalidField,
@@ -40,6 +42,8 @@ interface taskModalProps {
   isLoading?: boolean;
   /** UX-06c: Create waits (shows the spinner) while the new task's default assignee is being worked out. */
   submitWaiting?: boolean;
+  /** FEAT-24: opened from quick add: "Back to quick add", and the dialog grows out of the pop-up. */
+  onBack?: () => void;
 }
 
 interface FormValues {
@@ -116,6 +120,7 @@ export default function TaskModal({
   isUpdate,
   isLoading,
   submitWaiting = false,
+  onBack,
 }: taskModalProps) {
   const busy = Boolean(isLoading) || submitWaiting;
   const formId = useId();
@@ -194,9 +199,16 @@ export default function TaskModal({
         }
       }}
     >
-      <DialogContent overlayClassName={C.overlay} className={C.content}>
+      <DialogContent overlayClassName={cn(C.overlay, onBack && C.grownOverlay)} className={cn(C.content, onBack && C.grown)}>
         <div className={C.header}>
           <div className="flex flex-col gap-0.5">
+            {/* A repeating task doesn't fit in one line, so there is no way back from one. */}
+            {onBack && !formik.values.isRecurring ? (
+              <Button variant="text" className="self-start" disabled={busy} onClick={onBack}>
+                <ArrowLeft aria-hidden="true" strokeWidth={2} />
+                {QUICK_COPY.back}
+              </Button>
+            ) : null}
             <DialogTitle className={C.title}>{copy.title}</DialogTitle>
             <DialogDescription className={C.description}>{copy.description}</DialogDescription>
           </div>

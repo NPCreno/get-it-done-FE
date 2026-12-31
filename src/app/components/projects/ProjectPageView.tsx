@@ -12,13 +12,14 @@ import MembersDialog from "@/app/components/chat/MembersDialog";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
+import InlineQuickAdd from "@/app/components/quickAdd/InlineQuickAdd";
+import QuickAddButton from "@/app/components/quickAdd/QuickAddButton";
 import { RepeatingSection } from "@/app/components/repeating/RepeatingSection";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
 import { Button } from "@/app/components/ui/button";
 import { EmptyState, ProgressBar } from "@/app/components/ui/display";
-import { Input } from "@/app/components/ui/field";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { ConfirmDialog } from "@/app/components/ui/overlay";
 import type { ProjectStatus } from "@/app/contracts/enums";
@@ -30,7 +31,7 @@ import { isUserFacing } from "@/lib/apiClient";
 import { setFlashToast } from "@/lib/flashToast";
 import { useChatMembers, useChatUnread, useRemoveChatMember } from "@/lib/query/chat";
 import { loadStateOf } from "@/lib/query/loadState";
-import { useCreateTask, useDeleteProject, useSetProjectStatus } from "@/lib/query/mutations";
+import { useDeleteProject, useSetProjectStatus } from "@/lib/query/mutations";
 import { useAllProjectTasks, useProjectSummary, useProjects, useSessionUserId } from "@/lib/query/queries";
 import { settled } from "@/lib/query/unwrap";
 import { useSharingEnabled } from "@/lib/sharing";
@@ -49,7 +50,6 @@ import {
   NOT_AVAILABLE,
   NOTHING_LEFT,
   doneView,
-  quickAddDraft,
   splitTasks,
   statusActions,
   statusToast,
@@ -296,38 +296,41 @@ function ProjectBody(p: BodyProps) {
           <h1 ref={p.headingRef} tabIndex={-1} className={cn(TITLE, "min-w-0 break-words outline-none")}>
             {title}
           </h1>
-          <Menu
-            trigger={
-              <Button variant="ghost" size="icon" aria-label="Project options">
-                <Ellipsis aria-hidden="true" strokeWidth={2} />
-              </Button>
-            }
-          >
-            {isOwner ? (
-              <>
-                <MenuItem onSelect={p.onEditProject}>Edit details</MenuItem>
-                {sharing ? <MenuItem onSelect={() => setDialog("members")}>Members</MenuItem> : null}
-                {sharing ? <MenuItem onSelect={() => setDialog("chat")}>{chatItemLabel(unread)}</MenuItem> : null}
-                {statusActions(summary.status).map((a) => (
-                  <MenuItem key={a.to} onSelect={() => void changeStatus(a.to)}>
-                    {a.label}
+          <div className="flex shrink-0 items-center gap-2">
+            <QuickAddButton />
+            <Menu
+              trigger={
+                <Button variant="ghost" size="icon" aria-label="Project options">
+                  <Ellipsis aria-hidden="true" strokeWidth={2} />
+                </Button>
+              }
+            >
+              {isOwner ? (
+                <>
+                  <MenuItem onSelect={p.onEditProject}>Edit details</MenuItem>
+                  {sharing ? <MenuItem onSelect={() => setDialog("members")}>Members</MenuItem> : null}
+                  {sharing ? <MenuItem onSelect={() => setDialog("chat")}>{chatItemLabel(unread)}</MenuItem> : null}
+                  {statusActions(summary.status).map((a) => (
+                    <MenuItem key={a.to} onSelect={() => void changeStatus(a.to)}>
+                      {a.label}
+                    </MenuItem>
+                  ))}
+                  <MenuSeparator />
+                  <MenuItem destructive onSelect={() => setDialog("delete")}>
+                    Delete project
                   </MenuItem>
-                ))}
-                <MenuSeparator />
-                <MenuItem destructive onSelect={() => setDialog("delete")}>
-                  Delete project
-                </MenuItem>
-              </>
-            ) : (
-              <>
-                <MenuItem onSelect={() => setDialog("chat")}>{chatItemLabel(unread)}</MenuItem>
-                <MenuSeparator />
-                <MenuItem destructive onSelect={() => setDialog("leave")}>
-                  Leave project
-                </MenuItem>
-              </>
-            )}
-          </Menu>
+                </>
+              ) : (
+                <>
+                  <MenuItem onSelect={() => setDialog("chat")}>{chatItemLabel(unread)}</MenuItem>
+                  <MenuSeparator />
+                  <MenuItem destructive onSelect={() => setDialog("leave")}>
+                    Leave project
+                  </MenuItem>
+                </>
+              )}
+            </Menu>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <p className={LABEL_H}>
@@ -365,7 +368,15 @@ function ProjectBody(p: BodyProps) {
               </h2>
               {tasksReady ? <span className="text-sm leading-5 text-secondary">{open.length} open</span> : null}
             </div>
-            <QuickAdd projectId={summary.project_id} title={title} toast={toast} />
+            <InlineQuickAdd
+              className="mb-3"
+              projectId={summary.project_id}
+              title={title}
+              label="New task"
+              placeholder="Add the next small step"
+              submit={<Button type="submit">Add</Button>}
+              toast={toast}
+            />
             {p.tasksState.status === "error" ? (
               <LoadError widget="this project's tasks" failure={p.tasksState.failure} onRetry={p.onRetryTasks} retrying={p.tasksRetrying} />
             ) : tasksReady ? (
@@ -446,49 +457,6 @@ function ProjectBody(p: BodyProps) {
 /** "Chat", or "Chat · 3 unread" (today's unread count, in words for screen readers too). */
 function chatItemLabel(unread: number): string {
   return unread > 0 ? `Chat · ${unread > 99 ? "99+" : unread} unread` : "Chat";
-}
-
-/** Board 09's add form: a visually hidden label, the input, the primary "Add". Focus stays in the input. */
-function QuickAdd({ projectId, title, toast }: { projectId: string; title: string; toast: ToastLike }) {
-  const [value, setValue] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const create = useCreateTask();
-  const submit = async () => {
-    const draft = quickAddDraft(projectId, value);
-    if (!draft || create.isPending) return;
-    const result = await settled(create.mutateAsync(draft));
-    if (result.ok) {
-      setValue("");
-      inputRef.current?.focus();
-    } else if (isUserFacing(result.failure)) {
-      toast.failure(result.failure);
-    }
-  };
-  return (
-    <form
-      aria-label={`Add a task to ${title}`}
-      className="mb-3 flex gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-    >
-      <label htmlFor="new-task" className="sr-only">
-        New task
-      </label>
-      <Input
-        ref={inputRef}
-        id="new-task"
-        placeholder="Add the next small step"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        autoComplete="off"
-      />
-      <Button type="submit" aria-disabled={create.isPending || undefined}>
-        Add
-      </Button>
-    </form>
-  );
 }
 
 function DoneSection({ done, now, toast }: { done: ITask[]; now: Date; toast: ToastLike }) {

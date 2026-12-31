@@ -19,7 +19,6 @@ import {
   DONE_PREVIEW,
   doneView,
   membersPreview,
-  quickAddDraft,
   sessionsText,
   sortOpen,
   splitTasks,
@@ -179,18 +178,6 @@ describe("board 09 lists", () => {
     expect(doneView(seven, false)).toEqual({ shown: ["1", "2", "3"], toggle: "Show 4 more" });
     expect(doneView(seven, true)).toEqual({ shown: seven, toggle: "Show fewer" });
     expect(doneView(["1", "2", "3"], false)).toEqual({ shown: ["1", "2", "3"], toggle: null });
-  });
-
-  it("the add form: an empty title does nothing; a title is Medium, Pending, not recurring, in the project", () => {
-    expect(quickAddDraft("p1", "")).toBeNull();
-    expect(quickAddDraft("p1", "   ")).toBeNull();
-    expect(quickAddDraft("p1", "  Pick three photos ")).toEqual({
-      project_id: "p1",
-      title: "Pick three photos",
-      priority: "Medium",
-      status: "Pending",
-      isRecurring: false,
-    });
   });
 
   it("sessions: the count only (no estimate)", () => {

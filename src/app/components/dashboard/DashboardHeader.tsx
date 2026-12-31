@@ -1,5 +1,6 @@
 "use client";
 import DashboardSearch from "@/app/components/DashboardSearch";
+import QuickAddButton from "@/app/components/quickAdd/QuickAddButton";
 import { DASH_COPY, subtitleFor } from "./dashboardCopy";
 import { DASH_SUB } from "./dashClasses";
 
@@ -22,6 +23,7 @@ export default function DashboardHeader({ doneCount }: { doneCount: number | und
       </div>
       <div className="flex gap-2.5">
         <DashboardSearch />
+        <QuickAddButton />
       </div>
     </div>
   );
