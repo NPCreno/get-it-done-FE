@@ -46,6 +46,8 @@ export interface OpenTaskEditor {
   projectId?: string;
   /** BUG-10: "+ New repeating" opens the creator with Repeat already on (daily). */
   recurring?: boolean;
+  /** FEAT-24: what quick add understood; the project can still be changed. */
+  prefill?: Pick<ITaskFormValues, "title" | "description" | "priority" | "due_date" | "project_id">;
 }
 
 /**
@@ -76,7 +78,7 @@ export function useTaskEditor(toast: ToastController) {
     });
 
   const open = useCallback(
-    ({ mode, task, projectId, recurring }: OpenTaskEditor) => {
+    ({ mode, task, projectId, recurring, prefill }: OpenTaskEditor) => {
       const edited = mode === "update" ? task ?? null : null;
       resetForm({
         values: edited
@@ -101,6 +103,7 @@ export function useTaskEditor(toast: ToastController) {
               status: NEW_TASK_STATUS,
               project_id: projectId ?? "",
               start_date: todayStartIso(),
+              ...prefill,
             },
       });
       setSelectedTaskData(edited);

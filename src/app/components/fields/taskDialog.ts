@@ -75,6 +75,9 @@ export const TASK_DIALOG_CLASSES = {
     "max-[599px]:max-h-[calc(100dvh-24px)] max-[599px]:w-full max-[599px]:rounded-b-none max-[599px]:border-x-0 max-[599px]:border-b-0",
     "max-[599px]:data-[state=open]:zoom-in-100 max-[599px]:data-[state=open]:slide-in-from-bottom motion-reduce:data-[state=open]:slide-in-from-bottom-0"
   ),
+  /** FEAT-24: the scrim is already there, and the pop-up grows into the form (200 ms). */
+  grownOverlay: "data-[state=open]:animate-none",
+  grown: "duration-200 data-[state=open]:zoom-in-95 motion-reduce:animate-none max-[599px]:data-[state=open]:slide-in-from-bottom-4",
   header: cn("flex shrink-0 items-start justify-between gap-3 pb-1 pl-6 pr-3 pt-5", "max-[599px]:pl-4 max-[599px]:pr-2 max-[599px]:pt-4"),
   title: "font-heading text-xl leading-[26px] tracking-[-.01em] [font-weight:var(--w-heading)]",
   description: "font-body text-sm leading-5 text-secondary",

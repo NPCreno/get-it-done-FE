@@ -10,6 +10,7 @@ import { useNotificationStream } from "@/lib/useNotificationStream";
 import { useFocusQueueFlush } from "@/lib/useFocusQueueFlush";
 import ServerWakeBanner from "./ServerWakeBanner";
 import EmailVerifyBanner from "./verify/EmailVerifyBanner";
+import QuickAddProvider from "./quickAdd/QuickAddProvider";
 import AppShell from "./shell/AppShell";
 import ShellPomodoro from "./shell/ShellPomodoro";
 import GlobalSearch from "./search/GlobalSearch";
@@ -83,7 +84,7 @@ export default function MainLayout({ children, wide = false }: { children: React
       onLogout={logOutAndLeave}
       wide={wide}
     >
-      {children}
+      <QuickAddProvider>{children}</QuickAddProvider>
     </AppShell>
   );
 }

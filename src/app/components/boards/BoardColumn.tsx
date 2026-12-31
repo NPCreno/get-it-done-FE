@@ -1,18 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronRight, SlidersHorizontal, Plus, X } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { Button } from "@/app/components/ui/button";
-import { Input } from "@/app/components/ui/field";
 import { Sheet } from "@/app/components/ui/overlay";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/shadcn/popover";
 import { PinGap, PinnedCount } from "@/app/components/stars/PinnedList";
 import { useStarSlide } from "@/app/components/stars/useStarSlide";
 import type { BoardFilters, ProjectTask } from "@/app/contracts/responses";
-import { isUserFacing } from "@/lib/apiClient";
 import type { useToastController } from "@/hooks/useToastController";
 import {
   BOARD_COPY,
@@ -25,11 +23,9 @@ import {
   type BoardCtx,
   type BoardView,
 } from "@/lib/boards";
-import { useCreateTask } from "@/lib/query/mutations";
-import { settled } from "@/lib/query/unwrap";
 import { pinnedView, starKeyOf } from "@/lib/stars";
 import { cn } from "@/lib/utils";
-import { quickAddDraft } from "@/app/components/projects/projectPage";
+import InlineQuickAdd from "@/app/components/quickAdd/InlineQuickAdd";
 import { BoardCard, DoneCard, type CardActions } from "./BoardCard";
 import { BoardFiltersPanel } from "./BoardFiltersPanel";
 import { BoardRepeatBlock } from "./BoardRepeatBlock";
@@ -299,40 +295,10 @@ export function BoardColumn(p: ColumnProps) {
   );
 }
 
-/** "Add a task" in place: the button opens a field; Enter adds (and stays open), Esc cancels. */
+/** "Add a task" in place: the button opens a field; Enter adds (and stays open), Esc cancels. FEAT-24: reads dates. */
 function AddTask({ projectId, title, toast }: { projectId: string; title: string; toast: ToastLike }) {
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const create = useCreateTask();
-  const inputId = `board-add-${projectId}`;
-  const hintId = `${inputId}-hint`;
-
-  const close = () => {
-    setOpen(false);
-    setValue("");
-    setTimeout(() => buttonRef.current?.focus(), 0);
-  };
-  const submit = async () => {
-    const sent = value;
-    const draft = quickAddDraft(projectId, sent);
-    if (!draft || create.isPending) return;
-    const result = await settled(create.mutateAsync(draft));
-    if (result.ok) {
-      // Only clear what was sent: text typed while it saved stays. Focus returns only if it's still here.
-      setValue((cur) => (cur === sent ? "" : cur));
-      const input = inputRef.current;
-      if (input && document.activeElement === input) input.focus();
-    } else if (isUserFacing(result.failure)) {
-      toast.failure(result.failure);
-    }
-  };
-
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
-
   if (!open) {
     return (
       <Button ref={buttonRef} variant="ghost" size="sm" className="self-start" onClick={() => setOpen(true)} aria-label={`${BOARD_COPY.addTask} to ${title}`}>
@@ -342,38 +308,19 @@ function AddTask({ projectId, title, toast }: { projectId: string; title: string
     );
   }
   return (
-    <form
-      aria-label={`Add a task to ${title}`}
-      className="flex flex-col gap-1"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
+    <InlineQuickAdd
+      projectId={projectId}
+      title={title}
+      label={BOARD_COPY.newTask}
+      placeholder={BOARD_COPY.newTask}
+      hint={BOARD_COPY.addHint}
+      focusOnOpen
+      onCancel={() => {
+        setOpen(false);
+        setTimeout(() => buttonRef.current?.focus(), 0);
       }}
-    >
-      <label htmlFor={inputId} className="sr-only">
-        {BOARD_COPY.newTask}
-      </label>
-      <Input
-        ref={inputRef}
-        id={inputId}
-        placeholder={BOARD_COPY.newTask}
-        value={value}
-        aria-describedby={hintId}
-        autoComplete="off"
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            close();
-          }
-        }}
-        onBlur={() => {
-          if (!value.trim()) setOpen(false);
-        }}
-      />
-      <span id={hintId} className="text-xs leading-4 text-secondary">
-        {BOARD_COPY.addHint}
-      </span>
-    </form>
+      onLeaveEmpty={() => setOpen(false)}
+      toast={toast}
+    />
   );
 }

@@ -1,4 +1,3 @@
-import type { CreateTaskDraft } from "@/app/contracts/mappers";
 import type { ProjectStatus } from "@/app/contracts/enums";
 import type { ITask } from "@/app/interface/ITask";
 
@@ -65,13 +64,6 @@ export function doneView<T>(done: readonly T[], expanded: boolean): { shown: T[]
   if (done.length <= DONE_PREVIEW) return { shown: [...done], toggle: null };
   if (expanded) return { shown: [...done], toggle: "Show fewer" };
   return { shown: done.slice(0, DONE_PREVIEW), toggle: `Show ${done.length - DONE_PREVIEW} more` };
-}
-
-/** The quick-add form's request: the title only, Medium, Pending, not recurring, in this project. */
-export function quickAddDraft(projectId: string, title: string): CreateTaskDraft | null {
-  const t = title.trim();
-  if (!t) return null;
-  return { project_id: projectId, title: t, priority: "Medium", status: "Pending", isRecurring: false };
 }
 
 /** "1 session", "3 sessions" (board 09 draws "1 of 2 sessions"; there is no estimate, so the count only). */

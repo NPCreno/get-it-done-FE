@@ -18,10 +18,13 @@ export default function TaskEditorDialog({
   editor,
   projects,
   preselectedProject,
+  fromQuickAdd,
 }: {
   editor: TaskEditor;
   projects: IProject[];
   preselectedProject?: IProject | null;
+  /** FEAT-24: opened by "Add details": a way back, and a cancel that keeps the text. */
+  fromQuickAdd?: { onBack: () => void; onCancel: () => void };
 }) {
   const sharingEnabled = useSharingEnabled();
   // UX-06c: Create waits while the new task's default assignee is being worked out.
@@ -56,7 +59,8 @@ export default function TaskEditorDialog({
   const { values, setFieldValue } = editor.formik;
   return (
     <TaskModal
-      onClose={editor.close}
+      onClose={fromQuickAdd?.onCancel ?? editor.close}
+      onBack={fromQuickAdd?.onBack}
       formik={editor.formik}
       handleCreateTask={editor.submit}
       handleUpdateTask={editor.submit}

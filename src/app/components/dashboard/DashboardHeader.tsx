@@ -1,4 +1,5 @@
 "use client";
+import QuickAddButton from "@/app/components/quickAdd/QuickAddButton";
 import { DASH_COPY, subtitleFor } from "./dashboardCopy";
 import { DASH_SUB } from "./dashClasses";
 
@@ -20,6 +21,7 @@ export default function DashboardHeader({ doneCount }: { doneCount: number | und
           <p className={`${DASH_SUB} min-h-5`}>{doneCount === undefined ? null : subtitleFor(doneCount)}</p>
         </div>
       </div>
+      <QuickAddButton />
     </div>
   );
 }
