@@ -1,3 +1,4 @@
+import type { ListSort } from "@/app/contracts/responses";
 import type { TaskPriority, TaskStatus } from "@/app/contracts/enums";
 import { DEMO_USER_ID, type Seed } from "./seed";
 
@@ -47,6 +48,8 @@ export interface TaskRow {
  * (no module-level state). A retired store refuses writes.
  */
 export interface DemoStore {
+  /** FEAT-23: the sort of each list, this visit only. */
+  sorts: ListSort[];
   readonly generation: number;
   readonly userId: string;
   readonly projects: ProjectRow[];
@@ -107,6 +110,7 @@ export function createDemoStore(seed: Seed, generation = 1): DemoStore {
     userId: DEMO_USER_ID,
     projects,
     tasks,
+    sorts: [],
     retired: false,
     nextId,
     retire() {

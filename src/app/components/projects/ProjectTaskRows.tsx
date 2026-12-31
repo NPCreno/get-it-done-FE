@@ -9,6 +9,8 @@ import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
+import { useMoveToTop, useSortRow } from "@/app/components/sort/SortDnd";
+import { SORT_COPY } from "@/lib/taskSort";
 import type { ITask } from "@/app/interface/ITask";
 import { cn } from "@/lib/utils";
 import { doneLabel, whenLabel } from "@/lib/whenLabel";
@@ -48,9 +50,20 @@ export function OpenTaskRow({
   const done = useTaskDone(task, { onError: onStatusError });
   const star = useTaskStar(task);
   const when = whenLabel(task.due_date, now);
+  const sortRow = useSortRow(task.task_id);
+  const toTop = useMoveToTop(task.task_id);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
-    <li className={TASK_ROW} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
+    <li
+      {...sortRow.props}
+      className={cn(TASK_ROW, sortRow.props.className)}
+      data-task-id={task.task_id}
+      onKeyDown={(e) => {
+        star.onKeyDown(e);
+        sortRow.props.onKeyDown?.(e);
+      }}
+    >
+      {sortRow.parts}
       <DoneCheck
         done={done.done}
         title={task.title}
@@ -82,6 +95,20 @@ export function OpenTaskRow({
         <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
         <MenuItem onSelect={() => actions.onFocus(task)}>Focus on this task</MenuItem>
         {actions.onAssign ? <MenuItem onSelect={() => actions.onAssign?.(task)}>Assign</MenuItem> : null}
+        {sortRow.move && (sortRow.move.up || sortRow.move.down) ? (
+          <>
+            <MenuSeparator />
+            <MenuItem disabled={!sortRow.move.up} onSelect={() => sortRow.move?.up?.()}>
+              {SORT_COPY.moveUp}
+            </MenuItem>
+            <MenuItem disabled={!sortRow.move.down} onSelect={() => sortRow.move?.down?.()}>
+              {SORT_COPY.moveDown}
+            </MenuItem>
+            <MenuItem disabled={!toTop} onSelect={() => toTop?.()}>
+              {SORT_COPY.moveTop}
+            </MenuItem>
+          </>
+        ) : null}
         {canDeleteTask(task) ? (
           <>
             <MenuSeparator />

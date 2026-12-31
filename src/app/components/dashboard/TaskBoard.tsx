@@ -1,13 +1,20 @@
 "use client";
-import { useCallback, useState, type RefObject } from "react";
+import { useCallback, useMemo, useState, type ReactNode, type RefObject } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { TaskItem } from "@/app/components/taskItem";
 import { PinnedList } from "@/app/components/stars/PinnedList";
+import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
+import { SortControl } from "@/app/components/sort/SortControl";
+import { SortDnd, useSortRow } from "@/app/components/sort/SortDnd";
+import { useListSort } from "@/app/components/sort/useListSort";
 import { StarEmpty, StarPanel, StarTabs, useStarView } from "@/app/components/stars/StarTabs";
 import { StarredEverywhere, isStarredOpen } from "@/app/components/stars/StarredEverywhere";
 import type { ITask } from "@/app/interface/ITask";
 import { useStarredTasks } from "@/lib/query/stars";
+import { pinnedGroups } from "@/lib/stars";
+import { SORT_COPY, TODAY_LIST } from "@/lib/taskSort";
+import { cn } from "@/lib/utils";
 import { DASH_COPY } from "./dashboardCopy";
 import { DASH_BTN, DASH_CARD, DASH_SUB } from "./dashClasses";
 import type { DashboardData } from "./useDashboardData";
@@ -54,7 +61,11 @@ export default function TaskBoard({
     });
   }, []);
 
-  const open = tasks.filter((t) => t.status !== "Complete");
+  // FEAT-23: the open tasks in the sort picked for Today.
+  const groups = useMemo(() => pinnedGroups(tasks.filter((t) => t.status !== "Complete")), [tasks]);
+  const sort = useListSort({ list: TODAY_LIST, name: "Today", groups });
+  const [reordering, setReordering] = useState(false);
+  const open = sort.rows;
   const done = tasks.filter((t) => t.status === "Complete");
 
   // FEAT-22: starred tasks on top, and the tabs (this list, its starred tasks, every project's).
@@ -64,7 +75,7 @@ export default function TaskBoard({
 
   const row = (task: ITask, prefix: string) => (
     // Calm and Field notes rule each row off from the one above (`--dash-row-bt`); Classic draws a priority edge.
-    <li key={`${prefix}-${task.task_id}-${task.status}`} data-task-id={task.task_id} className="border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0">
+    <TodayRow key={`${prefix}-${task.task_id}-${task.status}`} taskId={task.task_id}>
       <TaskItem
         task={task}
         handleUpdateTask={() => onEditTask(task)}
@@ -75,7 +86,7 @@ export default function TaskBoard({
         notify={notify}
         subTasks={task.subInstances}
       />
-    </li>
+    </TodayRow>
   );
 
   return (
@@ -120,29 +131,43 @@ export default function TaskBoard({
           everywhere={starredTasks.data?.filter(isStarredOpen).length}
         />
       )}
+      {view !== "everywhere" && upcomingState.status !== "error" && upcomingState.status !== "loading" && !reordering && (
+        <SortControl api={sort} onReorder={() => setReordering(true)} className="-my-1" />
+      )}
 
       <StarPanel id="today-stars" view={view} className="flex flex-1 flex-col gap-[14px]">
       {view === "everywhere" ? (
         <StarredEverywhere query={starredTasks} onEdit={onEditTask} onStatusError={(m) => notify(m, "error")} />
       ) : upcomingState.status === "error" ? (
         <LoadError widget="your tasks" failure={upcomingState.failure} onRetry={() => void upcoming.refetch()} retrying={upcoming.isFetching} />
+      ) : reordering ? (
+        <ReorderPanel api={sort} onClose={() => setReordering(false)} />
       ) : view === "starred" ? (
-        openStarred.length > 0 ? <PinnedList className="flex flex-col gap-1" tasks={openStarred} row={(t) => row(t, "active")} showAll /> : <StarEmpty />
+        openStarred.length > 0 ? (
+          <SortDnd api={sort}>
+            <PinnedList className="flex flex-col gap-1" tasks={openStarred} sort={sort} row={(t) => row(t, "active")} showAll />
+          </SortDnd>
+        ) : (
+          <StarEmpty />
+        )
       ) : upcomingState.status === "empty" || (upcomingState.status === "ready" && open.length === 0 && done.length === 0) ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
           <h3 className="text-xl font-bold leading-[26px] text-th-ink-hd [font-family:var(--dash-f-body)]">{DASH_COPY.recent.emptyTitle}</h3>
-          <p className="text-[15px] leading-5 text-th-ink-sub">{DASH_COPY.recent.emptyBody}</p>
+          <p className="text-[15px] leading-5 text-th-ink-sub">{sort.picked ? SORT_COPY.empty : DASH_COPY.recent.emptyBody}</p>
         </div>
       ) : (
         <>
           {open.length > 0 ? (
-            <PinnedList
-              className="flex flex-col gap-1"
-              gapClassName="h-2"
-              countClassName="flex min-h-11 items-center gap-2 pl-3 text-sm leading-5 text-th-ink-sub"
-              tasks={open}
-              row={(t) => row(t, "active")}
-            />
+            <SortDnd api={sort}>
+              <PinnedList
+                sort={sort}
+                className="flex flex-col gap-1"
+                gapClassName="h-2"
+                countClassName="flex min-h-11 items-center gap-2 pl-3 text-sm leading-5 text-th-ink-sub"
+                tasks={open}
+                row={(t) => row(t, "active")}
+              />
+            </SortDnd>
           ) : (
             // Not drawn on board 18: everything in the window is done. The R1 copy stays.
             <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
@@ -168,5 +193,17 @@ export default function TaskBoard({
       )}
       </StarPanel>
     </section>
+  );
+}
+
+/** One row's `<li>`. Calm and Field notes rule each row off from the one above (`--dash-row-bt`). */
+function TodayRow({ taskId, children }: { taskId: string; children: ReactNode }) {
+  const { props, parts } = useSortRow(taskId, "-left-3");
+  return (
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Alt with an arrow moves the row; Reorder tasks is the control
+    <li {...props} data-task-id={taskId} className={cn("border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0", props.className)}>
+      {parts}
+      {children}
+    </li>
   );
 }

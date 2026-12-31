@@ -12,6 +12,7 @@ import {
   taskStarPath,
   taskStatusPath,
   tasksStarredPath,
+  taskSortsPath,
   todayPath,
 } from "./paths";
 import {
@@ -24,6 +25,7 @@ import {
   ReviewMonthSchema,
   StarredTaskSchema,
   StarResultSchema,
+  ListSortSchema,
   StreakSchema,
   TaskListItemSchema,
   TodaySchema,
@@ -34,6 +36,8 @@ import {
   CreateTaskRequestSchema,
   SetTaskAssigneeRequestSchema,
   StarTaskRequestSchema,
+  SaveSortRequestSchema,
+  type SaveSortRequest,
   MoveTaskRequestSchema,
   type MoveTaskRequest,
   UpdateTaskRequestSchema,
@@ -118,6 +122,27 @@ export const setTaskStar = (taskId: string, starred: boolean, opts?: CallOptions
     signal: opts?.signal,
     timeoutMs: opts?.timeoutMs,
     fallbackError: "Failed to star the task",
+  });
+
+/** FEAT-23: my sort and manual order of every list I have sorted. */
+export const getTaskSorts = (opts?: { signal?: AbortSignal }) =>
+  apiClient(taskSortsPath(), {
+    schema: ListSortSchema.array(),
+    signal: opts?.signal,
+    fallbackError: "Failed to load your sorts",
+  });
+
+/** FEAT-23: saves one list's sort and, when sent, its manual order. */
+export const saveTaskSort = (body: SaveSortRequest, opts?: CallOptions & { asUser?: string }) =>
+  apiClient(taskSortsPath(), {
+    method: "PUT",
+    body,
+    asUser: opts?.asUser,
+    requestSchema: SaveSortRequestSchema,
+    schema: ListSortSchema,
+    signal: opts?.signal,
+    timeoutMs: opts?.timeoutMs,
+    fallbackError: "Failed to save the sort",
   });
 
 export const getDashboardData = (userId: string, startDate: string, endDate: string, opts?: { signal?: AbortSignal }) =>

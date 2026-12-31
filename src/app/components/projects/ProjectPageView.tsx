@@ -14,6 +14,12 @@ import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
 import { RepeatingSection } from "@/app/components/repeating/RepeatingSection";
 import { PinnedList } from "@/app/components/stars/PinnedList";
+import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
+import { SortControl } from "@/app/components/sort/SortControl";
+import { SortDnd } from "@/app/components/sort/SortDnd";
+import { useListSort } from "@/app/components/sort/useListSort";
+import { SORT_COPY, upNextList } from "@/lib/taskSort";
+import { pinnedGroups } from "@/lib/stars";
 import { StarEmpty, StarPanel, StarTabs, useStarView } from "@/app/components/stars/StarTabs";
 import { StarredEverywhere, isStarredOpen } from "@/app/components/stars/StarredEverywhere";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
@@ -241,7 +247,11 @@ function ProjectBody(p: BodyProps) {
   const starredTasks = useStarredTasks();
   const starredOnly = view === "starred";
   const shownRepeating = starredOnly ? repeating.filter((t) => t.starred) : repeating;
-  const shownOpen = starredOnly ? open.filter((t) => t.starred) : open;
+  // FEAT-23: Up next in the sort picked for this project (repeating tasks keep their own fixed order).
+  const openGroups = useMemo(() => pinnedGroups(open), [open]);
+  const sort = useListSort({ list: upNextList(summary.project_id), name: "Up next", groups: openGroups });
+  const [reordering, setReordering] = useState(false);
+  const shownOpen = starredOnly ? sort.rows.filter((t) => t.starred) : sort.rows;
   const starredCount = open.filter((t) => t.starred).length + repeating.filter((t) => t.starred).length;
   const people = members.data ? [members.data.owner, ...members.data.members] : null;
   const shared = !isOwner || (members.data?.members.length ?? 0) > 0;
@@ -387,43 +397,51 @@ function ProjectBody(p: BodyProps) {
 
           {starredOnly && tasksReady && shownOpen.length === 0 ? null : (
           <section aria-labelledby="up-next-h">
-            <div className="mb-2.5 flex items-baseline justify-between">
-              <h2 id="up-next-h" className={HEADING}>
-                Up next
-              </h2>
-              {tasksReady ? <span className="text-sm leading-5 text-secondary">{shownOpen.length} open</span> : null}
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <div className="flex items-baseline gap-3">
+                <h2 id="up-next-h" className={HEADING}>
+                  Up next
+                </h2>
+                {tasksReady ? <span className="text-sm leading-5 text-secondary">{shownOpen.length} open</span> : null}
+              </div>
+              {tasksReady && !reordering ? <SortControl api={sort} onReorder={() => setReordering(true)} className="max-sm:basis-full" /> : null}
             </div>
             {/* A new task isn't starred, so it would vanish from the Starred tab. */}
             {starredOnly ? null : <QuickAdd projectId={summary.project_id} title={title} toast={toast} />}
             {p.tasksState.status === "error" ? (
               <LoadError widget="this project's tasks" failure={p.tasksState.failure} onRetry={p.onRetryTasks} retrying={p.tasksRetrying} />
             ) : tasksReady ? (
-              shownOpen.length > 0 ? (
-                <PinnedList
-                  className="rounded-card border border-border bg-surface-raised"
-                  tasks={shownOpen}
-                  showAll={starredOnly}
-                  row={(task) => (
-                    <OpenTaskRow
-                      key={task.task_id}
-                      task={task}
-                      now={now}
-                      sessions={summary.taskSessions[task.task_id] ?? 0}
-                      shared={shared}
-                      onTicked={hold}
-                      onStatusError={(m) => toast.error("Something Went Wrong", m)}
-                      actions={{
-                        onEdit: p.onEditTask,
-                        onFocus: focusOn,
-                        onAssign: shared && sharing ? p.onEditTask : undefined,
-                        onDelete: p.onDeleteTask,
-                      }}
-                    />
-                  )}
-                />
+              reordering ? (
+                <ReorderPanel api={sort} onClose={() => setReordering(false)} />
+              ) : shownOpen.length > 0 ? (
+                <SortDnd api={sort}>
+                  <PinnedList
+                    sort={sort}
+                    className="rounded-card border border-border bg-surface-raised"
+                    tasks={shownOpen}
+                    showAll={starredOnly}
+                    row={(task) => (
+                      <OpenTaskRow
+                        key={task.task_id}
+                        task={task}
+                        now={now}
+                        sessions={summary.taskSessions[task.task_id] ?? 0}
+                        shared={shared}
+                        onTicked={hold}
+                        onStatusError={(m) => toast.error("Something Went Wrong", m)}
+                        actions={{
+                          onEdit: p.onEditTask,
+                          onFocus: focusOn,
+                          onAssign: shared && sharing ? p.onEditTask : undefined,
+                          onDelete: p.onDeleteTask,
+                        }}
+                      />
+                    )}
+                  />
+                </SortDnd>
               ) : (
                 <ul className="rounded-card border border-border bg-surface-raised">
-                  <li className={cn(TASK_ROW, "pl-4 text-secondary")}>{NOTHING_LEFT}</li>
+                  <li className={cn(TASK_ROW, "pl-4 text-secondary")}>{sort.picked ? SORT_COPY.empty : NOTHING_LEFT}</li>
                 </ul>
               )
             ) : null}

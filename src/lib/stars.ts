@@ -64,6 +64,15 @@ export function pinStarred<T extends StarRow>(rows: readonly T[]): T[] {
   return [...starred, ...rest];
 }
 
+/** FEAT-23: a list's two sort groups: the pinned rows and the rest. */
+export function pinnedGroups<T extends StarRow>(rows: readonly T[]) {
+  const { starred, rest } = splitStarred(rows);
+  return [
+    { key: "starred", label: STAR_COPY.starred, rows: starred },
+    { key: "rest", label: "Everything else", rows: rest },
+  ];
+}
+
 export interface PinnedView<T> {
   starred: T[];
   rest: T[];

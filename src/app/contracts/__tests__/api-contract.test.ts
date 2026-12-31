@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import contract from "../api-contract.json";
 import starFixture from "../__fixtures__/task-star.json";
+import sortsFixture from "../__fixtures__/task-sorts.json";
 import starredFixture from "../__fixtures__/tasks-starred.json";
 import { chatSocketUrl, CLOSE_UNAUTHORIZED, parseChatFrame } from "@/lib/chatSocket";
 import { CHAT_SSE_EVENT } from "@/lib/notificationStream";
@@ -10,7 +11,9 @@ import { MCP_PATH, mcpServerUrl } from "@/lib/mcpSetup";
 import { DEFAULT_EXPIRY } from "../../components/apiTokens/tokenCopy";
 import { AUTHORIZE_PARAM_KEYS } from "@/lib/oauthConsent";
 import { CONSENT_PATH } from "@/lib/safeNext";
-import { OAUTH_DECISIONS, OAuthAuthorizeParamsSchema, SetTaskAssigneeRequestSchema, StarTaskRequestSchema } from "../requests";
+import { OAUTH_DECISIONS, OAuthAuthorizeParamsSchema, SaveSortRequestSchema, SetTaskAssigneeRequestSchema, StarTaskRequestSchema } from "../requests";
+import { SORT_DIRS, SORT_FIELDS, SORT_ORDER_MAX } from "../enums";
+import { EVERYWHERE_LIST, TODAY_LIST } from "@/lib/taskSort";
 import { TASKS_SSE_EVENT } from "@/lib/notificationStream";
 import {
   ApiTokenSchema,
@@ -23,6 +26,7 @@ import {
   ChatUnreadSchema,
   SharedProjectSchema,
   StarResultSchema,
+  ListSortSchema,
   StarredTaskSchema,
   OAuthCheckResultSchema,
   OAuthDecisionResultSchema,
@@ -191,6 +195,17 @@ describe("FEAT-09 shared tasks match the contract's tasks section", () => {
     expect(Object.keys(StarResultSchema.shape).sort()).toEqual([...starResult].sort());
     expect(StarredTaskSchema.array().parse(starredFixture.data).length).toBeGreaterThan(0);
     expect(StarResultSchema.parse(starFixture.data).starred).toBe(true);
+  });
+
+  it("FEAT-23 the list sorts: values, body and answer", () => {
+    const S = contract.sorts;
+    expect(SORT_FIELDS).toEqual(S.sortFields);
+    expect(SORT_DIRS).toEqual(S.dirs);
+    expect(SORT_ORDER_MAX).toBe(S.orderMax);
+    expect([TODAY_LIST, EVERYWHERE_LIST]).toEqual(S.lists);
+    expect(Object.keys(SaveSortRequestSchema.shape)).toEqual(S.fields.saveBody);
+    expect(Object.keys(ListSortSchema.shape)).toEqual(S.fields.saved);
+    expect(ListSortSchema.array().parse(sortsFixture.data)[0].order).toHaveLength(2);
   });
 
   it("the assignee body and the tasks event fields", () => {

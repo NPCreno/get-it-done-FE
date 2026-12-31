@@ -60,6 +60,19 @@ describe("FEAT-22 stars in the demo", () => {
   });
 });
 
+describe("FEAT-23 list sorts in the demo", () => {
+  it("keeps each list's sort, and its manual order until a new one is sent", async () => {
+    const h = harness();
+    const [a, b] = h.store.tasks.map((t) => t.task_id);
+    const put = (body: unknown) => h.call("PUT", "/tasks/sorts", undefined, body);
+    expect((await h.call("GET", "/tasks/sorts")).json.data).toEqual([]);
+    await put({ list: "today", field: "manual", dir: "asc", order: [b, a, "nope"] });
+    await put({ list: "today", field: "title", dir: "desc" });
+    expect((await h.call("GET", "/tasks/sorts")).json.data).toEqual([{ list: "today", field: "title", dir: "desc", order: [b, a] }]);
+    expect((await put({ list: "today", field: "colour", dir: "asc" })).status).toBe(400);
+  });
+});
+
 describe("S1: seed invariants at any moment", () => {
   it.each(CLOCKS)("clock %s", (now) => {
     const clock = fixedClock(now);
@@ -258,7 +271,7 @@ describe("router rules", () => {
     expect(matchRoute("GET", "/tasks/task-distribution/demo-user/months")?.route.key).toBe("GET /tasks/task-distribution/:userId/months");
     expect(matchRoute("GET", "/tasks/task-distribution/demo-user")?.route.key).toBe("GET /tasks/task-distribution/:userId");
     expect(matchRoute("POST", "/tasks/streak/demo-user")).toBeNull();
-    expect(ROUTES).toHaveLength(30); // FEAT-22: the starred list and the star // UX-07: distribution months // R6: the heat map route went; today and month came // R3 added overview, summary and the focus POST; R4 notifications (4), preferences (2), password, delete
+    expect(ROUTES).toHaveLength(32); // FEAT-23: the list sorts // FEAT-22: the starred list and the star // UX-07: distribution months // R6: the heat map route went; today and month came // R3 added overview, summary and the focus POST; R4 notifications (4), preferences (2), password, delete
   });
 
   it("decodes each segment once", async () => {

@@ -2,10 +2,13 @@ import type { ZodType, output } from "zod";
 import {
   CreateSubTaskRequestSchema,
   CreateTaskRequestSchema,
+  SaveSortRequestSchema,
   StarTaskRequestSchema,
   UpdateTaskRequestSchema,
 } from "@/app/contracts/requests";
 import type { TaskStatus } from "@/app/contracts/enums";
+import type { ListSort } from "@/app/contracts/responses";
+import { withSort } from "@/lib/taskSort";
 import { DAY_MS, iso, utcDay, type Clock } from "./clock";
 import { DEMO_USER } from "./seed";
 import type { DemoStore, ProjectRow, SubTaskRow, TaskRow } from "./store";
@@ -253,6 +256,23 @@ export function setStar(store: DemoStore, clock: Clock, taskId: string, body: un
     { task_id: row.task_id, template_id: row.template_id, starred: at !== null, starredAt: at === null ? null : iso(at) },
     "Star updated"
   );
+}
+
+/** FEAT-23: one list's sort; `order` left out keeps the saved one. */
+export function saveSort(store: DemoStore, body: unknown): Out<ListSort> {
+  if (store.retired) return RETIRED;
+  const p = parse(SaveSortRequestSchema, body);
+  if (!("value" in p)) return p;
+  const { list, field, dir, order } = p.value;
+  const known = new Set(store.tasks.map((t) => t.task_id));
+  const saved: ListSort = {
+    list,
+    field,
+    dir,
+    order: order ? [...new Set(order)].filter((id) => known.has(id)) : (store.sorts.find((s) => s.list === list)?.order ?? []),
+  };
+  store.sorts = withSort(store.sorts, saved);
+  return good(saved, "Sort saved");
 }
 
 export function createSubTask(store: DemoStore, clock: Clock, body: unknown): Out<ReturnType<typeof subTaskView>> {

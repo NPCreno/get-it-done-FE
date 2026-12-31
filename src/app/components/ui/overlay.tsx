@@ -289,7 +289,9 @@ export interface SheetProps {
   /** "close": focus the close button on open (board 07 draws it focused); default: the first link. */
   initialFocus?: "close" | "first";
   /** RD-6: "right" is board 13's marketing menu (320 px from the right); default: board 07's left sheet. */
-  side?: "left" | "right";
+  side?: "left" | "right" | "bottom";
+  /** FEAT-23: words instead of the close button's cross ("Done"). */
+  closeText?: string;
   /** Portal target (RD-6: inside the marketing wrapper, so its own theme and mode apply). Default: document.body. */
   container?: HTMLElement | null;
   /** Called before focus returns to the opener; `preventDefault()` keeps the default from running. */
@@ -301,13 +303,14 @@ export interface SheetProps {
 const SHEET_SIDE = {
   left: "inset-y-0 left-0 w-[300px] rounded-r-card data-[state=open]:slide-in-from-left data-[state=closed]:slide-out-to-left motion-reduce:data-[state=open]:slide-in-from-left-0 motion-reduce:data-[state=closed]:slide-out-to-left-0",
   right: "inset-y-0 right-0 w-[320px] rounded-l-card data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right motion-reduce:data-[state=open]:slide-in-from-right-0 motion-reduce:data-[state=closed]:slide-out-to-right-0",
+  bottom: "inset-x-0 bottom-0 max-h-[85dvh] w-full overflow-y-auto rounded-t-card pb-[max(16px,env(safe-area-inset-bottom))] data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom motion-reduce:data-[state=open]:slide-in-from-bottom-0 motion-reduce:data-[state=closed]:slide-out-to-bottom-0",
 } as const;
 
 /**
  * The left sheet: 300 px, `surface-raised`, the 14 px card radius on its open edge, 12 px padding (16 at the
  * bottom), a 44 px close button top-right. Slides in from the left in 320 ms; reduced motion only fades.
  */
-export function Sheet({ open, onOpenChange, label, header, children, closeLabel = "Close menu", id, initialFocus = "first", side = "left", container, onCloseAutoFocus, className }: SheetProps) {
+export function Sheet({ open, onOpenChange, label, header, children, closeLabel = "Close menu", id, initialFocus = "first", side = "left", closeText, container, onCloseAutoFocus, className }: SheetProps) {
   const closeRef = React.useRef<HTMLButtonElement>(null);
   return (
     <Root open={open} onOpenChange={onOpenChange}>
@@ -323,8 +326,9 @@ export function Sheet({ open, onOpenChange, label, header, children, closeLabel 
         }}
         overlayClassName={cn("fixed inset-0 bg-scrim", LAYER.dialog, OVERLAY_MOTION)}
         className={cn(
-          "fixed flex max-w-[calc(100vw-48px)] flex-col gap-1 bg-surface-raised px-3 pb-4 pt-3 text-primary shadow-overlay",
+          "fixed flex flex-col gap-1 bg-surface-raised px-3 pb-4 pt-3 text-primary shadow-overlay",
           "data-[state=open]:animate-in data-[state=closed]:animate-out duration-slow ease-in-soft motion-reduce:data-[state=open]:fade-in-0",
+          side !== "bottom" && "max-w-[calc(100vw-48px)]",
           SHEET_SIDE[side],
           className
         )}
@@ -333,9 +337,15 @@ export function Sheet({ open, onOpenChange, label, header, children, closeLabel 
         <div className="flex items-center justify-between pl-1">
           {header}
           <DialogClose asChild>
-            <Button ref={closeRef} variant="ghost" size="icon" aria-label={closeLabel}>
-              <X aria-hidden="true" strokeWidth={2} />
-            </Button>
+            {closeText ? (
+              <Button ref={closeRef} variant="ghost">
+                {closeText}
+              </Button>
+            ) : (
+              <Button ref={closeRef} variant="ghost" size="icon" aria-label={closeLabel}>
+                <X aria-hidden="true" strokeWidth={2} />
+              </Button>
+            )}
           </DialogClose>
         </div>
         {children}
