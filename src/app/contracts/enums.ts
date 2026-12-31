@@ -83,6 +83,15 @@ export const BOARD_SORTS = ["manual", "due", "priority"] as const;
 export const SORT_FIELDS = ["due", "priority", "title", "newest", "manual"] as const;
 export const SORT_DIRS = ["asc", "desc"] as const;
 export const SORT_ORDER_MAX = 2000;
+/** FEAT-26 tags: contract `tags`. New tags take `TAG_NEW_COLORS` in order. */
+export const TAG_COLORS = ["red", "orange", "yellow", "green", "teal", "blue", "purple", "gray"] as const;
+export const TAG_NEW_COLORS = ["orange", "teal", "purple", "blue", "green", "red", "yellow", "gray"] as const;
+export const TAG_MATCHES = ["all", "any"] as const;
+export const TAG_NAME_MAX = 30;
+export const TAGS_PER_TASK = 10;
+export type TagColor = (typeof TAG_COLORS)[number];
+export type TagMatch = (typeof TAG_MATCHES)[number];
+
 export type SortField = (typeof SORT_FIELDS)[number];
 export type SortDir = (typeof SORT_DIRS)[number];
 export const BOARD_STATUS_FILTERS = ["Pending", "Overdue", "Complete"] as const;

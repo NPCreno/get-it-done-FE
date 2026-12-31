@@ -25,6 +25,7 @@ import { SORT_COPY, upNextList } from "@/lib/taskSort";
 import { pinnedGroups } from "@/lib/stars";
 import { StarEmpty, StarPanel, StarTabs, useStarView } from "@/app/components/stars/StarTabs";
 import { StarredEverywhere, isStarredOpen } from "@/app/components/stars/StarredEverywhere";
+import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/app/components/tags/TagFilter";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
@@ -266,12 +267,17 @@ function ProjectBody(p: BodyProps) {
   const [view, setView] = useStarView(summary.project_id);
   const starredTasks = useStarredTasks();
   const starredOnly = view === "starred";
-  const shownRepeating = starredOnly ? repeating.filter((t) => t.starred) : repeating;
+  const repeatingInView = starredOnly ? repeating.filter((t) => t.starred) : repeating;
   // FEAT-23: Up next in the sort picked for this project (repeating tasks keep their own fixed order).
   const openGroups = useMemo(() => pinnedGroups(open), [open]);
   const sort = useListSort({ list: upNextList(summary.project_id), name: "Up next", groups: openGroups });
   const [reordering, setReordering] = useState(false);
-  const shownOpen = starredOnly ? sort.rows.filter((t) => t.starred) : sort.rows;
+  const openInView = starredOnly ? sort.rows.filter((t) => t.starred) : sort.rows;
+  // FEAT-26: one tag filter for the page's three sections.
+  const tags = useListTags(upNextList(summary.project_id), [...repeatingInView, ...openInView]);
+  const shownRepeating = repeatingInView.filter(tags.pass);
+  const shownOpen = openInView.filter(tags.pass);
+  const shownDone = done.filter(tags.pass);
   const starredCount = open.filter((t) => t.starred).length + repeating.filter((t) => t.starred).length;
   const people = members.data ? [members.data.owner, ...members.data.members] : null;
   const shared = !isOwner || (members.data?.members.length ?? 0) > 0;
@@ -406,8 +412,9 @@ function ProjectBody(p: BodyProps) {
             <StarEmpty />
           ) : (
           <>
+          {tasksReady && !reordering ? <TagFilterBar api={tags} className="-mb-4" /> : null}
           {/* UX-08: also with none yet (not on an archived project), so the first repeating task can be added. */}
-          {tasksReady && (starredOnly ? shownRepeating.length > 0 : showRepeatingSection(repeating.length, summary.status)) ? (
+          {tasksReady && (starredOnly || tags.on ? shownRepeating.length > 0 : showRepeatingSection(repeating.length, summary.status)) ? (
             <RepeatingSection
               projectId={summary.project_id}
               rows={shownRepeating}
@@ -418,16 +425,16 @@ function ProjectBody(p: BodyProps) {
             />
           ) : null}
 
-          {starredOnly && tasksReady && shownOpen.length === 0 ? null : (
+          {starredOnly && tasksReady && openInView.length === 0 ? null : (
           <section aria-labelledby="up-next-h">
             <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
               <div className="flex items-baseline gap-3">
                 <h2 id="up-next-h" className={HEADING}>
                   Up next
                 </h2>
-                {tasksReady ? <span className="text-sm leading-5 text-secondary">{shownOpen.length} open</span> : null}
+                {tasksReady ? <span className="text-sm leading-5 text-secondary">{tags.on ? `${shownOpen.length} of ${openInView.length}` : shownOpen.length} open</span> : null}
               </div>
-              {tasksReady && !reordering ? <SortControl api={sort} onReorder={() => setReordering(true)} className="max-sm:basis-full" /> : null}
+              {tasksReady && !reordering ? <SortControl api={sort} onReorder={() => setReordering(true)} tags={<TagFilterButton api={tags} />} className="max-sm:basis-full" /> : null}
             </div>
             {/* A new task isn't starred, so it would vanish from the Starred tab. */}
             {starredOnly ? null : (
@@ -438,6 +445,7 @@ function ProjectBody(p: BodyProps) {
                 label="New task"
                 placeholder="Add the next small step"
                 submit={<Button type="submit">Add</Button>}
+                tagFilter={tags}
                 toast={toast}
               />
             )}
@@ -472,6 +480,8 @@ function ProjectBody(p: BodyProps) {
                     )}
                   />
                 </SortDnd>
+              ) : openInView.length > 0 ? (
+                <TagFilterEmpty />
               ) : (
                 <ul className="rounded-card border border-border bg-surface-raised">
                   <li className={cn(TASK_ROW, "pl-4 text-secondary")}>{sort.picked ? SORT_COPY.empty : NOTHING_LEFT}</li>
@@ -481,7 +491,7 @@ function ProjectBody(p: BodyProps) {
           </section>
           )}
 
-          {tasksReady && !starredOnly && done.length > 0 ? <DoneSection done={done} now={now} toast={toast} /> : null}
+          {tasksReady && !starredOnly && shownDone.length > 0 ? <DoneSection done={shownDone} now={now} toast={toast} /> : null}
           </>
           )}
           </StarPanel>

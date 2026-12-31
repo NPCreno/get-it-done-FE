@@ -15,6 +15,8 @@ import {
   projectQueryAt,
   quickDraft,
   shiftSpans,
+  tagQueryAt,
+  tagsSpoken,
   type ParseOptions,
 } from "@/lib/quickAdd";
 
@@ -197,5 +199,57 @@ describe("FEAT-24 what is sent and said", () => {
     expect(isQuickAddKey(e)).toBe(true);
     expect(isQuickAddKey({ ...e, ctrlKey: true })).toBe(false);
     expect(isQuickAddKey({ ...e, target: { tagName: "INPUT" } as unknown as EventTarget })).toBe(false);
+  });
+});
+
+describe("FEAT-26 tags with +", () => {
+  const TAGS = [
+    { name: "errand", isNew: false },
+    { name: "Deep work", isNew: false },
+  ] as never;
+  const tags = (t: string, o: Partial<ParseOptions> = {}) => parse(t, { tags: TAGS, ...o });
+  const names = (t: string, o: Partial<ParseOptions> = {}) => tags(t, o).tags.map((x) => (x.isNew ? `${x.name}*` : x.name));
+
+  it("knows my tags whatever the case, with a space too, and makes new ones", () => {
+    expect(names("buy milk +errand")).toEqual(["errand"]);
+    expect(tags("buy milk +ERRAND tomorrow").title).toBe("buy milk");
+    expect(names("write plan +deep work +groceries")).toEqual(["Deep work", "groceries*"]);
+    expect(names("a +errand b +Errand")).toEqual(["errand"]);
+  });
+
+  it("a plus that isn't a tag stays in the title", () => {
+    for (const t of ["buy milk +1", "call at +5pm", "2+2", "a + b", "c++", "me+errand"]) expect(names(t), t).toEqual([]);
+    expect(tags("bring +1").title).toBe("bring +1");
+    const off = parse("buy milk +errand");
+    expect([off.title, off.tags]).toEqual(["buy milk +errand", []]);
+  });
+
+  it("ten tags at most; the next stays as text", () => {
+    const p = tags("x " + "abcdefghijk".split("").map((c) => `+t${c}`).join(" "));
+    expect(p.tags).toHaveLength(10);
+    expect(p.title).toBe("x +tk");
+  });
+
+  it("an undone tag is only words", () => {
+    const text = "buy milk +errand";
+    const p = tags(text);
+    const kept = p.parts.filter((x) => x.kind === "tag");
+    expect(kept).toHaveLength(1);
+    expect(tags(text, { kept }).title).toBe(text);
+  });
+
+  it("suggests while one is typed, and over a space only while a tag fits", () => {
+    const at = (t: string) => tagQueryAt(t, t.length, TAGS)?.query ?? null;
+    expect([at("milk +"), at("milk +er"), at("milk +deep w"), at("milk +errand x"), at("2+2")]).toEqual(["", "er", "deep w", null, null]);
+  });
+
+  it("is read out, sent and written back", () => {
+    const p = tags("buy milk +errand +groceries");
+    expect(tagsSpoken(p.tags)).toBe("Tags errand, and new tag groceries.");
+    expect(quickDraft(p)?.tags).toEqual(["errand", "groceries"]);
+    expect(quickDraft(tags("buy milk"))).not.toHaveProperty("tags");
+    const line = buildLine({ title: "Buy milk", due_date: null, priority: "", projectTitle: null, tags: ["Deep work", "home"] });
+    expect(line.text).toBe("Buy milk +Deep work +home");
+    expect(names(line.text, { kept: line.kept })).toEqual(["Deep work", "home*"]);
   });
 });

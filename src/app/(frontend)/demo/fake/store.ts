@@ -1,4 +1,4 @@
-import type { ListSort } from "@/app/contracts/responses";
+import type { ListSort, Tag, TagFilter } from "@/app/contracts/responses";
 import type { TaskPriority, TaskStatus } from "@/app/contracts/enums";
 import { DEMO_USER_ID, type Seed } from "./seed";
 
@@ -43,6 +43,8 @@ export interface TaskRow {
   subtasks: SubTaskRow[];
   /** FEAT-22: when it was starred. */
   starredAt?: number | null;
+  /** FEAT-26: tag ids. */
+  tags?: string[];
 }
 
 /**
@@ -52,6 +54,9 @@ export interface TaskRow {
 export interface DemoStore {
   /** FEAT-23: the sort of each list, this visit only. */
   sorts: ListSort[];
+  /** FEAT-26: the tags made in this visit, and the lists' tag filters. */
+  tags: Omit<Tag, "count">[];
+  tagFilters: TagFilter[];
   readonly generation: number;
   readonly userId: string;
   readonly projects: ProjectRow[];
@@ -113,6 +118,8 @@ export function createDemoStore(seed: Seed, generation = 1): DemoStore {
     projects,
     tasks,
     sorts: [],
+    tags: [],
+    tagFilters: [],
     retired: false,
     nextId,
     retire() {

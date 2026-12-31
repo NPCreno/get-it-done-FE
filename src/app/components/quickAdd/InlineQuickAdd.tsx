@@ -3,6 +3,8 @@ import { useId, useRef, type ReactNode } from "react";
 import { controlClasses } from "@/app/components/ui/field";
 import { isUserFacing } from "@/lib/apiClient";
 import { quickDraft, titleProblem } from "@/lib/quickAdd";
+import type { ListTagsApi } from "@/app/components/tags/TagFilter";
+import { TAG_COPY, tagKey } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import type { ToastController } from "@/hooks/toastController";
 import { SmartField } from "./SmartField";
@@ -25,6 +27,7 @@ export default function InlineQuickAdd({
   focusOnOpen = false,
   onCancel,
   onLeaveEmpty,
+  tagFilter,
   toast,
   className,
 }: {
@@ -39,6 +42,8 @@ export default function InlineQuickAdd({
   focusOnOpen?: boolean;
   onCancel?: () => void;
   onLeaveEmpty?: () => void;
+  /** FEAT-26: the list's tag filter; a new task it hides is said to be added. */
+  tagFilter?: ListTagsApi;
   toast: ToastController;
   className?: string;
 }) {
@@ -63,6 +68,8 @@ export default function InlineQuickAdd({
     if (r.ok) {
       // Only what was sent is cleared: text typed while it saved stays.
       smart.replace((s) => (s.text === sent ? { ...s, text: "", kept: [], lastKept: null } : s));
+      const ids = tagFilter?.tags.filter((t) => draft.tags?.some((n) => tagKey(n) === tagKey(t.name))).map((t) => t.id);
+      if (tagFilter && !tagFilter.pass({ tags: ids })) toast.success(TAG_COPY.addedHidden);
       glowWhenListed(idIn(r.data, "task_id"));
     } else if (isUserFacing(r)) {
       toast.failure(r);

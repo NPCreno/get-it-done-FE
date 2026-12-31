@@ -13,6 +13,10 @@ import {
   BOARD_QUERY_MAX,
   SORT_DIRS,
   SORT_FIELDS,
+  TAG_COLORS,
+  TAG_MATCHES,
+  TAG_NAME_MAX,
+  TAGS_PER_TASK,
   SORT_ORDER_MAX,
   BOARD_SORTS,
   BOARD_STATUS_FILTERS,
@@ -167,6 +171,8 @@ export const CreateTaskRequestSchema = z
     due_date: ApiDate.optional(),
     /** FEAT-09: the owner or a member of `project_id`. Never on a task without a project or a recurring one. */
     assignee_id: z.string().min(1).optional(),
+    /** FEAT-26: my tags by name; a name that is no tag yet becomes one. */
+    tags: z.array(z.string().min(1).max(TAG_NAME_MAX)).max(TAGS_PER_TASK).optional(),
   })
   .superRefine((v, ctx) => {
     if (v.assignee_id !== undefined && !v.project_id) {
@@ -216,6 +222,29 @@ export const StarTaskRequestSchema = z.object({
   starred: z.boolean(),
 });
 export type StarTaskRequest = z.infer<typeof StarTaskRequestSchema>;
+
+/** FEAT-26 `PUT /tasks/:task_id/tags`: replaces my tags on the task, by name. */
+export const SetTaskTagsRequestSchema = z.object({
+  tags: z.array(z.string().min(1).max(TAG_NAME_MAX)).max(TAGS_PER_TASK),
+});
+
+/** FEAT-26 `PUT /tags/filters`: an empty `tags` clears the list's filter. */
+export const SaveTagFilterRequestSchema = z.object({
+  list: z.string().min(1),
+  tags: z.array(z.string()),
+  match: z.enum(TAG_MATCHES),
+});
+export type SaveTagFilterRequest = z.infer<typeof SaveTagFilterRequestSchema>;
+
+/** FEAT-26 `PATCH /tags/:id`. */
+export const UpdateTagRequestSchema = z.object({
+  name: z.string().min(1).max(TAG_NAME_MAX).optional(),
+  color: z.enum(TAG_COLORS).optional(),
+});
+export type UpdateTagRequest = z.infer<typeof UpdateTagRequestSchema>;
+
+/** FEAT-26 `POST /tags/:id/merge`: its tasks get `into`, and it is deleted. */
+export const MergeTagRequestSchema = z.object({ into: z.string().min(1) });
 
 /** FEAT-23 `PUT /tasks/sorts`. `order` replaces the list's manual order; left out, the saved one stays. */
 export const SaveSortRequestSchema = z.object({

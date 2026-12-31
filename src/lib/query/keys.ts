@@ -39,6 +39,8 @@ export function resourceOf(key: readonly unknown[]): string {
     if (a === "search") return "tasks.search";
     if (a === "trash") return "tasks.trash";
     if (a === "starred") return "tasks.starred";
+    if (a === "tags") return "tasks.tags";
+    if (a === "tagged") return "tasks.tagged";
     return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
   }
   if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month", "review-month"].includes(a as string)) {
@@ -64,6 +66,12 @@ export const qk = {
   /** FEAT-22 every unfinished task I starred. Under `tasks`, so every task change and star refreshes it. */
   starredAll: (id: string) => [...u(id), "tasks", "starred"] as const,
   starred: (id: string, tz: string) => [...u(id), "tasks", "starred", tz] as const,
+  /**
+   * FEAT-26 my tags, their open task counts and the lists' tag filters; and one tag's tasks. Under `tasks`, so every
+   * task change refreshes the counts.
+   */
+  tags: (id: string) => [...u(id), "tasks", "tags"] as const,
+  tagged: (id: string, tagId: string, tz: string) => [...u(id), "tasks", "tagged", tagId, tz] as const,
   /** FEAT-23 my sort of every list. Not under `tasks`: a task change doesn't touch it. */
   taskSorts: (id: string) => [...u(id), "task-sorts"] as const,
   upcoming: (id: string, w: TaskWindow) => [...u(id), "tasks", "upcoming", w.start, w.end] as const,

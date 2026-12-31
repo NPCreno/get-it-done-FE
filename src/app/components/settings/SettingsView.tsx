@@ -14,6 +14,7 @@ import DeleteAccountSection from "./DeleteAccountSection";
 import NotificationPrefsSection from "./NotificationPrefsSection";
 import PasswordSection from "./PasswordSection";
 import RecoveryCodesSection from "./RecoveryCodesSection";
+import TagsSection from "./TagsSection";
 import FeedbackSection from "./FeedbackSection";
 import { SETTINGS_COPY } from "./settingsCopy";
 
@@ -43,6 +44,7 @@ export default function SettingsView() {
         <AccountSection />
         <AppearanceSection />
         <DashboardLayoutSection toast={toast} />
+        <TagsSection toast={toast} />
         <NotificationPrefsSection toast={toast} />
         <PasswordSection toast={toast} />
         <RecoveryCodesSection toast={toast} />

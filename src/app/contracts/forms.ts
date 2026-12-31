@@ -23,6 +23,8 @@ export interface TaskFormValues {
   task_id?: string;
   /** FEAT-09: "" = unassigned. Only used with a project, never for a recurring task. */
   assignee_id?: string;
+  /** FEAT-26: my tags on it, by name. */
+  tags?: string[];
 }
 
 export interface ProjectFormValues {

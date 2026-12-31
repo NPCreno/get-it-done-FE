@@ -24,11 +24,13 @@ import {
   newProjectName,
   projectQueryAt,
   quickDraft,
+  tagQueryAt,
   titleProblem,
   type QuickPlace,
   type QuickProject,
 } from "@/lib/quickAdd";
 import { enqueueQuickTask } from "@/lib/quickAddQueue";
+import { matchTags, sameTags, tagKey } from "@/lib/tags";
 import { useSharingEnabled } from "@/lib/sharing";
 import { cn } from "@/lib/utils";
 import ProjectSuggestions, { optionId, type Suggestion } from "./ProjectSuggestions";
@@ -236,26 +238,40 @@ export default function QuickAddHost({ mode, setMode, place, toast, openerRef, o
   const [creating, setCreating] = useState(false);
   const [dismissedAt, setDismissedAt] = useState<number | null>(null);
   const [cursor, setCursor] = useState<{ query: string; index: number } | null>(null);
-  const query = overview.data ? projectQueryAt(text, caret, projects, smart.state.kept) : null;
+  const projectQuery = overview.data ? projectQueryAt(text, caret, projects, smart.state.kept) : null;
+  const tagQuery = smart.tagsKnown && !projectQuery ? tagQueryAt(text, caret, smart.tags, smart.state.kept) : null;
+  const query = projectQuery ?? tagQuery;
+  const forTag = tagQuery !== null;
   if (!query && dismissedAt !== null) setDismissedAt(null);
   const items = useMemo<Suggestion[]>(() => {
     if (!query || query.start === dismissedAt) return [];
+    if (forTag) {
+      const here = new Set(parsed.tags.map((t) => tagKey(t.name)));
+      return matchTags(query.query, smart.tags)
+        .filter((t) => tagKey(t.name) === tagKey(query.query) || !here.has(tagKey(t.name)))
+        .slice(0, 5)
+        .map((tag) => ({ kind: "tag" as const, tag }));
+    }
     const name = online ? newProjectName(query.query, projects) : null;
     return [
       ...matchProjects(query.query, projects).map((project) => ({ kind: "project" as const, project })),
       ...(name ? [{ kind: "create" as const, name }] : []),
     ];
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is a new object on every render
-  }, [query?.query, query?.start, dismissedAt, online, projects]);
+  }, [query?.query, query?.start, forTag, dismissedAt, online, projects, smart.tags]);
   const listOpen = items.length > 0;
   // The first match is ready for Enter, unless the whole name is typed already or the only offer is a new project.
   const first = items[0];
-  const ready = first?.kind === "project" && first.project.title.trim().toLowerCase() !== query?.query.trim().toLowerCase();
+  const firstName = first?.kind === "project" ? first.project.title : first?.kind === "tag" ? first.tag.name : null;
+  // A bare "+" at the end is no tag yet: Enter still adds the task.
+  const ready = firstName !== null && (!forTag || !!query?.query) && firstName.trim().toLowerCase() !== query?.query.trim().toLowerCase();
   const active = cursor && cursor.query === query?.query ? Math.min(cursor.index, items.length - 1) : ready ? 0 : -1;
 
   const put = (project: QuickProject) => {
+    if (query) landAt(smart.pickProject(query, project));
+  };
+  const landAt = (at: number) => {
     if (!query) return;
-    const at = smart.pickProject(query, project);
     setDismissedAt(query.start);
     setCaret(at);
     setTimeout(() => {
@@ -265,6 +281,7 @@ export default function QuickAddHost({ mode, setMode, place, toast, openerRef, o
   };
   const pick = async (s: Suggestion) => {
     if (s.kind === "project") return put(s.project);
+    if (s.kind === "tag") return query ? landAt(smart.pickTag(query, s.tag.name)) : undefined;
     if (creating) return;
     setCreating(true);
     const color = PROJECT_COLORS[all.length % PROJECT_COLORS.length];
@@ -301,7 +318,7 @@ export default function QuickAddHost({ mode, setMode, place, toast, openerRef, o
   const editor = useTaskEditor(toast);
   const switching = useRef(false);
   const cancelled = useRef(false);
-  const prefill = useRef({ title: "", description: "", priority: "", due_date: null as string | null, project_id: "" });
+  const prefill = useRef({ title: "", description: "", priority: "", due_date: null as string | null, project_id: "", tags: [] as string[] });
 
   const openDetails = () => {
     if (sending.current !== null || creating) return;
@@ -311,6 +328,7 @@ export default function QuickAddHost({ mode, setMode, place, toast, openerRef, o
       priority: parsed.priority ?? "Medium",
       due_date: dueIso(parsed.due) ?? null,
       project_id: projectId ?? "",
+      tags: parsed.tags.map((t) => t.name),
     };
     switching.current = true;
     cancelled.current = false;
@@ -325,12 +343,12 @@ export default function QuickAddHost({ mode, setMode, place, toast, openerRef, o
   const lineFrom = (): { state: SmartState; description: string } => {
     const v = editor.formik.values;
     const p = prefill.current;
-    const same = v.title === p.title && v.priority === p.priority && (v.due_date || null) === p.due_date && (v.project_id ?? "") === p.project_id;
+    const same = v.title === p.title && v.priority === p.priority && (v.due_date || null) === p.due_date && (v.project_id ?? "") === p.project_id && sameTags(v.tags ?? [], p.tags);
     if (same) return { state: smart.state, description: v.description };
     const chosen = v.project_id && v.project_id !== baseId ? all.find((x) => x.project_id === v.project_id) : undefined;
-    const line = buildLine({ title: v.title, due_date: v.due_date || null, priority: v.priority, projectTitle: chosen?.title ?? null });
+    const line = buildLine({ title: v.title, due_date: v.due_date || null, priority: v.priority, projectTitle: chosen?.title ?? null, tags: v.tags });
     return {
-      state: { ...EMPTY_SMART, text: line.text, kept: line.kept, noDate: !v.due_date, pickedProjectId: chosen?.project_id ?? null },
+      state: { ...EMPTY_SMART, text: line.text, kept: line.kept, noDate: !v.due_date, pickedProjectId: chosen?.project_id ?? null, madeTags: v.tags ?? [] },
       description: v.description,
     };
   };
@@ -483,6 +501,7 @@ export default function QuickAddHost({ mode, setMode, place, toast, openerRef, o
             {online ? null : <p role="status" className="text-xs leading-5 text-primary">{QUICK_COPY.offline}</p>}
             <p id={hintId} className={cn("text-xs leading-5 text-secondary", !(baseId && projectTitle && !parsed.project) && "sr-only")}>
               {baseId && projectTitle && !parsed.project ? `Adding to #${placeProject?.title}. Type # to pick another project.` : `Type # to pick ${parsed.project ? "another" : "a"} project.`}
+              {smart.tagsKnown ? " Type + to add a tag." : ""}
             </p>
           </div>
 

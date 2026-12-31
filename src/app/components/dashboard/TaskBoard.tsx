@@ -10,6 +10,7 @@ import { SortDnd, useSortRow } from "@/app/components/sort/SortDnd";
 import { useListSort } from "@/app/components/sort/useListSort";
 import { StarEmpty, StarPanel, StarTabs, useStarView } from "@/app/components/stars/StarTabs";
 import { StarredEverywhere, isStarredOpen } from "@/app/components/stars/StarredEverywhere";
+import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/app/components/tags/TagFilter";
 import type { ITask } from "@/app/interface/ITask";
 import { DONE_SETTLE_MS, splitOpenDone } from "@/app/components/tasks/doneSettle";
 import { useStarredTasks } from "@/lib/query/stars";
@@ -87,7 +88,6 @@ export default function TaskBoard({
   }, []);
 
   const split = useMemo(() => splitOpenDone<ITask>(tasks, settling), [tasks, settling]);
-  const done = split.done;
   // FEAT-23: the open tasks in the sort picked for Today.
   const groups = useMemo(() => pinnedGroups(split.open), [split.open]);
   const sort = useListSort({ list: TODAY_LIST, name: "Today", groups });
@@ -97,7 +97,13 @@ export default function TaskBoard({
   // FEAT-22: starred tasks on top, and the tabs (this list, its starred tasks, every project's).
   const [view, setView] = useStarView("today");
   const starredTasks = useStarredTasks();
-  const openStarred = open.filter((t) => t.starred);
+  const allStarred = open.filter((t) => t.starred);
+  // FEAT-26: the tag filter hides rows; the tabs' counts and the manual order still know the whole list.
+  const inView = useMemo(() => (view === "starred" ? sort.rows.filter((t) => t.starred) : sort.rows), [view, sort.rows]);
+  const tags = useListTags(TODAY_LIST, inView);
+  const shownOpen = open.filter(tags.pass);
+  const openStarred = allStarred.filter(tags.pass);
+  const done = split.done.filter(tags.pass);
 
   const row = (task: ITask, prefix: string) => (
     // Calm and Field notes rule each row off from the one above (`--dash-row-bt`); Classic draws a priority edge.
@@ -154,12 +160,15 @@ export default function TaskBoard({
           id="today-stars"
           view={view}
           onChange={setView}
-          starred={openStarred.length}
+          starred={allStarred.length}
           everywhere={starredTasks.data?.filter(isStarredOpen).length}
         />
       )}
       {view !== "everywhere" && upcomingState.status !== "error" && upcomingState.status !== "loading" && !reordering && (
-        <SortControl api={sort} onReorder={() => setReordering(true)} className="-my-1" />
+        <>
+          <SortControl api={sort} onReorder={() => setReordering(true)} tags={<TagFilterButton api={tags} />} className="-my-1" />
+          <TagFilterBar api={tags} />
+        </>
       )}
 
       <StarPanel id="today-stars" view={view} className="flex flex-1 flex-col gap-[14px]">
@@ -174,27 +183,31 @@ export default function TaskBoard({
           <SortDnd api={sort}>
             <PinnedList className="flex flex-col gap-1" tasks={openStarred} sort={sort} row={(t) => row(t, "active")} showAll />
           </SortDnd>
+        ) : tags.on && allStarred.length > 0 ? (
+          <TagFilterEmpty />
         ) : (
           <StarEmpty />
         )
-      ) : upcomingState.status === "empty" || (upcomingState.status === "ready" && open.length === 0 && done.length === 0) ? (
+      ) : upcomingState.status === "empty" || (upcomingState.status === "ready" && open.length === 0 && split.done.length === 0) ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
           <h3 className="text-xl font-bold leading-[26px] text-th-ink-hd [font-family:var(--dash-f-body)]">{DASH_COPY.recent.emptyTitle}</h3>
           <p className="text-[15px] leading-5 text-th-ink-sub">{sort.picked ? SORT_COPY.empty : DASH_COPY.recent.emptyBody}</p>
         </div>
       ) : (
         <>
-          {open.length > 0 ? (
+          {shownOpen.length > 0 ? (
             <SortDnd api={sort}>
               <PinnedList
                 sort={sort}
                 className="flex flex-col gap-1"
                 gapClassName="h-2"
                 countClassName="flex min-h-11 items-center gap-2 pl-3 text-sm leading-5 text-th-ink-sub"
-                tasks={open}
+                tasks={shownOpen}
                 row={(t) => row(t, "active")}
               />
             </SortDnd>
+          ) : open.length > 0 ? (
+            <TagFilterEmpty />
           ) : (
             // Not drawn on board 18: everything in the window is done. The R1 copy stays.
             <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
@@ -210,7 +223,7 @@ export default function TaskBoard({
                 onClick={() => setShowCompletedTasks((v) => !v)}
                 className="flex min-h-11 items-center gap-1.5 self-start text-sm font-semibold text-th-ink-sub hover:text-th-ink-hd focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
               >
-                Completed today ({doneToday ?? done.length})
+                Completed today ({tags.on ? done.length : (doneToday ?? done.length)})
                 <ChevronDown aria-hidden="true" strokeWidth={2} className={`size-4 transition-transform duration-200 ${showCompletedTasks ? "rotate-180" : ""}`} />
               </button>
               {showCompletedTasks && <ul className="flex flex-col gap-1">{done.map((t) => row(t, "completed"))}</ul>}

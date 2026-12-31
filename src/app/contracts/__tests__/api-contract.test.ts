@@ -12,7 +12,13 @@ import { DEFAULT_EXPIRY } from "../../components/apiTokens/tokenCopy";
 import { AUTHORIZE_PARAM_KEYS } from "@/lib/oauthConsent";
 import { CONSENT_PATH } from "@/lib/safeNext";
 import { OAUTH_DECISIONS, OAuthAuthorizeParamsSchema, SaveSortRequestSchema, SetTaskAssigneeRequestSchema, StarTaskRequestSchema } from "../requests";
-import { SORT_DIRS, SORT_FIELDS, SORT_ORDER_MAX } from "../enums";
+import { SORT_DIRS, SORT_FIELDS, SORT_ORDER_MAX, TAGS_PER_TASK, TAG_COLORS, TAG_MATCHES, TAG_NAME_MAX, TAG_NEW_COLORS } from "../enums";
+import { TagFilterSchema, TagSchema, TagsSchema, TaskTagsResultSchema } from "../responses";
+import { MergeTagRequestSchema, SaveTagFilterRequestSchema, SetTaskTagsRequestSchema, UpdateTagRequestSchema } from "../requests";
+import tagsFixture from "../__fixtures__/tags.json";
+import taskTagsFixture from "../__fixtures__/task-tags.json";
+import taggedFixture from "../__fixtures__/tasks-tagged.json";
+import { isTagName } from "@/lib/tags";
 import { EVERYWHERE_LIST, TODAY_LIST } from "@/lib/taskSort";
 import { TASKS_SSE_EVENT } from "@/lib/notificationStream";
 import {
@@ -195,6 +201,29 @@ describe("FEAT-09 shared tasks match the contract's tasks section", () => {
     expect(Object.keys(StarResultSchema.shape).sort()).toEqual([...starResult].sort());
     expect(StarredTaskSchema.array().parse(starredFixture.data).length).toBeGreaterThan(0);
     expect(StarResultSchema.parse(starFixture.data).starred).toBe(true);
+  });
+
+  it("FEAT-26 tags: values, names, bodies and answers", () => {
+    const T = contract.tags;
+    expect(TAG_COLORS).toEqual(T.colors);
+    expect(TAG_NEW_COLORS).toEqual(T.newColors);
+    expect(TAG_MATCHES).toEqual(T.matches);
+    expect([TAG_NAME_MAX, TAGS_PER_TASK]).toEqual([T.nameMax, T.perTaskMax]);
+    expect([TODAY_LIST, EVERYWHERE_LIST]).toEqual(T.lists);
+    const name = new RegExp(T.namePattern, "u");
+    for (const n of ["errand", "Deep work", "q1_plan-b", "Müll", "", "--", "a/b", "x".repeat(31)]) expect(isTagName(n), n).toBe(name.test(n));
+    const F = T.fields;
+    expect(Object.keys(TagsSchema.shape)).toEqual(F.all);
+    expect(Object.keys(TagSchema.shape)).toEqual(F.tag);
+    expect(Object.keys(TagFilterSchema.shape)).toEqual(F.filter);
+    expect(Object.keys(SaveTagFilterRequestSchema.shape)).toEqual(F.filter);
+    expect(Object.keys(SetTaskTagsRequestSchema.shape)).toEqual(F.taskTagsBody);
+    expect(Object.keys(TaskTagsResultSchema.shape)).toEqual(F.taskTags);
+    expect(Object.keys(UpdateTagRequestSchema.shape)).toEqual(F.updateBody);
+    expect(Object.keys(MergeTagRequestSchema.shape)).toEqual(F.mergeBody);
+    expect(TagsSchema.parse(tagsFixture.data)).toEqual(tagsFixture.data);
+    expect(TaskTagsResultSchema.parse(taskTagsFixture.data)).toEqual(taskTagsFixture.data);
+    expect(StarredTaskSchema.array().parse(taggedFixture.data)[0].tags.length).toBeGreaterThan(0);
   });
 
   it("FEAT-23 the list sorts: values, body and answer", () => {

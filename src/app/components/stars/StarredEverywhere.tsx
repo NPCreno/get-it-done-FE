@@ -9,6 +9,8 @@ import { SortDnd, UndatedLabel, useSortRow } from "@/app/components/sort/SortDnd
 import { useListSort, type ListSortApi } from "@/app/components/sort/useListSort";
 import { useSortFade } from "@/app/components/sort/useSortFade";
 import { DONE_SETTLE_MS } from "@/app/components/projects/projectPage";
+import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/app/components/tags/TagFilter";
+import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
@@ -32,18 +34,8 @@ const never = () => false;
 /** Still starred and not finished (the server hides finished ones; this follows a change made here at once). */
 export const isStarredOpen = (t: Pick<StarredTask, "starred" | "status">) => t.starred && t.status !== "Complete";
 
-/** FEAT-22 "Starred everywhere": my unfinished starred tasks of every project, undated ones included. */
-export function StarredEverywhere({
-  query,
-  onEdit,
-  onStatusError,
-}: {
-  query: ReturnType<typeof useStarredTasks>;
-  onEdit: (task: ITask) => void;
-  onStatusError: (message: string) => void;
-}) {
-  const state = loadStateOf(query, never);
-  // A just-ticked row stays until the check's done moment has played.
+/** A just-ticked row stays until the check's done moment has played. */
+export function useHeld(): [ReadonlySet<string>, (taskId: string) => void] {
   const [held, setHeld] = useState<ReadonlySet<string>>(new Set());
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useEffect(() => {
@@ -62,6 +54,21 @@ export function StarredEverywhere({
       }, DONE_SETTLE_MS)
     );
   }, []);
+  return [held, hold];
+}
+
+/** FEAT-22 "Starred everywhere": my unfinished starred tasks of every project, undated ones included. */
+export function StarredEverywhere({
+  query,
+  onEdit,
+  onStatusError,
+}: {
+  query: ReturnType<typeof useStarredTasks>;
+  onEdit: (task: ITask) => void;
+  onStatusError: (message: string) => void;
+}) {
+  const state = loadStateOf(query, never);
+  const [held, hold] = useHeld();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => new Date(), [query.dataUpdatedAt]);
 
@@ -78,17 +85,21 @@ export function StarredEverywhere({
   // FEAT-23: its own sort, apart from Today's, inside each project.
   const sort = useListSort({ list: EVERYWHERE_LIST, name: STAR_COPY.everywhere, groups, edgeText: SORT_COPY.projectEdge });
   const [reordering, setReordering] = useState(false);
+  const tags = useListTags(EVERYWHERE_LIST, sort.rows);
 
   if (state.status === "error")
     return <LoadError widget="your starred tasks" failure={state.failure} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
   if (state.status === "loading") return <StarredSkeleton />;
   if (sort.rows.length === 0) return <StarEmpty everywhere />;
   if (reordering) return <ReorderPanel api={sort} onClose={() => setReordering(false)} />;
+  const shown = sort.groups.map((g) => ({ ...g, rows: g.rows.filter(tags.pass) })).filter((g) => g.rows.length > 0);
   return (
     <div className="flex flex-col gap-4">
-      <SortControl api={sort} onReorder={() => setReordering(true)} className="sm:justify-end" />
+      <SortControl api={sort} onReorder={() => setReordering(true)} tags={<TagFilterButton api={tags} />} className="sm:justify-end" />
+      <TagFilterBar api={tags} className="-mt-1" />
+      {tags.on && tags.shown === 0 ? <TagFilterEmpty /> : null}
       <SortDnd api={sort}>
-        {sort.groups.map((g) => (
+        {shown.map((g) => (
           <ProjectGroup key={g.key} group={g} sort={sort} row={(t) => <StarredRow key={t.task_id} task={t} now={now} onEdit={onEdit} onTicked={hold} onStatusError={onStatusError} />} />
         ))}
       </SortDnd>
@@ -116,7 +127,7 @@ function ProjectGroup({ group: g, sort, row }: { group: SortGroup<StarredTask>; 
   );
 }
 
-function StarredRow({
+export function StarredRow({
   task,
   now,
   onEdit,
@@ -180,6 +191,7 @@ function StarredRow({
           {task.title}
         </button>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 text-secondary">
+          <TaskTags task={task} />
           <span className={cn(task.priority === "High" && "font-bold text-primary")}>{task.priority}</span>
           {repeat ? (
             <>

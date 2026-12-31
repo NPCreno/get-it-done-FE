@@ -8,6 +8,7 @@ import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { StarButton } from "@/app/components/stars/StarButton";
+import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import { useMoveToTop, useSortRow } from "@/app/components/sort/SortDnd";
 import { SORT_COPY } from "@/lib/taskSort";
@@ -83,6 +84,7 @@ export function OpenTaskRow({
             {when.text}
           </span>
           {sessions > 0 ? <span className="inline-flex items-center gap-1 font-bold text-secondary-teal">{sessionsText(sessions)}</span> : null}
+          <TaskTags task={task} />
           {shared ? <AssigneeChip task={task} /> : null}
         </div>
       </div>
@@ -139,6 +141,7 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
           <span className="inline-flex items-center gap-1">{doneLabel(task.completedAt, now)}</span>
           {/* FEAT-25: a repeat that ended after N times. */}
           {ended ? <span>finished {progressText(ended)}</span> : null}
+          <TaskTags task={task} />
         </div>
       </div>
     </li>

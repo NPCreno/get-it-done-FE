@@ -2400,6 +2400,16 @@
   --pc-seafoam-b: #CCFBF1;
   --pc-none-a: #F9FAFB;
   --pc-none-b: #F3F4F6;
+
+  /* FEAT-26: a tag's dot, at least 3:1 on every theme's card. */
+  --tag-red: #8A1C1C;
+  --tag-orange: #8A4500;
+  --tag-yellow: #6B5200;
+  --tag-green: #1E6131;
+  --tag-teal: #0E5E58;
+  --tag-blue: #1D4E9E;
+  --tag-purple: #5B2D99;
+  --tag-gray: #45453F;
 }
 
 [data-mode="dark"] {
@@ -2425,4 +2435,13 @@
   --pc-seafoam-b: rgba(17, 94, 89, 0.3);
   --pc-none-a: rgba(31, 41, 55, 0.3);
   --pc-none-b: rgba(55, 65, 81, 0.3);
+
+  --tag-red: #D9534F;
+  --tag-orange: #E58A2B;
+  --tag-yellow: #C9A400;
+  --tag-green: #3FA25A;
+  --tag-teal: #2A9D93;
+  --tag-blue: #3B73D1;
+  --tag-purple: #8A5BD1;
+  --tag-gray: #8C8C84;
 }

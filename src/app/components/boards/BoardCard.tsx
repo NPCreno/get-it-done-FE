@@ -11,6 +11,7 @@ import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Avatar } from "@/app/components/ui/display";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { StarButton } from "@/app/components/stars/StarButton";
+import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ProjectTask } from "@/app/contracts/responses";
 import { BOARD_COPY, cardDueText, isOverdue, subtaskText, type BoardCtx } from "@/lib/boards";
@@ -77,6 +78,7 @@ export const CardFace = forwardRef<
               {subs}
             </span>
           ) : null}
+          <TaskTags task={task} small />
           {shared && task.assignee_id ? (
             <Avatar
               size="sm"

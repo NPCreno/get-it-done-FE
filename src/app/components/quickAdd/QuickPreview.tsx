@@ -2,16 +2,18 @@
 import { useEffect, useState } from "react";
 import { CalendarDays, X } from "lucide-react";
 import { PART_NAME, QUICK_COPY, duePreview, previewSpoken, type PartKind, type QuickPriority } from "@/lib/quickAdd";
+import { TagDot } from "@/app/components/tags/TaskTags";
+import { namedTags } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import type { SmartText } from "./useSmartText";
 
 /** 28 px to look at, 44 px to hit. */
-function Undo({ kind, onUndo }: { kind: PartKind; onUndo: (kind: PartKind) => void }) {
+function Undo({ kind, tag, onUndo }: { kind: PartKind; tag?: string; onUndo: (kind: PartKind, tag?: string) => void }) {
   return (
     <button
       type="button"
-      aria-label={`Undo ${PART_NAME[kind].toLowerCase()}`}
-      onClick={() => onUndo(kind)}
+      aria-label={`Undo ${PART_NAME[kind].toLowerCase()}${tag ? ` ${tag}` : ""}`}
+      onClick={() => onUndo(kind, tag)}
       className={cn(
         "relative inline-flex size-7 shrink-0 items-center justify-center rounded-full text-secondary hover:bg-surface-sunken hover:text-primary",
         "before:absolute before:-inset-2 before:content-['']",
@@ -50,6 +52,14 @@ export function QuickParts({ smart, showNoDate = false }: { smart: SmartText; sh
           <Undo kind="priority" onUndo={undo} />
         </span>
       ) : null}
+      {namedTags(parsed.tags.map((t) => t.name), smart.tags).map((t) => (
+        <span key={t.name} className="inline-flex min-w-0 items-center gap-0.5 text-xs leading-4 text-secondary">
+          <TagDot color={t.color} className="mr-1" />
+          <span className="max-w-[150px] truncate">{t.name}</span>
+          {t.isNew ? <span className="ml-1 rounded-[4px] border border-border px-1 text-[11px]">new</span> : null}
+          <Undo kind="tag" tag={t.name} onUndo={undo} />
+        </span>
+      ))}
       {parsed.due ? (
         <span className="inline-flex items-center gap-0.5 text-xs font-bold leading-4 text-primary">
           <CalendarDays aria-hidden="true" strokeWidth={2} className="mr-1 size-[13px] shrink-0" />

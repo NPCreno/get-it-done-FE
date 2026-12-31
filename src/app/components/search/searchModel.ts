@@ -1,4 +1,5 @@
-import type { SearchProject, SearchResult, SearchTask } from "@/app/contracts/responses";
+import type { SearchProject, SearchResult, SearchTask, Tag } from "@/app/contracts/responses";
+import { matchTags, tagColorVar, tasksText } from "@/lib/tags";
 
 /**
  * FEAT-20 global search, the pure part: the query rules (the BE's `search` contract), the app's pages matched on the
@@ -74,7 +75,7 @@ export function projectHref(p: Pick<SearchProject, "project_id">): string {
   return `/projects/${encodeURIComponent(p.project_id)}`;
 }
 
-export type SearchGroup = "pages" | "projects" | "tasks";
+export type SearchGroup = "pages" | "projects" | "tags" | "tasks";
 
 export interface SearchItem {
   /** Unique across the list (also the option's DOM id suffix). */
@@ -89,7 +90,7 @@ export interface SearchItem {
   done?: boolean;
 }
 
-export const GROUP_LABELS: Record<SearchGroup, string> = { pages: "Pages", projects: "Projects", tasks: "Tasks" };
+export const GROUP_LABELS: Record<SearchGroup, string> = { pages: "Pages", projects: "Projects", tags: "Tags", tasks: "Tasks" };
 
 const PROJECT_STATUS_DETAIL: Record<string, string> = { finished: "Finished", archived: "Archived" };
 
@@ -102,8 +103,8 @@ function taskDetail(t: SearchTask): string | null {
   return parts.length ? parts.join(" · ") : null;
 }
 
-/** One flat list in the order drawn: pages, projects, tasks. */
-export function buildItems(q: string, result: SearchResult | undefined): SearchItem[] {
+/** One flat list in the order drawn: pages, projects, my tags (matched on the device), tasks. */
+export function buildItems(q: string, result: SearchResult | undefined, myTags: readonly Tag[] = []): SearchItem[] {
   const pages: SearchItem[] = matchPages(q).map((p) => ({
     key: `page:${p.href}`,
     group: "pages",
@@ -128,7 +129,17 @@ export function buildItems(q: string, result: SearchResult | undefined): SearchI
     color: t.project_color,
     done: t.status === "Complete",
   }));
-  return [...pages, ...projects, ...tasks];
+  const tags: SearchItem[] = matchTags(q, myTags)
+    .slice(0, SEARCH_RULES.limit)
+    .map((t) => ({
+      key: `tag:${t.id}`,
+      group: "tags",
+      label: `#${t.name}`,
+      detail: tasksText(t.count),
+      href: `/tags/${encodeURIComponent(t.id)}`,
+      color: tagColorVar(t.color),
+    }));
+  return [...pages, ...projects, ...tags, ...tasks];
 }
 
 /** The highlighted row after an arrow key, wrapping at both ends; -1 when the list is empty. */

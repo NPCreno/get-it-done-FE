@@ -38,17 +38,20 @@ export function outcomeOf(mode: SaveMode, result: Settled<unknown>): SaveOutcome
 /** FEAT-25: the fields saved, the new repeat schedule did not. */
 export const REPEAT_PARTIAL_FAILURE = "Your changes are saved, but the repeat stayed as it was. Open the task to try again.";
 
+/** FEAT-26: the fields saved, the tags did not. */
+export const TAGS_PARTIAL_FAILURE = "Your changes are saved, but the tags stayed as they were. Open the task to try again.";
+
 /**
  * Edit save: the field update decides the outcome. If it succeeded and a later call (FEAT-09 the assignee, FEAT-25
- * the repeat) then failed, the task is still saved, so the dialog closes with a warning instead.
+ * the repeat, FEAT-26 the tags) then failed, the task is still saved, so the dialog closes with a warning instead.
  */
 export function outcomeOfUpdate(
   result: Settled<unknown>,
-  { assignee, repeat }: { assignee: Settled<unknown> | null; repeat: Settled<unknown> | null }
+  { assignee, repeat, tags = null }: { assignee: Settled<unknown> | null; repeat: Settled<unknown> | null; tags?: Settled<unknown> | null }
 ): SaveOutcome {
   const base = outcomeOf("update", result);
   if (!result.ok) return base;
-  const message = repeat && !repeat.ok ? REPEAT_PARTIAL_FAILURE : assignee && !assignee.ok ? ASSIGNEE_PARTIAL_FAILURE : null;
+  const message = repeat && !repeat.ok ? REPEAT_PARTIAL_FAILURE : assignee && !assignee.ok ? ASSIGNEE_PARTIAL_FAILURE : tags && !tags.ok ? TAGS_PARTIAL_FAILURE : null;
   return message ? { ...base, toast: { kind: "warning", title: COPY.update.title, message } } : base;
 }
 

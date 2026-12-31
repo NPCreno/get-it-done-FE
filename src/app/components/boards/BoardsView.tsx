@@ -46,6 +46,8 @@ import { loadStateOf } from "@/lib/query/loadState";
 import { useAllBoardFilters, useBoardTasks, useMoveTask, useSaveBoardFilters } from "@/lib/query/boards";
 import { useProjects, useSessionUserId } from "@/lib/query/queries";
 import { settled } from "@/lib/query/unwrap";
+import { useTagFilters } from "@/lib/query/tags";
+import { boardTagList } from "@/lib/tags";
 import { STAR_COPY, pinStarred } from "@/lib/stars";
 import { browserTimeZone } from "@/lib/whenLabel";
 import { cn } from "@/lib/utils";
@@ -135,6 +137,7 @@ export default function BoardsView({
   const filterQueries = useAllBoardFilters(ids);
   const saveFilters = useSaveBoardFilters();
   const move = useMoveTask();
+  const tagFilterFor = useTagFilters();
 
   const [search, setSearch] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
@@ -177,7 +180,7 @@ export default function BoardsView({
     const tasks = state.status === "ready" || state.status === "empty" ? state.data : null;
     const filters: BoardFilters = filterQueries[i]?.data ?? DEFAULT_BOARD_FILTERS;
     const shared = board.shared || !!tasks?.some((t) => t.assignee_id || (t.user_id && t.user_id !== me));
-    let view = tasks ? boardView(tasks, filters, ctx, settling) : null;
+    let view = tasks ? boardView(tasks, filters, ctx, settling, tagFilterFor(boardTagList(board.project_id))) : null;
     const gq = search.trim().toLowerCase();
     if (view && gq) {
       const pass = (t: ProjectTask) => t.title.toLowerCase().includes(gq);
@@ -349,6 +352,7 @@ export default function BoardsView({
                   key={c.board.project_id}
                   board={c.board}
                   view={c.view}
+                  tasks={c.tasks}
                   loadFailure={c.failure}
                   onRetry={c.retry}
                   retrying={c.retrying}

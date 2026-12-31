@@ -1,4 +1,6 @@
+import { TAGS_PER_TASK, TAG_NAME_MAX } from "@/app/contracts/enums";
 import type { CreateTaskDraft } from "@/app/contracts/mappers";
+import { tagKey } from "@/lib/tags";
 
 /**
  * FEAT-24 quick add ("C · Pop-up + preview"), the pure part: reads a typed line ("pay bill tomorrow 5pm !high
@@ -11,8 +13,8 @@ export interface Span {
   end: number;
 }
 
-/** One thing the preview can undo: the date (with its time), the priority or the project. */
-export type PartKind = "date" | "priority" | "project";
+/** One thing the preview can undo: the date (with its time), the priority, the project or a tag (FEAT-26). */
+export type PartKind = "date" | "priority" | "project" | "tag";
 export type QuickPriority = "Low" | "Medium" | "High";
 
 export interface QuickProject {
@@ -29,6 +31,14 @@ export interface Clock {
 
 export interface QuickPart extends Span {
   kind: PartKind;
+  /** Which tag. */
+  tag?: string;
+}
+
+/** A tag to pick with +; `isNew` when it is only in this line so far. */
+export interface QuickTag {
+  name: string;
+  isNew?: boolean;
 }
 
 export interface Parsed {
@@ -39,6 +49,8 @@ export interface Parsed {
   priority: QuickPriority | null;
   /** The project named with #; null means the page's own. */
   project: QuickProject | null;
+  /** The tags named with +, in typed order. */
+  tags: { name: string; isNew: boolean }[];
   /** What was understood, in typed order (the dotted underlines). */
   parts: QuickPart[];
   /** "5 PM already passed today, so it's tomorrow." */
@@ -51,6 +63,8 @@ export interface ParseOptions {
   projects?: readonly QuickProject[];
   /** A project picked from the suggestions wins over another one with the same title. */
   pickedProjectId?: string | null;
+  /** My tags. Leave out where + means nothing (a backend without tags). */
+  tags?: readonly QuickTag[];
   /** Words given back to the title: never read again. */
   kept?: readonly Span[];
   /** Added from Today: no date means today. */
@@ -215,6 +229,34 @@ function projectToken(text: string, o: ParseOptions, free: (s: Span) => boolean)
   return lastOf(found);
 }
 
+const TAG_WORD = new RegExp(`^\\p{L}[\\p{L}\\p{M}\\p{N}_-]{0,${TAG_NAME_MAX - 1}}(?=$|[\\s)\\],.;:!?])`, "u");
+
+/**
+ * Every +tag in the line: the longest of my tags that matches there ("+deep work"), else the word as a new one, which
+ * has to start with a letter ("+1" and "+5pm" stay words). Past the most a task can have, the rest stay in the title.
+ */
+function tagTokens(text: string, o: ParseOptions, free: (s: Span) => boolean): (Span & { name: string; isNew: boolean })[] {
+  if (!o.tags) return [];
+  const lower = text.toLowerCase();
+  const byLength = [...o.tags].sort((a, b) => b.name.length - a.name.length);
+  const out: (Span & { name: string; isNew: boolean })[] = [];
+  const names = new Set<string>();
+  for (const m of text.matchAll(/(?<=^|[\s(\[])\+/g)) {
+    const start = m.index!;
+    const known = byLength.find((t) => {
+      const next = text[start + 1 + t.name.length];
+      return lower.startsWith(t.name.toLowerCase(), start + 1) && (next === undefined || /[\s)\],.;:!?]/.test(next));
+    });
+    const name = known?.name ?? TAG_WORD.exec(text.slice(start + 1))?.[0];
+    if (!name) continue;
+    const span = { start, end: start + 1 + name.length };
+    if (!free(span) || (names.size >= TAGS_PER_TASK && !names.has(tagKey(name)))) continue;
+    names.add(tagKey(name));
+    out.push({ ...span, name, isNew: known ? known.isNew === true : true });
+  }
+  return out;
+}
+
 const PRIORITIES: Record<string, QuickPriority> = { h: "High", m: "Medium", l: "Low" };
 
 export function parseQuickAdd(text: string, o: ParseOptions): Parsed {
@@ -227,6 +269,8 @@ export function parseQuickAdd(text: string, o: ParseOptions): Parsed {
 
   const project = projectToken(text, o, free);
   if (project) blocked.push(project);
+  const tags = tagTokens(text, o, free);
+  blocked.push(...tags);
   const priorityMatch = lastOf(
     [...text.matchAll(RE.priority)]
       .map((m) => ({ start: m.index!, end: m.index! + m[0].length, value: PRIORITIES[m[1][0].toLowerCase()] }))
@@ -261,6 +305,7 @@ export function parseQuickAdd(text: string, o: ParseOptions): Parsed {
     ...(clock ? [{ kind: "date" as const, start: clock.start, end: clock.end }] : []),
     ...(priorityMatch ? [{ kind: "priority" as const, start: priorityMatch.start, end: priorityMatch.end }] : []),
     ...(project ? [{ kind: "project" as const, start: project.start, end: project.end }] : []),
+    ...tags.map((t) => ({ kind: "tag" as const, start: t.start, end: t.end, tag: t.name })),
   ].sort((a, b) => a.start - b.start);
 
   return {
@@ -268,6 +313,7 @@ export function parseQuickAdd(text: string, o: ParseOptions): Parsed {
     due: day ? { day, time, implied } : null,
     priority: priorityMatch?.value ?? null,
     project: project?.project ?? null,
+    tags: tags.filter((t, i) => tags.findIndex((x) => tagKey(x.name) === tagKey(t.name)) === i).map(({ name, isNew }) => ({ name, isNew })),
     parts,
     note,
   };
@@ -325,6 +371,17 @@ export function projectQueryAt(text: string, caret: number, projects: readonly Q
   return { start, end: caret, query };
 }
 
+/** The "+err" being typed at the caret, or null. Past a space it stays open only while a tag still fits. */
+export function tagQueryAt(text: string, caret: number, tags: readonly QuickTag[], kept: readonly Span[] = []): ProjectQuery | null {
+  const m = /(?:^|[\s(\[])\+([^+#\n]{0,30})$/.exec(text.slice(0, caret));
+  if (!m) return null;
+  const query = m[1];
+  const start = caret - query.length - 1;
+  if (kept.some((k) => overlaps(k, { start, end: caret }))) return null;
+  if (/\s/.test(query) && !tags.some((t) => starts(t.name, query))) return null;
+  return { start, end: caret, query };
+}
+
 /** Titles that start with it first, then a later word, then anywhere; the page's order within each. */
 export function matchProjects(query: string, projects: readonly QuickProject[], limit = 5): QuickProject[] {
   const q = query.trim().toLowerCase();
@@ -351,9 +408,9 @@ export function newProjectName(query: string, projects: readonly QuickProject[])
 }
 
 /** The line with the "#he" at the caret replaced by the picked project, and where the caret goes. */
-export function applyProject(text: string, q: Span, title: string): { text: string; caret: number } {
+export function applyProject(text: string, q: Span, title: string, sign: "#" | "+" = "#"): { text: string; caret: number } {
   const after = text.slice(q.end).replace(/^\s+/, "");
-  const head = `${text.slice(0, q.start)}#${title.trim()} `;
+  const head = `${text.slice(0, q.start)}${sign}${title.trim()} `;
   return { text: head + after, caret: head.length };
 }
 
@@ -390,6 +447,15 @@ export function dueShort(due: NonNullable<Parsed["due"]>, now: Date): string {
   return due.time ? `${day} ${clockText(due.time)}` : day;
 }
 
+/** "Tags errand, and new tag groceries." */
+export function tagsSpoken(tags: Parsed["tags"]): string {
+  const known = tags.filter((t) => !t.isNew).map((t) => t.name);
+  const fresh = tags.filter((t) => t.isNew).map((t) => t.name);
+  const say = (names: string[], one: string) => (names.length ? `${one}${names.length > 1 ? "s" : ""} ${names.join(", ")}` : "");
+  if (!known.length) return fresh.length ? `${say(fresh, "New tag")}.` : "";
+  return fresh.length ? `Tags ${known.join(", ")}, and ${say(fresh, "new tag")}.` : `${say(known, "Tag")}.`;
+}
+
 /** What a screen reader hears once typing stops. */
 export function previewSpoken(p: Parsed, projectTitle: string | null, now: Date): string {
   if (!p.title && !p.parts.length) return "";
@@ -401,11 +467,12 @@ export function previewSpoken(p: Parsed, projectTitle: string | null, now: Date)
   }
   if (p.priority) said.push(`Priority ${p.priority.toLowerCase()}.`);
   if (projectTitle) said.push(`Project ${projectTitle}.`);
+  if (p.tags.length) said.push(tagsSpoken(p.tags));
   if (p.note) said.push(p.note);
   return said.join(" ");
 }
 
-export const PART_NAME: Record<PartKind, string> = { date: "Date", priority: "Priority", project: "Project" };
+export const PART_NAME: Record<PartKind, string> = { date: "Date", priority: "Priority", project: "Project", tag: "Tag" };
 
 export const QUICK_COPY = {
   label: "Quick add",
@@ -455,7 +522,7 @@ export function dueIso(due: Parsed["due"]): string | undefined {
 }
 
 /** What is sent: title, due, priority (Medium when none was typed) and project. Null without a usable title. */
-export function quickDraft(p: Pick<Parsed, "title" | "due" | "priority">, o: { projectId?: string | null; description?: string } = {}): CreateTaskDraft | null {
+export function quickDraft(p: Pick<Parsed, "title" | "due" | "priority"> & Partial<Pick<Parsed, "tags">>, o: { projectId?: string | null; description?: string } = {}): CreateTaskDraft | null {
   if (titleProblem(p.title)) return null;
   const due_date = dueIso(p.due);
   return {
@@ -466,11 +533,12 @@ export function quickDraft(p: Pick<Parsed, "title" | "due" | "priority">, o: { p
     isRecurring: false,
     ...(due_date ? { due_date } : {}),
     ...(o.description?.trim() ? { description: o.description } : {}),
+    ...(p.tags?.length ? { tags: p.tags.map((t) => t.name) } : {}),
   };
 }
 
 /** "Back to quick add" after the full form was changed: a line that reads back to the same values. */
-export function buildLine(v: { title: string; due_date: string | null; priority: string; projectTitle: string | null }): { text: string; kept: Span[] } {
+export function buildLine(v: { title: string; due_date: string | null; priority: string; projectTitle: string | null; tags?: readonly string[] }): { text: string; kept: Span[] } {
   const title = v.title.trim();
   let text = title;
   if (v.due_date) {
@@ -481,6 +549,7 @@ export function buildLine(v: { title: string; due_date: string | null; priority:
   }
   if (v.priority) text += ` !${v.priority.toLowerCase()}`;
   if (v.projectTitle) text += ` #${v.projectTitle}`;
+  for (const t of v.tags ?? []) text += ` +${t}`;
   return { text: text.trim(), kept: title ? [{ start: 0, end: title.length }] : [] };
 }
 
