@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  cleanRepeatDays,
   toCreateProjectRequest,
   toCreateSubTaskRequest,
   toCreateTaskRequest,
@@ -20,6 +19,7 @@ import {
   UpdateUserRequestSchema,
 } from "../requests";
 import type { ProfileFormValues, ProjectFormValues, SubTaskFormValues, TaskFormValues } from "../forms";
+import { newDraft, planRepeat, type RepeatDraft } from "@/lib/repeatDraft";
 
 const task = (over: Partial<TaskFormValues> = {}): TaskFormValues => ({
   project_id: "",
@@ -31,11 +31,7 @@ const task = (over: Partial<TaskFormValues> = {}): TaskFormValues => ({
   priority: "High",
   status: "Pending",
   due_date: null,
-  isRecurring: false,
-  repeat_every: "",
-  repeat_days: [],
-  start_date: null,
-  end_date: null,
+  repeat: newDraft("never", "2026-02-01"),
   ...over,
 });
 
@@ -68,34 +64,49 @@ describe("toCreateTaskRequest", () => {
     expect(r.success).toBe(true);
   });
 
-  it("repeat_days only for Week, filtered to WEEKDAYS, with [''] removed", () => {
-    const weekly = toCreateTaskRequest(
-      task({ isRecurring: true, repeat_every: "Week", repeat_days: ["", "Monday", "Funday", "Monday", "Friday"], start_date: START })
-    );
-    expect(weekly.repeat_days).toEqual(["Monday", "Friday"]);
+  const repeating = (due: string, over: Partial<RepeatDraft>) =>
+    toCreateTaskRequest(task({ due_date: `${due}T12:00:00` }), {
+      repeat: planRepeat({ ...newDraft("custom", due), ...over }, due, "2026-02-01"),
+    });
+
+  it("FEAT-25: a repeating task carries the rule and its start, and the old words for an older backend", () => {
+    const weekly = repeating("2026-02-02", { weekdays: [0, 1] });
+    expect(weekly).toMatchObject({
+      isRecurring: true,
+      repeat: { rrule: "FREQ=WEEKLY;BYDAY=MO,SU", start: "2026-02-02" },
+      repeat_every: "Week",
+      repeat_days: ["Monday", "Sunday"],
+      start_date: toIso("2026-02-02"),
+    });
+    expect(weekly.due_date).toBeUndefined();
     expect(CreateTaskRequestSchema.safeParse(weekly).success).toBe(true);
 
-    const daily = toCreateTaskRequest(
-      task({ isRecurring: true, repeat_every: "Day", repeat_days: ["Monday"], start_date: START })
-    );
+    const daily = repeating("2026-02-02", { unit: "day", ends: "until", until: "2026-03-01" });
+    expect(daily).toMatchObject({ repeat_every: "Day", end_date: toIso("2026-03-01") });
     expect(daily.repeat_days).toBeUndefined();
-    expect(CreateTaskRequestSchema.safeParse(daily).success).toBe(true);
-
-    expect(toCreateTaskRequest(task({ repeat_every: "Week", repeat_days: ["Monday"] })).repeat_days).toBeUndefined();
+    expect(repeating("2026-02-15", { unit: "month", monthOn: "day", monthDay: 15 }).repeat_every).toBe("Month");
   });
 
-  it("a weekly task with only [''] is not sendable (the old silent no-op)", () => {
-    const draft = toCreateTaskRequest(task({ isRecurring: true, repeat_every: "Week", repeat_days: [""], start_date: START }));
-    expect(CreateTaskRequestSchema.safeParse(draft).success).toBe(false);
+  it("FEAT-25: a rule an older backend doesn't know has no old words, so it is refused there, not repeated wrongly", () => {
+    for (const over of [
+      { interval: 2 },
+      { ends: "count" as const, count: 6 },
+      { unit: "year" as const },
+      { unit: "month" as const, monthOn: "last" as const },
+      { unit: "month" as const, monthOn: "day" as const, monthDay: 20 },
+    ]) {
+      const draft = repeating("2026-02-02", over);
+      expect(draft.repeat?.rrule).toBeTruthy();
+      expect(draft.repeat_every).toBeUndefined();
+      expect(CreateTaskRequestSchema.safeParse(draft).success).toBe(true);
+    }
   });
 
-  it("non-recurring tasks carry due_date, recurring ones carry start/end", () => {
-    const plain = toCreateTaskRequest(task({ due_date: START, start_date: START }));
-    expect(plain.due_date).toBe(START);
+  it("a task that never repeats carries its due date and no repeat", () => {
+    const plain = toCreateTaskRequest(task({ due_date: START }), { repeat: planRepeat(newDraft("never", "2026-02-01"), null, "2026-02-01") });
+    expect(plain).toMatchObject({ due_date: START, isRecurring: false });
+    expect(plain.repeat).toBeUndefined();
     expect(plain.start_date).toBeUndefined();
-    const rec = toCreateTaskRequest(task({ isRecurring: true, repeat_every: "Day", start_date: START, end_date: "2026-03-01T00:00:00.000Z" }));
-    expect(rec.start_date).toBe(START);
-    expect(rec.due_date).toBeUndefined();
   });
 
   it("an unknown priority is dropped so the schema rejects it", () => {
@@ -181,12 +192,5 @@ describe("toProfileUpdateRequest (R4: name and username only)", () => {
 
   it("the request schema no longer takes a password (the BE answers 400 to it)", () => {
     expect(UpdateUserRequestSchema.safeParse({ password: "newpass1" }).data).toEqual({});
-  });
-});
-
-describe("cleanRepeatDays", () => {
-  it("keeps order, removes duplicates and non-weekdays", () => {
-    expect(cleanRepeatDays(["Friday", "", "Friday", "Monday", "mon"])).toEqual(["Friday", "Monday"]);
-    expect(cleanRepeatDays(undefined)).toEqual([]);
   });
 });

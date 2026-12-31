@@ -15,6 +15,7 @@ import {
   doneToday,
   readCollapsed,
   repeatCounts,
+  repeatFinished,
   localDate,
   repeatMeta,
   repeatView,
@@ -24,7 +25,7 @@ import {
 import { subtaskText } from "@/lib/boards";
 import { cn } from "@/lib/utils";
 import { sessionsText } from "@/app/components/projects/projectPage";
-import { MissedChip, RepeatBadge, RepeatSubtasks, type RepeatTask } from "./RepeatingParts";
+import { MissedChip, RepeatBadge, RepeatFinished, RepeatProgress, RepeatSubtasks, useFinishedMessage, type RepeatTask } from "./RepeatingParts";
 
 /** Board 09's row, as `OpenTaskRow`: at least 60 px, a 44 px check; padding 6/4/6/8. */
 const ROW = "flex min-h-[60px] items-center gap-1.5 py-1.5 pl-2 pr-1";
@@ -34,6 +35,8 @@ export interface RepeatRowActions {
   onEdit: (task: ITask) => void;
   onFocus: (task: ITask) => void;
   onDelete: (task: RepeatTask) => void;
+  /** FEAT-25: today's copy was ticked. */
+  onTicked?: (task: RepeatTask) => void;
 }
 
 /**
@@ -137,12 +140,18 @@ export function RepeatTaskRow({
   const meta = repeatMeta(task, undefined, localDate());
   const subs = subtaskText({ subInstances: task.subInstances ?? [] });
   const subsId = `rsubs-${task.task_id}`;
+  const finished = useFinishedMessage(repeatFinished(task));
+  const toggle = () => {
+    if (!isDone) actions.onTicked?.(task);
+    done.toggle();
+  };
+  if (finished) return <RepeatFinished task={task} />;
 
   return (
     <li className="border-t border-border first:border-t-0">
       <div className={ROW}>
         {due ? (
-          <DoneCheck done={isDone} title={task.title} disabled={done.pending} onToggle={done.toggle} />
+          <DoneCheck done={isDone} title={task.title} disabled={done.pending} onToggle={toggle} />
         ) : (
           <span className="grid size-11 shrink-0 place-items-center" title={REPEAT_COPY.notDueHint}>
             <button
@@ -157,6 +166,7 @@ export function RepeatTaskRow({
           <p className={cn("break-words", doneTitleClasses(isDone))}>{task.title}</p>
           <div className={META}>
             <RepeatBadge task={task} />
+            <RepeatProgress task={task} />
             <span aria-hidden="true">·</span>
             <span className={cn(meta.accent && "font-bold text-accent-text")}>{meta.text}</span>
             {sessions > 0 ? (

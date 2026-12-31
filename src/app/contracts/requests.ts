@@ -136,6 +136,9 @@ export const CreateFocusSessionRequestSchema = z.object({
 });
 export type CreateFocusSessionRequest = z.infer<typeof CreateFocusSessionRequestSchema>;
 
+/** A local calendar day. */
+const CalendarDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
 export const CreateTaskRequestSchema = z
   .object({
     project_id: z.string().min(1).optional(),
@@ -144,6 +147,8 @@ export const CreateTaskRequestSchema = z
     priority: z.enum(TASK_PRIORITIES),
     status: z.enum(NEW_TASK_STATUSES),
     isRecurring: z.boolean(),
+    /** FEAT-25: how it repeats. The four fields below say the same to a backend from before it, where they can. */
+    repeat: z.object({ rrule: z.string().min(1).max(200), start: CalendarDay }).optional(),
     repeat_every: z.enum(REPEAT_EVERY).optional(),
     repeat_days: z.array(z.enum(WEEKDAYS)).optional(),
     start_date: ApiDate.optional(),
@@ -159,7 +164,7 @@ export const CreateTaskRequestSchema = z
     if (v.assignee_id !== undefined && v.isRecurring) {
       ctx.addIssue({ code: "custom", path: ["assignee_id"], message: "Each repeat starts unassigned" });
     }
-    if (!v.isRecurring) return;
+    if (!v.isRecurring || v.repeat) return;
     if (!v.repeat_every) ctx.addIssue({ code: "custom", path: ["repeat_every"], message: "Repeat every is required" });
     if (!v.start_date) ctx.addIssue({ code: "custom", path: ["start_date"], message: "Start date is required" });
     if (v.repeat_every === "Week") {
@@ -172,6 +177,13 @@ export const CreateTaskRequestSchema = z
     }
   });
 export type CreateTaskRequest = z.infer<typeof CreateTaskRequestSchema>;
+
+/** FEAT-25 `PATCH /tasks/:task_id/repeat`: the new schedule, for the days from `start` on; rrule null stops it. */
+export const UpdateRepeatRequestSchema = z.object({
+  rrule: z.string().min(1).max(200).nullable(),
+  start: CalendarDay.optional(),
+});
+export type UpdateRepeatRequest = z.infer<typeof UpdateRepeatRequestSchema>;
 
 export const UpdateTaskRequestSchema = z.object({
   title: title.optional(),

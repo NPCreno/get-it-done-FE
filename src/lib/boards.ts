@@ -9,7 +9,7 @@ import type {
 import type { BoardFilterSet, BoardFilters } from "@/app/contracts/responses";
 import { dayOffset, localParts } from "@/lib/whenLabel";
 import type { RepeatInfo } from "@/app/contracts/responses";
-import { repeatMatches, splitRepeating, type RepeatRow } from "@/lib/repeating";
+import { repeatFinished, repeatMatches, splitRepeating, type RepeatRow } from "@/lib/repeating";
 
 /**
  * FEAT-15b boards (phase 1 of Bulletin): the pure rules of the Boards view. Every project is a board (a
@@ -223,7 +223,8 @@ export function boardView<T extends BoardTask>(
   ctx: BoardCtx,
   holdOpen: ReadonlyMap<string, TaskStatus> = new Map()
 ): BoardView<T> {
-  const { plain: tasks, repeating: repeatingAll } = splitRepeating(all);
+  // FEAT-25: a repeat whose N times are all done sits with the completed cards, once its message has been shown.
+  const { plain: tasks, repeating: repeatingAll } = splitRepeating(all, (t) => repeatFinished(t) && !holdOpen.has(t.task_id));
   const today = localToday(ctx);
   const repeating = repeatingAll.filter((t) => repeatMatches(t, saved.filters, { today, userId: ctx.userId }));
   const isOpen = (t: T) => t.status !== "Complete" || holdOpen.has(t.task_id);

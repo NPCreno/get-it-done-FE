@@ -81,34 +81,3 @@ export function groupOptions<T extends { group?: string }>(options: readonly T[]
   }
   return out.filter((b) => b.options.length > 0);
 }
-
-/** The weekday toggles: M T W T F S S, named Monday…Sunday (the form keeps the full names). */
-export const WEEKDAY_TOGGLES = [
-  { value: "Monday", label: "M" },
-  { value: "Tuesday", label: "T" },
-  { value: "Wednesday", label: "W" },
-  { value: "Thursday", label: "T" },
-  { value: "Friday", label: "F" },
-  { value: "Saturday", label: "S" },
-  { value: "Sunday", label: "S" },
-] as const;
-
-/** Adds or removes a day, keeping the order the days were picked in (as before). */
-export function toggleDay(selected: readonly string[], day: string): string[] {
-  return selected.includes(day) ? selected.filter((d) => d !== day) : [...selected, day];
-}
-
-/** Repeat days can be picked only when Repeat every is Week. */
-export function weekdaysEnabled(repeatEvery: string): boolean {
-  return repeatEvery === "Week";
-}
-
-/** A weekday toggle (board 14 `.wd`): 44 px round; on = `accent-fill`. */
-export function weekdayClasses(on: boolean): string {
-  return cn(
-    "flex h-11 min-w-0 max-w-11 flex-1 items-center justify-center rounded-full border p-0 font-body text-sm font-bold leading-none",
-    "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-    "cursor-pointer disabled:cursor-not-allowed",
-    on ? "border-accent-fill bg-accent-fill text-on-accent" : "border-border-strong bg-surface-raised text-primary"
-  );
-}

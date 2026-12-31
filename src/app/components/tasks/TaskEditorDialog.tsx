@@ -5,6 +5,7 @@ import type { IProject } from "@/app/interface/IProject";
 import { useSharedProjects } from "@/lib/query/chat";
 import { useProjectsOverview } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
+import { RepeatField } from "@/app/components/repeating/RepeatField";
 import AssigneeSelect from "./AssigneeSelect";
 import { selectableProjects } from "./assignee";
 import type { TaskEditor } from "./useTaskEditor";
@@ -66,12 +67,13 @@ export default function TaskEditorDialog({
           projectId={editor.assigneeProjectId}
           value={values.assignee_id ?? ""}
           onChange={(id) => setFieldValue("assignee_id", id)}
-          isRecurring={editor.mode === "create" && values.isRecurring === true}
+          isRecurring={editor.startsRepeating}
           creating={editor.mode === "create"}
           disabled={editor.isLoading}
           onPendingChange={setAssigneePending}
         />
       }
+      repeatField={editor.repeat ? <RepeatField {...editor.repeat} onChange={(d) => setFieldValue("repeat", d)} /> : null}
       preselectedProject={preselectedProject}
       projectLocked={editor.projectLocked}
       isUpdate={editor.mode === "update"}

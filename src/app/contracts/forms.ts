@@ -4,6 +4,8 @@
  * these into transport requests; they never contain `user_id` because the
  * backend takes the owner from the token.
  */
+import type { RepeatDraft } from "@/lib/repeatDraft";
+
 export type IsoDate = string;
 
 export interface TaskFormValues {
@@ -16,11 +18,8 @@ export interface TaskFormValues {
   priority: string;
   status: string;
   due_date: IsoDate | null;
-  isRecurring: boolean;
-  repeat_every: string;
-  repeat_days: string[];
-  start_date: IsoDate | null;
-  end_date: IsoDate | null;
+  /** FEAT-25: how it repeats. A repeating task starts on the due date's day (today without one). */
+  repeat: RepeatDraft;
   task_id?: string;
   /** FEAT-09: "" = unassigned. Only used with a project, never for a recurring task. */
   assignee_id?: string;

@@ -51,6 +51,9 @@ export const oauthGrantPath = (grantId: string) => apiPath`/oauth/grants/${grant
 export const taskAssigneePath = (taskId: string) => apiPath`/tasks/${taskId}/assignee`;
 
 // FEAT-15 boards: a task's place on a board (same call moves it to another board), and my saved board filters.
+/** FEAT-25: how one task repeats. */
+export const taskRepeatPath = (taskId: string) => apiPath`/tasks/${taskId}/repeat`;
+
 export const taskPositionPath = (taskId: string) => apiPath`/tasks/${taskId}/position`;
 
 export const boardFiltersPath = (projectId: string) => apiPath`/projects/${projectId}/filters`;

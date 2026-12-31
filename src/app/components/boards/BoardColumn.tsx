@@ -29,6 +29,8 @@ import { cn } from "@/lib/utils";
 import { quickAddDraft } from "@/app/components/projects/projectPage";
 import { BoardCard, DoneCard, type CardActions } from "./BoardCard";
 import { BoardFiltersPanel } from "./BoardFiltersPanel";
+import { DONE_SETTLE_MS } from "@/app/components/projects/projectPage";
+import { FINISHED_MS, finishesNow } from "@/lib/repeating";
 import { BoardRepeatBlock } from "./BoardRepeatBlock";
 
 type ToastLike = ReturnType<typeof useToastController>;
@@ -58,7 +60,7 @@ export interface ColumnProps {
   phone: boolean;
   dragEnabledFor: (task: ProjectTask) => boolean;
   actionsFor: (task: ProjectTask) => CardActions;
-  onTicked: (taskId: string, before: ProjectTask["status"]) => void;
+  onTicked: (taskId: string, before: ProjectTask["status"], ms?: number) => void;
   toast: ToastLike;
 }
 
@@ -204,6 +206,7 @@ export function BoardColumn(p: ColumnProps) {
             phone={phone}
             toast={p.toast}
             actionsFor={p.actionsFor}
+            onTicked={(t) => finishesNow(t) && p.onTicked(t.task_id, t.status, DONE_SETTLE_MS + FINISHED_MS)}
           />
           <SortableContext id={board.project_id} items={view.open.map((t) => t.task_id)} strategy={verticalListSortingStrategy}>
             <ul ref={drop.setNodeRef} aria-label={`${board.title} tasks`} className="flex min-h-16 flex-col gap-2">

@@ -9,6 +9,7 @@ import {
   subTaskStatusPath,
   taskAssigneePath,
   taskPositionPath,
+  taskRepeatPath,
   taskStatusPath,
   todayPath,
 } from "./paths";
@@ -22,6 +23,7 @@ import {
   ReviewMonthSchema,
   StreakSchema,
   TaskListItemSchema,
+  TaskRepeatSchema,
   TodaySchema,
   TrendPointSchema,
 } from "../contracts/responses";
@@ -31,6 +33,8 @@ import {
   SetTaskAssigneeRequestSchema,
   MoveTaskRequestSchema,
   type MoveTaskRequest,
+  UpdateRepeatRequestSchema,
+  type UpdateRepeatRequest,
   UpdateTaskRequestSchema,
 } from "../contracts/requests";
 import type { CreateSubTaskDraft, CreateTaskDraft, UpdateTaskDraft } from "../contracts/mappers";
@@ -212,6 +216,20 @@ export const setTaskAssignee = (taskId: string, assigneeId: string | null) =>
     requestSchema: SetTaskAssigneeRequestSchema,
     expect: "none",
     fallbackError: "Failed to change the assignee",
+  });
+
+/** FEAT-25: the task's repeat rule and how far it is; an older backend answers 404. */
+export const getTaskRepeat = (taskId: string) =>
+  apiClient(taskRepeatPath(taskId), { schema: TaskRepeatSchema, fallbackError: "Failed to load how the task repeats" });
+
+/** FEAT-25: a new schedule from a day on, or `rrule: null` to stop repeating (its creator or the project owner). */
+export const setTaskRepeat = (taskId: string, body: UpdateRepeatRequest) =>
+  apiClient(taskRepeatPath(taskId), {
+    method: "PATCH",
+    body,
+    requestSchema: UpdateRepeatRequestSchema,
+    schema: TaskRepeatSchema,
+    fallbackError: "Failed to change how the task repeats",
   });
 
 /**

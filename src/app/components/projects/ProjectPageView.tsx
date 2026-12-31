@@ -37,7 +37,7 @@ import { useSharingEnabled } from "@/lib/sharing";
 import { openTimerDialog } from "@/lib/timerDialog";
 import { timerService } from "@/lib/timerService";
 import { cn } from "@/lib/utils";
-import { repeatDeleteCopy, showRepeatingSection, splitRepeating } from "@/lib/repeating";
+import { FINISHED_MS, finishesNow, repeatDeleteCopy, repeatFinished, showRepeatingSection, splitRepeating } from "@/lib/repeating";
 import ProjectEditorDialog from "./ProjectEditorDialog";
 import { ProjectAbout } from "./ProjectAbout";
 import { HEADING, LABEL_H } from "./ProjectRow";
@@ -50,6 +50,7 @@ import {
   NOTHING_LEFT,
   doneView,
   quickAddDraft,
+  sortDone,
   splitTasks,
   statusActions,
   statusToast,
@@ -210,7 +211,7 @@ function ProjectBody(p: BodyProps) {
     const map = timers.current;
     return () => map.forEach((t) => clearTimeout(t));
   }, []);
-  const hold = useCallback((taskId: string) => {
+  const hold = useCallback((taskId: string, ms = DONE_SETTLE_MS) => {
     setSettling((s) => new Set(s).add(taskId));
     clearTimeout(timers.current.get(taskId));
     timers.current.set(
@@ -222,13 +223,23 @@ function ProjectBody(p: BodyProps) {
           next.delete(taskId);
           return next;
         });
-      }, DONE_SETTLE_MS)
+      }, ms)
     );
   }, []);
 
   // BUG-10 B: repeating tasks come as one row each and get their own section; progress counts the rest.
-  const { plain, repeating } = useMemo(() => splitRepeating(tasks), [tasks]);
-  const { open, done } = useMemo(() => splitTasks(plain, settling), [plain, settling]);
+  // FEAT-25: a repeat whose N times are all done moves to Done after its message.
+  const { plain, repeating, finished } = useMemo(() => {
+    const over = (t: ITask) => repeatFinished(t) && !settling.has(t.task_id);
+    return { ...splitRepeating(tasks.filter((t) => !over(t))), finished: tasks.filter(over) };
+  }, [tasks, settling]);
+  const tickedRepeat = (t: RepeatTask) => {
+    if (finishesNow(t)) hold(t.task_id, DONE_SETTLE_MS + FINISHED_MS);
+  };
+  const { open, done } = useMemo(() => {
+    const split = splitTasks(plain, settling);
+    return { ...split, done: sortDone([...split.done, ...finished]) };
+  }, [plain, settling, finished]);
   const tasksReady = p.tasksState.status === "ready";
   const doneCount = tasksReady ? plain.filter((t) => t.status === "Complete").length : summary.done;
   const total = tasksReady ? plain.length : summary.total;
@@ -354,7 +365,7 @@ function ProjectBody(p: BodyProps) {
               sessions={summary.taskSessions}
               toast={toast}
               onNew={p.onNewRepeating}
-              actions={{ onEdit: p.onEditTask, onFocus: focusOn, onDelete: p.onDeleteRepeating }}
+              actions={{ onEdit: p.onEditTask, onFocus: focusOn, onDelete: p.onDeleteRepeating, onTicked: tickedRepeat }}
             />
           ) : null}
 

@@ -161,7 +161,7 @@ export default function BoardsView({
     const map = timers.current;
     return () => map.forEach((t) => clearTimeout(t));
   }, []);
-  const hold = useCallback((taskId: string, before: TaskStatus) => {
+  const hold = useCallback((taskId: string, before: TaskStatus, ms = DONE_SETTLE_MS) => {
     setSettling((s) => new Map(s).set(taskId, before));
     clearTimeout(timers.current.get(taskId));
     timers.current.set(
@@ -173,7 +173,7 @@ export default function BoardsView({
           next.delete(taskId);
           return next;
         });
-      }, DONE_SETTLE_MS)
+      }, ms)
     );
   }, []);
 

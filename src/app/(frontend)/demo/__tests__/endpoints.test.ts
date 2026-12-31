@@ -113,6 +113,8 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   monthSpec: () => [U, "2026-11", "Asia/Manila"],
   // taskRequests.ts
   createTaskApi: () => [{ title: "Drift guard task", priority: "Low", status: "Pending", isRecurring: false }],
+  getTaskRepeat: (i) => [i.task],
+  setTaskRepeat: (i) => [i.task, { rrule: "FREQ=DAILY", start: "2026-11-16" }],
   updateTaskApi: (i) => [i.task, { title: "Renamed by D8" }],
   deleteTaskApi: (i) => [i.other],
   deleteSubTaskApi: (i) => [i.sub2],

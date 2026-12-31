@@ -1,6 +1,7 @@
 "use client";
 import { useFormik } from "formik";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { getTaskRepeat } from "@/app/api/taskRequests";
 import { useFormState } from "@/app/context/FormProvider";
 import { toCreateTaskRequest, toUpdateTaskRequest } from "@/app/contracts/mappers";
 import { createTaskSchema } from "@/app/schemas/createTaskSchema";
@@ -8,16 +9,17 @@ import type { ITask } from "@/app/interface/ITask";
 import type { ITaskFormErrors } from "@/app/interface/forms/ITaskFormErrors";
 import type { ITaskFormValues } from "@/app/interface/forms/ITaskFormValues";
 import type { ToastController } from "@/hooks/toastController";
-import { useCreateTask, useSetTaskAssignee, useUpdateTask } from "@/lib/query/mutations";
+import { useCreateTask, useSetTaskAssignee, useSetTaskRepeat, useUpdateTask } from "@/lib/query/mutations";
 import { settled } from "@/lib/query/unwrap";
+import { draftOf, newDraft, planRepeat, repeatChange, type RepeatContext } from "@/lib/repeatDraft";
+import { localDate } from "@/lib/repeating";
 import { assigneeChange, UNASSIGNED } from "./assignee";
-import { todayStartIso } from "./taskDefaults";
-import { outcomeOf, outcomeOfException, outcomeWithAssignee, showToast, type SaveMode } from "./taskSaveOutcome";
+import { outcomeOf, outcomeOfException, outcomeOfUpdate, showToast, type SaveMode } from "./taskSaveOutcome";
 
 /** UX-06: the status every new task starts with (the create form doesn't ask). */
 export const NEW_TASK_STATUS = "Pending";
 
-const INITIAL_VALUES: ITaskFormValues = {
+const initialValues = (): ITaskFormValues => ({
   title: "",
   description: "",
   due_date: null,
@@ -26,17 +28,25 @@ const INITIAL_VALUES: ITaskFormValues = {
   project_color: "",
   priority: "Low",
   status: "Pending",
-  isRecurring: false,
-  repeat_every: "",
-  repeat_days: [],
-  start_date: null,
-  end_date: null,
+  repeat: newDraft("never", localDate()),
   project: "",
   assignee_id: UNASSIGNED,
-};
+});
 
-/** BUG-10: "+ New repeating" starts with Repeat on, daily. */
-const REPEAT_ON = { isRecurring: true, repeat_every: "Day" } as const;
+/**
+ * FEAT-25: the Repeat part of the form. Editing, the schedule is read first; the part stays hidden when it can't be
+ * read (an older backend) or changed (someone else's task), and on a finished one-off task.
+ */
+interface RepeatPart {
+  state: "ready" | "loading" | "hidden";
+  saved: RepeatContext | null;
+  /** The due day the editor opened with. */
+  due: string | null;
+}
+const NEW_REPEAT: RepeatPart = { state: "ready", saved: null, due: null };
+
+/** The local day of a form date. */
+const dayOf = (iso: string | null | undefined): string | null => (iso ? localDate(new Date(iso)) : null);
 
 export interface OpenTaskEditor {
   mode: SaveMode;
@@ -44,7 +54,7 @@ export interface OpenTaskEditor {
   task?: ITask;
   /** The project a created task belongs to. Replaced on every open; never carried over. */
   projectId?: string;
-  /** BUG-10: "+ New repeating" opens the creator with Repeat already on (daily). */
+  /** BUG-10: "+ New repeating" opens the creator with Repeat on Daily. */
   recurring?: boolean;
 }
 
@@ -58,6 +68,11 @@ export function useTaskEditor(toast: ToastController) {
   const createTask = useCreateTask();
   const updateTask = useUpdateTask();
   const setAssignee = useSetTaskAssignee();
+  const setRepeat = useSetTaskRepeat();
+  const [repeatPart, setRepeatPart] = useState<RepeatPart>(NEW_REPEAT);
+  const [attempt, setAttempt] = useState(0);
+  // Which opening a schedule was read for; a late answer to an earlier one is dropped.
+  const opening = useRef(0);
   const [session, setSession] = useState<{ open: boolean; mode: SaveMode; task: ITask | null; projectId: string | undefined }>({
     open: false,
     mode: "create",
@@ -68,12 +83,29 @@ export function useTaskEditor(toast: ToastController) {
 
   const { values, errors, handleChange, setFieldValue, setFieldError, validateForm, resetForm, setSubmitting } =
     useFormik<ITaskFormValues>({
-      initialValues: INITIAL_VALUES,
+      initialValues: initialValues(),
       validationSchema: createTaskSchema,
       validateOnChange: false, // no real-time validation
       validateOnBlur: false,
       onSubmit: () => undefined, // saves go through `submit`
     });
+
+  /** Editing: reads how the task repeats and fills the form's Repeat part in. */
+  const loadRepeat = useCallback(
+    async (task: ITask) => {
+      const mine = ++opening.current;
+      const due = dayOf(task.due_date);
+      setRepeatPart({ state: "loading", saved: null, due });
+      const answer = await getTaskRepeat(task.task_id);
+      if (mine !== opening.current) return;
+      const r = answer.ok ? answer.data : null;
+      if (!r?.can_edit || (r.rrule === null && task.status === "Complete")) return setRepeatPart({ state: "hidden", saved: null, due });
+      const saved = { rrule: r.rrule, minStart: r.min_start, done: r.done, counted: r.counted };
+      void setFieldValue("repeat", draftOf(saved.rrule, due ?? saved.minStart));
+      setRepeatPart({ state: "ready", saved, due });
+    },
+    [setFieldValue]
+  );
 
   const open = useCallback(
     ({ mode, task, projectId, recurring }: OpenTaskEditor) => {
@@ -81,49 +113,64 @@ export function useTaskEditor(toast: ToastController) {
       resetForm({
         values: edited
           ? {
-              ...INITIAL_VALUES,
+              ...initialValues(),
               title: edited.title || "",
               description: edited.description || "",
               priority: edited.priority || "",
               status: edited.status || "",
               due_date: edited.due_date || null,
               project_id: edited.project_id || "",
-              isRecurring: false,
               assignee_id: edited.assignee_id ?? UNASSIGNED,
             }
           : // R5 (board 14): a new task starts with Priority unset ("Select priority"). UX-06: a new task is
             // always Pending, so the creator has no Status field. UX-08: opened from a project, the task
-            // starts in that project; the Start date (required once Repeat is on) starts as today.
+            // starts in that project.
             {
-              ...INITIAL_VALUES,
-              ...(recurring ? REPEAT_ON : {}),
+              ...initialValues(),
+              repeat: newDraft(recurring ? "daily" : "never", localDate()),
               priority: "",
               status: NEW_TASK_STATUS,
               project_id: projectId ?? "",
-              start_date: todayStartIso(),
             },
       });
       setSelectedTaskData(edited);
       setSession({ open: true, mode, task: edited, projectId });
+      setAttempt(0);
+      if (edited) void loadRepeat(edited);
+      else {
+        opening.current++;
+        setRepeatPart(NEW_REPEAT);
+      }
     },
-    [resetForm, setSelectedTaskData]
+    [resetForm, setSelectedTaskData, loadRepeat]
   );
 
   const close = useCallback(() => {
-    resetForm({ values: INITIAL_VALUES }); // values, errors and touched
+    opening.current++;
+    resetForm({ values: initialValues() }); // values, errors and touched
     setSelectedTaskData(null);
     setSession({ open: false, mode: "create", task: null, projectId: undefined });
   }, [resetForm, setSelectedTaskData]);
 
-  const submit = useCallback(async () => {
+  // FEAT-25: the schedule the form describes now, and (editing) what saving would change about it.
+  const today = localDate();
+  const due = dayOf(values.due_date);
+  const { state: repeatState, saved } = repeatPart;
+  const plan = planRepeat(values.repeat, due, today, saved);
+  const change = session.mode === "update" && repeatState === "ready" && saved ? repeatChange(plan, saved, due !== repeatPart.due) : null;
+
+  /** Saves; with something still to fix, resolves to the fields that need it. */
+  const submit = async (): Promise<Partial<Record<string, unknown>> | void> => {
     if (!userData) {
       console.error("No User data found");
       return;
     }
-    const validationErrors = await validateForm(); // also puts the errors on screen
-    if (Object.keys(validationErrors).length > 0) {
+    const problem = repeatState === "ready" ? plan.problem : null;
+    const invalid = { ...(await validateForm()), ...(problem ? { [problem.field]: problem.message } : {}) };
+    if (Object.keys(invalid).length > 0) {
+      setAttempt((n) => n + 1);
       setSubmitting(false);
-      return;
+      return invalid;
     }
     setIsLoading(true);
     try {
@@ -134,19 +181,23 @@ export function useTaskEditor(toast: ToastController) {
           console.error("No task id to update");
           return;
         }
-        result = await settled(updateTask.mutateAsync({ taskId, body: toUpdateTaskRequest(values) }));
+        const body = toUpdateTaskRequest(values);
+        // A done copy stays on its day; the new due date is where the schedule goes on.
+        if (saved?.rrule && change?.rrule && values.status === "Complete") delete body.due_date;
+        result = await settled(updateTask.mutateAsync({ taskId, body }));
         // FEAT-09: the assignee has its own route, called after the fields and only when it changed.
-        const change = assigneeChange(session.task?.assignee_id, values.assignee_id, session.task?.project_id);
+        const who = assigneeChange(session.task?.assignee_id, values.assignee_id, session.task?.project_id);
         const assigned =
-          result.ok && change.changed && session.task?.project_id
-            ? await settled(setAssignee.mutateAsync({ taskId, projectId: session.task.project_id, assigneeId: change.assigneeId }))
+          result.ok && who.changed && session.task?.project_id
+            ? await settled(setAssignee.mutateAsync({ taskId, projectId: session.task.project_id, assigneeId: who.assigneeId }))
             : null;
-        const outcome = outcomeWithAssignee(result, assigned);
+        const repeated = result.ok && change ? await settled(setRepeat.mutateAsync({ taskId, body: change })) : null;
+        const outcome = outcomeOfUpdate(result, { assignee: assigned, repeat: repeated });
         showToast(toast, outcome.toast);
         if (outcome.close) close();
         return;
       }
-      result = await settled(createTask.mutateAsync(toCreateTaskRequest(values, { projectId: session.projectId })));
+      result = await settled(createTask.mutateAsync(toCreateTaskRequest(values, { projectId: session.projectId, repeat: plan })));
       const outcome = outcomeOf(session.mode, result);
       showToast(toast, outcome.toast);
       if (outcome.close) close();
@@ -156,7 +207,7 @@ export function useTaskEditor(toast: ToastController) {
       setIsLoading(false);
       setSubmitting(false);
     }
-  }, [userData, validateForm, setSubmitting, session, updateTask, setAssignee, createTask, values, toast, close]);
+  };
 
   // UX-08: the Project field is fixed when the dialog was opened from a project, and when editing (the task's
   // project can't change here: the update body has no project).
@@ -172,6 +223,13 @@ export function useTaskEditor(toast: ToastController) {
     isLoading,
     assigneeProjectId,
     projectLocked,
+    /** FEAT-25: null when the form has no Repeat part. */
+    repeat:
+      repeatState === "hidden"
+        ? null
+        : { draft: values.repeat, plan, due, today, saved, changed: change !== null, loading: repeatState === "loading", attempt },
+    /** A new schedule is about to start, so its copies start unassigned. */
+    startsRepeating: repeatState === "ready" && plan.rule !== null && !saved?.rrule,
     formik: {
       values,
       errors: errors as ITaskFormErrors,

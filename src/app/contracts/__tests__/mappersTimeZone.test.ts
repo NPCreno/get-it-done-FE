@@ -1,3 +1,4 @@
+import { newDraft, planRepeat } from "@/lib/repeatDraft";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { localMidnight, toCreateProjectRequest, toCreateTaskRequest, toIso } from "../mappers";
 import { CreateProjectRequestSchema, CreateTaskRequestSchema } from "../requests";
@@ -31,23 +32,23 @@ const ZONES = [
   },
 ] as const;
 
-const recurring = (over: Partial<TaskFormValues> = {}): TaskFormValues => ({
-  project_id: "",
-  project_title: "",
-  project_color: "",
-  project: "",
-  title: "Water the plants",
-  description: "",
-  priority: "Medium",
-  status: "Pending",
-  due_date: null,
-  isRecurring: true,
-  repeat_every: "Day",
-  repeat_days: [],
-  start_date: "2026-11-30",
-  end_date: "2026-12-31",
-  ...over,
-});
+/** Every day from Nov 30 to `until`. */
+const recurring = (until: string) => {
+  const repeat = { ...newDraft("custom", "2026-11-30"), unit: "day", ends: "until", until } as const;
+  const values = {
+    project_id: "",
+    project_title: "",
+    project_color: "",
+    project: "",
+    title: "Water the plants",
+    description: "",
+    priority: "Medium",
+    status: "Pending",
+    due_date: null,
+    repeat,
+  } satisfies TaskFormValues;
+  return toCreateTaskRequest(values, { repeat: planRepeat(repeat, null, "2026-11-30") });
+};
 
 const project = (over: Partial<ProjectFormValues> = {}): ProjectFormValues => ({
   title: "Garden",
@@ -98,7 +99,7 @@ for (const zone of ZONES) {
     });
 
     it("the recurring create mapper sends local-midnight start_date and end_date", () => {
-      const draft = toCreateTaskRequest(recurring());
+      const draft = recurring("2026-12-31");
       expect(draft.start_date).toBe(zone.nov30);
       expect(draft.end_date).toBe(zone.dec31);
       expect(draft.due_date).toBeUndefined();
@@ -106,7 +107,7 @@ for (const zone of ZONES) {
     });
 
     it("an end date on the start day is still valid (same instant, not a day earlier)", () => {
-      const draft = toCreateTaskRequest(recurring({ end_date: "2026-11-30" }));
+      const draft = recurring("2026-11-30");
       expect(draft.end_date).toBe(draft.start_date);
       expect(CreateTaskRequestSchema.safeParse(draft).success).toBe(true);
     });

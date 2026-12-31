@@ -19,6 +19,7 @@ import {
   doneToday,
   openToday,
   readCollapsed,
+  repeatFinished,
   localDate,
   repeatMeta,
   repeatView,
@@ -27,7 +28,7 @@ import {
   type RepeatRow,
 } from "@/lib/repeating";
 import { cn } from "@/lib/utils";
-import { MissedChip, RepeatBadge, type RepeatTask } from "@/app/components/repeating/RepeatingParts";
+import { MissedChip, RepeatBadge, RepeatFinished, RepeatProgress, useFinishedMessage, type RepeatTask } from "@/app/components/repeating/RepeatingParts";
 import type { CardActions } from "./BoardCard";
 
 /**
@@ -44,6 +45,7 @@ export function BoardRepeatBlock({
   phone,
   toast,
   actionsFor,
+  onTicked,
 }: {
   boardId: string;
   boardTitle: string;
@@ -53,6 +55,8 @@ export function BoardRepeatBlock({
   phone: boolean;
   toast: ToastController | null;
   actionsFor: (task: ProjectTask) => CardActions;
+  /** FEAT-25: today's copy was ticked;*/
+  onTicked: (task: ProjectTask) => void;
 }) {
   const key = collapseKey("board", boardId);
   const [collapsed, setCollapsed] = useState(() => readCollapsed(key, phone));
@@ -62,7 +66,8 @@ export function BoardRepeatBlock({
   const sorted = sortRepeating(rows);
   const view = repeatView(sorted, expanded, BOARD_REPEAT_PREVIEW, "");
   const due = all.filter(openToday).length;
-  const done = !filtered ? allDoneLine(all) : null;
+  // The message of a repeat that just finished needs its row.
+  const done = !filtered && !rows.some(repeatFinished) ? allDoneLine(all) : null;
   const listId = `board-rep-${boardId}`;
   const toggle = () =>
     setCollapsed((c) => {
@@ -95,7 +100,7 @@ export function BoardRepeatBlock({
       ) : (
         <ul id={listId}>
           {view.shown.map((task) => (
-            <BoardRepeatRow key={task.task_id} task={task as RepeatTask} actions={actionsFor(task)} toast={toast} />
+            <BoardRepeatRow key={task.task_id} task={task as RepeatTask} actions={actionsFor(task)} toast={toast} onTicked={onTicked} />
           ))}
           {view.toggle ? (
             <li className="flex min-h-11 items-center border-t border-border pl-3">
@@ -110,16 +115,32 @@ export function BoardRepeatBlock({
   );
 }
 
-function BoardRepeatRow({ task, actions, toast }: { task: RepeatTask; actions: CardActions; toast: ToastController | null }) {
+function BoardRepeatRow({
+  task,
+  actions,
+  toast,
+  onTicked,
+}: {
+  task: RepeatTask;
+  actions: CardActions;
+  toast: ToastController | null;
+  onTicked: (task: ProjectTask) => void;
+}) {
   const doneHook = useTaskDone(task as ITask, { onError: (m) => toast?.error("Something Went Wrong", m) });
   const due = task.repeat.due_today;
   const isDone = due && (doneHook.done || doneToday(task));
   const meta = repeatMeta(task, undefined, localDate());
   const subs = subtaskText({ subInstances: task.subInstances ?? [] });
+  const finished = useFinishedMessage(repeatFinished(task));
+  const toggle = () => {
+    if (!isDone) onTicked(task as ProjectTask);
+    doneHook.toggle();
+  };
+  if (finished) return <RepeatFinished task={task} />;
   return (
     <li className="flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5">
       {due ? (
-        <DoneCheck done={isDone} title={task.title} disabled={doneHook.pending} onToggle={doneHook.toggle} />
+        <DoneCheck done={isDone} title={task.title} disabled={doneHook.pending} onToggle={toggle} />
       ) : (
         <span className="grid size-11 shrink-0 place-items-center" title={REPEAT_COPY.notDueHint}>
           <button
@@ -130,10 +151,11 @@ function BoardRepeatRow({ task, actions, toast }: { task: RepeatTask; actions: C
           />
         </span>
       )}
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 [container:repeat/inline-size]">
         <p className={cn("truncate text-sm font-bold leading-5", doneTitleClasses(isDone))}>{task.title}</p>
         <div className="flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-secondary">
           <RepeatBadge task={task} />
+          <RepeatProgress task={task} />
           <span aria-hidden="true">·</span>
           <span className={cn(meta.accent && "font-bold text-accent-text")}>{meta.text}</span>
           {subs ? (

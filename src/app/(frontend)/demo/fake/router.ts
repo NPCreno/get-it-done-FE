@@ -170,6 +170,9 @@ export const ROUTES: readonly Route[] = [
   r("DELETE", "/tasks/subTask/:subId", (c) => fromOut(crud.deleteSubTask(c.store, c.params.subId))),
   r("DELETE", "/tasks/deleteRecurringTasks/:templateId", (c) => fromOut(crud.deleteRecurring(c.store, c.params.templateId))),
   // Generic routes last.
+  // FEAT-25 repeat options.
+  r("GET", "/tasks/:taskId/repeat", (c) => fromOut(crud.getRepeat(c.store, c.clock, c.params.taskId))),
+  r("PATCH", "/tasks/:taskId/repeat", (c) => fromOut(crud.setRepeat(c.store, c.clock, c.params.taskId, c.body))),
   r("PATCH", "/tasks/:taskId", (c) => fromOut(crud.updateTask(c.store, c.clock, c.params.taskId, c.body))),
   r("DELETE", "/tasks/:taskId", (c) => fromOut(crud.deleteTask(c.store, c.params.taskId))),
 ];

@@ -6,17 +6,14 @@ import {
   optionMark,
   PRIORITY_FLAG,
   splitOptional,
-  toggleDay,
-  weekdayClasses,
-  weekdaysEnabled,
-  WEEKDAY_TOGGLES,
 } from "../fieldRules";
 import { firstInvalidField, TASK_DIALOG_CLASSES, TASK_FIELD_COPY, TASK_FIELD_ORDER, taskDialogCopy } from "../taskDialog";
-import { createTaskSchema, TASK_MESSAGES } from "@/app/schemas/createTaskSchema";
+import { createTaskSchema } from "@/app/schemas/createTaskSchema";
 import { createSubTaskSchema } from "@/app/schemas/createSubTaskSchema";
 import { fieldDate, fieldDateTime } from "@/lib/whenLabel";
 import { toCreateTaskRequest, toIso } from "@/app/contracts/mappers";
 import type { TaskFormValues } from "@/app/contracts/forms";
+import { newDraft } from "@/lib/repeatDraft";
 
 /* R5 (plan 55-R5, board 14): the task creator's pure rules. */
 
@@ -114,32 +111,11 @@ describe("labels and controls", () => {
   });
 });
 
-describe("weekday toggles", () => {
-  it("M T W T F S S, named Monday…Sunday", () => {
-    expect(WEEKDAY_TOGGLES.map((d) => d.label).join("")).toBe("MTWTFSS");
-    expect(WEEKDAY_TOGGLES.map((d) => d.value)).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
-  });
-  it("toggle on and off; enabled only for Week", () => {
-    expect(toggleDay(["Monday"], "Friday")).toEqual(["Monday", "Friday"]);
-    expect(toggleDay(["Monday", "Friday"], "Monday")).toEqual(["Friday"]);
-    expect(weekdaysEnabled("Week")).toBe(true);
-    expect(weekdaysEnabled("Day")).toBe(false);
-    expect(weekdaysEnabled("")).toBe(false);
-    expect(weekdayClasses(true)).toContain("bg-accent-fill");
-    expect(weekdayClasses(false)).toContain("border-border-strong");
-    expect(weekdayClasses(false)).toContain("h-11");
-  });
-});
-
 const empty: Record<string, unknown> = {
   title: "",
   description: undefined,
   priority: "",
   status: "",
-  isRecurring: false,
-  repeat_every: "",
-  repeat_days: [],
-  start_date: null,
 };
 const errorsOf = async (schema: typeof createTaskSchema, v: Record<string, unknown>) => {
   try {
@@ -166,15 +142,6 @@ describe("validation messages", () => {
     expect((await errorsOf(createTaskSchema, { ...empty, title: "x".repeat(101) })).title).toBe("Use 100 characters or fewer.");
     expect((await errorsOf(createTaskSchema, { ...empty, title: "Ok", description: "a" })).description).toBe("Use at least 2 characters.");
   });
-  it("recurring: how often, days for Week, start date", async () => {
-    const e = await errorsOf(createTaskSchema, { ...empty, title: "Ok", priority: "Low", status: "Pending", isRecurring: true });
-    expect(e).toEqual({ repeat_every: TASK_MESSAGES.repeatEvery, start_date: "Pick a start date." });
-    const w = await errorsOf(createTaskSchema, {
-      ...empty, title: "Ok", priority: "Low", status: "Pending", isRecurring: true, repeat_every: "Week", start_date: new Date().toISOString(),
-    });
-    expect(w).toEqual({ repeat_days: "Pick at least one day." });
-    expect(TASK_MESSAGES.repeatEvery).toBe("Pick how often it repeats.");
-  });
   it("subtask voice", async () => {
     const sub = async (title: string) => {
       try {
@@ -200,10 +167,10 @@ describe("the dialog", () => {
   it("focuses the first invalid field in form order", () => {
     expect(firstInvalidField({ status: "x", title: "y", priority: "z" })).toBe("title");
     expect(firstInvalidField({ status: "x", priority: "z" })).toBe("priority");
-    expect(firstInvalidField({ repeat_days: ["Pick at least one day."], start_date: "x" })).toBe("repeat_days");
+    expect(firstInvalidField({ repeat_days: "Pick at least one day.", repeat_end: "x" })).toBe("repeat_days");
     expect(firstInvalidField({ repeat_days: [] })).toBeNull();
     expect(firstInvalidField({})).toBeNull();
-    expect(TASK_FIELD_ORDER.indexOf("due_date")).toBeLessThan(TASK_FIELD_ORDER.indexOf("repeat_every"));
+    expect(TASK_FIELD_ORDER.indexOf("due_date")).toBeLessThan(TASK_FIELD_ORDER.indexOf("repeat_days"));
   });
   it("footer: stacked with the primary on top below 600 px, a right-aligned row from 600 px", () => {
     expect(TASK_DIALOG_CLASSES.footer).toContain("flex-col-reverse");
@@ -239,9 +206,9 @@ for (const z of ZONES) {
       expect(toIso(picked)).toBe(z.start);
       const v = {
         title: "Water", description: "", priority: "Low", status: "Pending", project: "", project_id: "", project_title: "",
-        project_color: "", due_date: null, isRecurring: true, repeat_every: "Day", repeat_days: [], start_date: picked, end_date: null,
-      } as TaskFormValues;
-      expect(toCreateTaskRequest(v).start_date).toBe(z.start);
+        project_color: "", due_date: picked, repeat: newDraft("never", "2026-11-30"),
+      } satisfies TaskFormValues;
+      expect(toCreateTaskRequest(v).due_date).toBe(z.start);
       expect(fieldDate(picked, z.tz)).toBe("Mon 30 Nov 2026");
     });
   });

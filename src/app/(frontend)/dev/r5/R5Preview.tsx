@@ -5,6 +5,9 @@ import TaskModal from "@/app/components/modals/taskModal";
 import { CalendarTodayContext } from "@/app/components/datePicker";
 import { Switch } from "@/app/components/ui/controls";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
+import { RepeatField } from "@/app/components/repeating/RepeatField";
+import { newDraft, planRepeat } from "@/lib/repeatDraft";
+import { localDate } from "@/lib/repeating";
 import type { IProject } from "@/app/interface/IProject";
 
 /*
@@ -15,7 +18,6 @@ import type { IProject } from "@/app/interface/IProject";
 
 const TODAY = new Date(2026, 10, 16, 12, 0);
 const DUE = new Date(2026, 10, 18, 17, 0).toISOString();
-const START = new Date(2026, 10, 16).toISOString();
 // Board 14's project dots (they are project data, not theme colours).
 const BOARD_PROJECTS = [
   { title: "Website refresh", color: "rgb(33 158 188)" },
@@ -39,7 +41,6 @@ const Section = ({ children }: { children: ReactNode }) => (
 
 function Kit() {
   const noop = () => undefined;
-  const days = ["Monday", "Wednesday", "Friday"].join(",");
   return (
     <div data-frame="kit" className="w-[720px] bg-surface px-10 pb-5 pt-9 font-body text-base leading-6 text-primary">
       <div className="flex flex-col gap-2 pb-6">
@@ -96,14 +97,6 @@ function Kit() {
           <Cap>type=&quot;datewithtime&quot; · popover opens below, never off-screen</Cap>
         </Cell>
         <div className="flex flex-col gap-6">
-          <Cell k="k10">
-            <InputBox type="weekdayselector" label="Repeat days" placeholder="" value={{ name: days }} onChange={noop} />
-            <Cap>type=&quot;weekdayselector&quot; · 44px targets (was 30)</Cap>
-          </Cell>
-          <Cell k="k11">
-            <InputBox type="weekdayselector" label="Repeat days" placeholder="" value={{ name: "" }} onChange={noop} disabled />
-            <Cap>Disabled unless Repeat every is Week</Cap>
-          </Cell>
           <Cell k="k12">
             <span className={FIELD_LABEL}>Recurring</span>
             <div className="flex items-center gap-4">
@@ -122,7 +115,7 @@ function Kit() {
 type Values = Parameters<typeof TaskModal>[0]["formik"]["values"];
 const EMPTY: Values = {
   title: "", description: "", priority: "", project: "", project_id: "", project_title: "", project_color: "", status: "",
-  due_date: null, isRecurring: false, repeat_every: "", repeat_days: [], start_date: null, end_date: null, assignee_id: "",
+  due_date: null, repeat: newDraft("never", "2026-11-16"), assignee_id: "",
 };
 const FILLED: Values = {
   ...EMPTY,
@@ -134,10 +127,7 @@ const FILLED: Values = {
   project_color: BOARD_PROJECTS[0].color,
   status: "Pending",
   due_date: DUE,
-  isRecurring: true,
-  repeat_every: "Week",
-  repeat_days: ["Monday", "Wednesday", "Friday"],
-  start_date: START,
+  repeat: { ...newDraft("custom", "2026-11-18"), weekdays: [1, 3, 5] },
 };
 
 function DialogFrame({ page }: { page: Exclude<Page, "kit"> }) {
@@ -145,6 +135,8 @@ function DialogFrame({ page }: { page: Exclude<Page, "kit"> }) {
   const [errors, setErrors] = useState<Record<string, string>>(
     page === "errors" ? { title: "Give the task a title.", priority: "Pick a priority.", status: "Pick a status." } : {}
   );
+  const today = "2026-11-16";
+  const due = values.due_date ? localDate(new Date(values.due_date)) : null;
   return (
     <TaskModal
       onClose={() => undefined}
@@ -155,8 +147,17 @@ function DialogFrame({ page }: { page: Exclude<Page, "kit"> }) {
         handleChange: () => undefined,
         setFieldError: (f, m) => setErrors((s) => ({ ...s, [f]: m })),
       }}
-      handleCreateTask={() => setErrors({ ...errors })}
-      handleUpdateTask={() => undefined}
+      handleCreateTask={async () => setErrors({ ...errors })}
+      handleUpdateTask={async () => undefined}
+      repeatField={
+        <RepeatField
+          draft={values.repeat}
+          onChange={(repeat) => setValues((s) => ({ ...s, repeat }))}
+          plan={planRepeat(values.repeat, due, today)}
+          due={due}
+          today={today}
+        />
+      }
       project={BOARD_PROJECTS}
     />
   );

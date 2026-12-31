@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { Repeat, X } from "lucide-react";
+import { Check, Repeat, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/shadcn/popover";
 import { Button } from "@/app/components/ui/button";
 import type { ITask } from "@/app/interface/ITask";
@@ -8,30 +8,83 @@ import type { ToastController } from "@/hooks/toastController";
 import { isUserFacing } from "@/lib/apiClient";
 import { useCreateSubTask, useDeleteTask, useSetSubTaskStatus, useSetTaskStatus } from "@/lib/query/mutations";
 import { failureOf, settled } from "@/lib/query/unwrap";
-import { REPEAT_COPY, fullDayLabel, missedText, repeatBadge, type RepeatRow } from "@/lib/repeating";
+import { REPEAT_COPY, PROGRESS_BAR_MAX, fullDayLabel, missedText, progressText, repeatProgress, repeatWords, type RepeatRow } from "@/lib/repeating";
 import { cn } from "@/lib/utils";
+import { DONE_SETTLE_MS } from "@/app/components/projects/projectPage";
 
 /** BUG-10 B: the pieces a repeating row is made of, shared by the project page and the board block. */
 
 export type RepeatTask = RepeatRow<ITask>;
 
-/** BD-Rows: 20 px pill, 12/700, soft accent fill, accent text, repeat icon. */
+/**
+ * FEAT-25: a 24 px bordered chip with the repeat icon. Inside a narrow `repeat` container (a board column's row) it
+ * says it shorter; a screen reader always hears the whole rule.
+ */
 export function RepeatBadge({ task, className }: { task: RepeatTask; className?: string }) {
-  const text = repeatBadge(task.repeat);
+  const words = repeatWords(task.repeat);
   return (
     <span
       className={cn(
-        "inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full bg-accent-subtle px-1.5 font-body text-xs font-bold leading-4 text-accent-text",
+        "inline-flex h-6 max-w-full items-center gap-1 whitespace-nowrap rounded-full border border-border-strong px-2 font-body text-xs font-bold leading-4 text-primary",
         className
       )}
     >
       <Repeat aria-hidden="true" strokeWidth={2.5} className="size-3 shrink-0" />
-      <span>
-        <span className="sr-only">Repeats </span>
-        {text}
+      <span className="sr-only">{words.full}</span>
+      <span aria-hidden="true" className="truncate [@container_repeat_(max-width:260px)]:hidden">
+        {words.long}
+      </span>
+      <span aria-hidden="true" className="hidden truncate [@container_repeat_(max-width:260px)]:inline">
+        {words.short}
       </span>
     </span>
   );
+}
+
+/** FEAT-25: "3 of 6" of a repeat that ends after N times, with a small square per time while they fit. */
+export function RepeatProgress({ task }: { task: RepeatTask }) {
+  const p = repeatProgress(task);
+  if (!p) return null;
+  return (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+      {p.total <= PROGRESS_BAR_MAX ? (
+        <span aria-hidden="true" className="inline-flex gap-0.5">
+          {Array.from({ length: p.total }, (_, i) => (
+            <span key={i} className={cn("size-2 rounded-[2px] border", i < p.done ? "border-[var(--done-fill)] bg-[var(--done-fill)]" : "border-border-strong")} />
+          ))}
+        </span>
+      ) : null}
+      {progressText(p)}
+    </span>
+  );
+}
+
+/** FEAT-25: in the row's place once its last time is ticked, before it moves to the done tasks. */
+export function RepeatFinished({ task }: { task: RepeatTask }) {
+  return (
+    <li role="status" data-task-id={task.task_id} className="flex min-h-[60px] items-center gap-3 border-t border-border bg-accent-subtle px-3 py-2.5 first:border-t-0">
+      <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--done-fill)] text-[var(--on-done-fill)]">
+        <Check strokeWidth={3} className="size-5" />
+      </span>
+      <span className="min-w-0 break-words text-sm leading-5 text-primary">
+        <b className="block text-base leading-6">All {task.repeat.progress?.total} done. Nice run!</b>“{task.title}” finished its schedule and moved to Done.
+      </span>
+    </li>
+  );
+}
+
+/** The last time's own tick plays first, then the message takes the row's place. */
+export function useFinishedMessage(finished: boolean): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!finished) return;
+    const t = setTimeout(() => setShown(true), DONE_SETTLE_MS);
+    return () => {
+      clearTimeout(t);
+      setShown(false);
+    };
+  }, [finished]);
+  return finished && shown;
 }
 
 /**

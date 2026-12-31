@@ -8,12 +8,14 @@ import {
   deleteSubTaskApi,
   deleteTaskApi,
   setTaskAssignee,
+  setTaskRepeat,
   updateSubTaskStatus,
   updateTaskApi,
   updateTaskStatus,
 } from "@/app/api/taskRequests";
 import { createProject, deleteProjectById, setProjectStatus, updateProject } from "@/app/api/projectsRequests";
 import type { ProjectStatus } from "@/app/contracts/enums";
+import type { UpdateRepeatRequest } from "@/app/contracts/requests";
 import { updateUser } from "@/app/api/userRequests";
 import type { ApiResult } from "@/lib/apiClient";
 import type { TaskStatus } from "@/app/contracts/enums";
@@ -225,6 +227,16 @@ export function setTaskAssigneeOptions(
 export function useSetTaskAssignee() {
   const { qc, userId } = useCtx();
   return useMutation(setTaskAssigneeOptions(qc, userId));
+}
+
+/** FEAT-25: changes, starts or stops a task's repeating. */
+export function useSetTaskRepeat() {
+  const { qc, userId } = useCtx();
+  return useMutation(
+    dataMutationOptions(qc, userId, TASK_DATA_KEY, "task", (v: { taskId: string; body: UpdateRepeatRequest }) =>
+      setTaskRepeat(v.taskId, v.body)
+    )
+  );
 }
 
 export function useDeleteRecurringTasks() {
