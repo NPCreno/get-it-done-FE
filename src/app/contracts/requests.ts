@@ -11,6 +11,9 @@ import {
   BOARD_ASSIGNEE_FILTERS,
   BOARD_DUE_FILTERS,
   BOARD_QUERY_MAX,
+  SORT_DIRS,
+  SORT_FIELDS,
+  SORT_ORDER_MAX,
   BOARD_SORTS,
   BOARD_STATUS_FILTERS,
   DASHBOARD_MODES,
@@ -201,6 +204,15 @@ export const StarTaskRequestSchema = z.object({
   starred: z.boolean(),
 });
 export type StarTaskRequest = z.infer<typeof StarTaskRequestSchema>;
+
+/** FEAT-23 `PUT /tasks/sorts`. `order` replaces the list's manual order; left out, the saved one stays. */
+export const SaveSortRequestSchema = z.object({
+  list: z.string().min(1),
+  field: z.enum(SORT_FIELDS),
+  dir: z.enum(SORT_DIRS),
+  order: z.array(z.string()).max(SORT_ORDER_MAX).optional(),
+});
+export type SaveSortRequest = z.infer<typeof SaveSortRequestSchema>;
 
 /**
  * FEAT-15 `PATCH /tasks/:task_id/position`: land the task on `projectId`. `beforeId` = the card that ends up

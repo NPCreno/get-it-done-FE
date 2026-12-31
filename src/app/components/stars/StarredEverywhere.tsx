@@ -1,8 +1,13 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Clock } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { RepeatBadge } from "@/app/components/repeating/RepeatingParts";
+import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
+import { SortControl } from "@/app/components/sort/SortControl";
+import { SortDnd, UndatedLabel, useSortRow } from "@/app/components/sort/SortDnd";
+import { useListSort, type ListSortApi } from "@/app/components/sort/useListSort";
+import { useSortFade } from "@/app/components/sort/useSortFade";
 import { DONE_SETTLE_MS } from "@/app/components/projects/projectPage";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
@@ -12,11 +17,13 @@ import type { ITask } from "@/app/interface/ITask";
 import { loadStateOf } from "@/lib/query/loadState";
 import type { useStarredTasks } from "@/lib/query/stars";
 import { REPEAT_COPY, isRepeatRow, localDate, repeatMeta } from "@/lib/repeating";
-import { groupByProject } from "@/lib/stars";
+import { STAR_COPY, groupByProject } from "@/lib/stars";
+import { EVERYWHERE_LIST, SORT_COPY, undatedLabel, type SortGroup } from "@/lib/taskSort";
 import { cn } from "@/lib/utils";
 import { whenLabel } from "@/lib/whenLabel";
 import { StarButton } from "./StarButton";
 import { StarEmpty } from "./StarTabs";
+import { useStarSlide } from "./useStarSlide";
 import { useTaskStar } from "./useTaskStar";
 
 const ROW = "flex min-h-[60px] items-center gap-0.5 border-t border-border py-1.5 pl-1.5 pr-3 first:border-t-0";
@@ -58,26 +65,54 @@ export function StarredEverywhere({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const now = useMemo(() => new Date(), [query.dataUpdatedAt]);
 
+  const data = query.data;
+  const groups = useMemo(
+    () =>
+      groupByProject((data ?? []).filter((t) => isStarredOpen(t) || (t.starred && held.has(t.task_id)))).map((g) => ({
+        key: g.key,
+        label: g.title,
+        rows: g.rows,
+      })),
+    [data, held]
+  );
+  // FEAT-23: its own sort, apart from Today's, inside each project.
+  const sort = useListSort({ list: EVERYWHERE_LIST, name: STAR_COPY.everywhere, groups, edgeText: SORT_COPY.projectEdge });
+  const [reordering, setReordering] = useState(false);
+
   if (state.status === "error")
     return <LoadError widget="your starred tasks" failure={state.failure} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
   if (state.status === "loading") return <StarredSkeleton />;
-  const rows = (state.data ?? []).filter((t) => isStarredOpen(t) || (t.starred && held.has(t.task_id)));
-  if (rows.length === 0) return <StarEmpty everywhere />;
+  if (sort.rows.length === 0) return <StarEmpty everywhere />;
+  if (reordering) return <ReorderPanel api={sort} onClose={() => setReordering(false)} />;
   return (
     <div className="flex flex-col gap-4">
-      {groupByProject(rows).map((g) => (
-        <section key={g.key} aria-labelledby={`starred-g-${g.key}`} className="flex flex-col gap-1.5">
-          <h3 id={`starred-g-${g.key}`} className="px-1 font-body text-[13px] font-semibold leading-5 text-secondary">
-            {g.title}
-          </h3>
-          <ul className="rounded-card border border-border bg-surface-raised">
-            {g.rows.map((t) => (
-              <StarredRow key={t.task_id} task={t} now={now} onEdit={onEdit} onTicked={hold} onStatusError={onStatusError} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <SortControl api={sort} onReorder={() => setReordering(true)} className="sm:justify-end" />
+      <SortDnd api={sort}>
+        {sort.groups.map((g) => (
+          <ProjectGroup key={g.key} group={g} sort={sort} row={(t) => <StarredRow key={t.task_id} task={t} now={now} onEdit={onEdit} onTicked={hold} onStatusError={onStatusError} />} />
+        ))}
+      </SortDnd>
     </div>
+  );
+}
+
+/** "Home · 2" and its starred tasks. */
+function ProjectGroup({ group: g, sort, row }: { group: SortGroup<StarredTask>; sort: ListSortApi; row: (t: StarredTask) => ReactElement }) {
+  const ref = useRef<HTMLUListElement>(null);
+  useStarSlide(ref, String(sort.moves));
+  useSortFade(ref, sort.sort);
+  const label = undatedLabel(g.rows, sort.sort.field);
+  const items = g.rows.map(row);
+  if (label) items.splice(g.rows.findIndex((t) => !t.due_date), 0, <UndatedLabel key="undated" text={label} />);
+  return (
+    <section aria-labelledby={`starred-g-${g.key}`} className="flex flex-col gap-1.5">
+      <h3 id={`starred-g-${g.key}`} className="px-1 font-body text-[13px] font-semibold leading-5 text-secondary">
+        {g.label} · {g.rows.length}
+      </h3>
+      <ul ref={ref} className="rounded-card border border-border bg-surface-raised">
+        {items}
+      </ul>
+    </section>
   );
 }
 
@@ -97,11 +132,21 @@ function StarredRow({
   const done = useTaskDone(task, { onError: onStatusError });
   const star = useTaskStar(task);
   const when = whenLabel(task.due_date, now);
+  const sortRow = useSortRow(task.task_id);
   const repeat = isRepeatRow(task) ? task : null;
   const tickable = !repeat || repeat.repeat.due_today;
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
-    <li className={ROW} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
+    <li
+      {...sortRow.props}
+      className={cn(ROW, sortRow.props.className)}
+      data-task-id={task.task_id}
+      onKeyDown={(e) => {
+        star.onKeyDown(e);
+        sortRow.props.onKeyDown?.(e);
+      }}
+    >
+      {sortRow.parts}
       {tickable ? (
         <DoneCheck
           done={done.done}

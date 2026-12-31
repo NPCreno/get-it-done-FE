@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -26,6 +26,7 @@ import { Dialog } from "@/app/components/ui/overlay";
 import { controlClasses, Input } from "@/app/components/ui/field";
 import type { BoardFilters, ProjectTask, ProjectsOverview } from "@/app/contracts/responses";
 import type { TaskStatus } from "@/app/contracts/enums";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import type { useToastController } from "@/hooks/useToastController";
 import { isUserFacing } from "@/lib/apiClient";
 import {
@@ -55,19 +56,6 @@ type Toast = ReturnType<typeof useToastController>;
 
 /** Below this width the boards show one at a time, with a picker (handover "phone"). */
 export const PHONE_QUERY = "(max-width: 899px)";
-
-function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      if (typeof window === "undefined" || !window.matchMedia) return () => {};
-      const mq = window.matchMedia(query);
-      mq.addEventListener("change", cb);
-      return () => mq.removeEventListener("change", cb);
-    },
-    () => (typeof window !== "undefined" && !!window.matchMedia ? window.matchMedia(query).matches : false),
-    () => false
-  );
-}
 
 const never = () => false;
 const titleOf = (t: string | null | undefined) => t?.trim() || "Untitled project";

@@ -79,6 +79,12 @@ export type ApiTokenExpiryDays = (typeof API_TOKEN_EXPIRY_DAYS)[number];
 /** `users.dashboardMode`; null = never chosen = legacy. */
 export const DASHBOARD_MODES = ["legacy", "bulletin"] as const;
 export const BOARD_SORTS = ["manual", "due", "priority"] as const;
+/** FEAT-23 how a task list is sorted. */
+export const SORT_FIELDS = ["due", "priority", "title", "newest", "manual"] as const;
+export const SORT_DIRS = ["asc", "desc"] as const;
+export const SORT_ORDER_MAX = 2000;
+export type SortField = (typeof SORT_FIELDS)[number];
+export type SortDir = (typeof SORT_DIRS)[number];
 export const BOARD_STATUS_FILTERS = ["Pending", "Overdue", "Complete"] as const;
 export const BOARD_DUE_FILTERS = ["overdue", "today", "week", "none"] as const;
 export const BOARD_ASSIGNEE_FILTERS = ["anyone", "me"] as const;

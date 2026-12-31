@@ -55,6 +55,9 @@ export const taskStarPath = (taskId: string) => apiPath`/tasks/${taskId}/star`;
 
 export const tasksStarredPath = () => "/tasks/starred";
 
+// FEAT-23: my sort of each task list (GET all, PUT one).
+export const taskSortsPath = () => "/tasks/sorts";
+
 // FEAT-15 boards: a task's place on a board (same call moves it to another board), and my saved board filters.
 export const taskPositionPath = (taskId: string) => apiPath`/tasks/${taskId}/position`;
 

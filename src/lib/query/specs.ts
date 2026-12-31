@@ -3,6 +3,7 @@ import {
   getMonth,
   getReviewMonth,
   getStarredTasks,
+  getTaskSorts,
   getStreakCount,
   getTaskCompletionTrend,
   getTaskDistributionData,
@@ -79,6 +80,12 @@ export const upcomingSpec = (id: string, w: TaskWindow) => ({
 export const starredSpec = (id: string, tz: string) => ({
   queryKey: qk.starred(id, tz),
   queryFn: async ({ signal }: Ctx) => unwrap(await getStarredTasks(tz, { signal })),
+});
+
+/** FEAT-23 my sorts. The user is the token; `id` only scopes the cache. */
+export const sortsSpec = (id: string) => ({
+  queryKey: qk.taskSorts(id),
+  queryFn: async ({ signal }: Ctx) => unwrap(await getTaskSorts({ signal })),
 });
 
 export const projectTasksSpec = (id: string, projectId: string, w: TaskWindow) => ({

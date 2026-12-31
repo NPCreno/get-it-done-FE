@@ -4,6 +4,8 @@ import {
   API_TOKEN_STATUSES,
   BOARD_ASSIGNEE_FILTERS,
   BOARD_DUE_FILTERS,
+  SORT_DIRS,
+  SORT_FIELDS,
   BOARD_SORTS,
   BOARD_STATUS_FILTERS,
   DASHBOARD_MODES,
@@ -129,6 +131,15 @@ export const StarResultSchema = z.object({
   starred: z.boolean(),
   starredAt: ApiDate.nullable(),
 });
+
+/** FEAT-23 `GET /tasks/sorts`: one list's sort and my manual order of it (top first). */
+export const ListSortSchema = z.object({
+  list: z.string(),
+  field: z.enum(SORT_FIELDS),
+  dir: z.enum(SORT_DIRS),
+  order: z.array(z.string()),
+});
+export type ListSort = z.infer<typeof ListSortSchema>;
 
 const projectColumns = {
   id: z.number(),

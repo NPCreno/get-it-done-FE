@@ -23,6 +23,7 @@ export function resourceOf(key: readonly unknown[]): string {
   if (area === "oauth-grants") return "oauthGrants";
   if (area === "oauth-check") return "oauth.check";
   if (area === "board-filters") return "boardFilters";
+  if (area === "task-sorts") return "taskSorts";
   if (area === "bulletin-layout") return "bulletin.layout";
   if (area === "uploads") return "bulletin.uploads";
   if (area === "projects") {
@@ -63,6 +64,8 @@ export const qk = {
   /** FEAT-22 every unfinished task I starred. Under `tasks`, so every task change and star refreshes it. */
   starredAll: (id: string) => [...u(id), "tasks", "starred"] as const,
   starred: (id: string, tz: string) => [...u(id), "tasks", "starred", tz] as const,
+  /** FEAT-23 my sort of every list. Not under `tasks`: a task change doesn't touch it. */
+  taskSorts: (id: string) => [...u(id), "task-sorts"] as const,
   upcoming: (id: string, w: TaskWindow) => [...u(id), "tasks", "upcoming", w.start, w.end] as const,
   projectTasks: (id: string, projectId: string, w: TaskWindow) =>
     [...u(id), "tasks", "project", projectId, w.start, w.end] as const,
