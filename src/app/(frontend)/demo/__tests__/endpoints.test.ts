@@ -74,6 +74,10 @@ const ALLOW: Record<string, string> = {
   boardFiltersSpec: "boards are on the projects page, not the dashboard",
   getBoardFilters: "boards are on the projects page, not the dashboard",
   putBoardFilters: "boards are on the projects page, not the dashboard",
+  // FEAT-27 the table
+  tableViewsSpec: "the table is on the projects page, not the dashboard",
+  getTableViews: "the table is on the projects page, not the dashboard",
+  saveTableView: "the table is on the projects page, not the dashboard",
   moveTask: "boards are on the projects page, not the dashboard",
   // RD-5 "My month" (/month) and the month card: /demo is Today only (plan 57b §1)
   reviewMonthSpec: "the month in review (/month) is not in the demo, which is Today only",

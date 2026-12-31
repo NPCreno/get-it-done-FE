@@ -120,7 +120,7 @@ export function TagsField({ value, onChange, disabled }: { value: readonly strin
   );
 }
 
-function TagPicker({ value, tags, onChange }: { value: readonly string[]; tags: readonly Tag[]; onChange: (names: string[]) => void }) {
+export function TagPicker({ value, tags, onChange }: { value: readonly string[]; tags: readonly Tag[]; onChange: (names: string[]) => void }) {
   const [q, setQ] = useState("");
   const [tooLong, setTooLong] = useState(false);
   const field = useRef<HTMLInputElement>(null);

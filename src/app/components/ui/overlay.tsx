@@ -44,10 +44,12 @@ export interface DialogProps {
   className?: string;
   /** Focused when the dialog opens (the confirm dialog focuses "Keep it", so Enter never deletes). */
   initialFocusRef?: React.RefObject<HTMLElement | null>;
+  /** Where the focus goes on closing, when the button that opened it may be gone (call `preventDefault`). */
+  onCloseAutoFocus?: (event: Event) => void;
 }
 
 /** A card dialog: 24 px padding, 12 px gaps, the heading (20/26), a `text-secondary` description, the footer. */
-export function Dialog({ open, onOpenChange, title, description, children, footer, className, initialFocusRef }: DialogProps) {
+export function Dialog({ open, onOpenChange, title, description, children, footer, className, initialFocusRef, onCloseAutoFocus }: DialogProps) {
   return (
     <Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -57,6 +59,7 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
           e.preventDefault();
           initialFocusRef.current.focus();
         }}
+        onCloseAutoFocus={onCloseAutoFocus}
         className={cn(
           "flex w-full max-w-md flex-col gap-3 rounded-card border border-border bg-surface-raised p-6 text-primary shadow-overlay",
           "data-[state=open]:animate-in data-[state=open]:zoom-in-[.98] motion-reduce:data-[state=open]:zoom-in-100 duration-slow",

@@ -10,6 +10,8 @@ export interface DoneCheckProps {
   onToggle: () => void;
   disabled?: boolean;
   className?: string;
+  /** The table moves its focus cell by cell, so the check is no tab stop there. */
+  tabIndex?: number;
   /** Gallery only: draw a phase frozen (the kit page shows the sequence). */
   freezePhase?: Exclude<CheckPhase, "idle">;
 }
@@ -25,7 +27,7 @@ const prefersReducedMotion = () =>
  * for a task that was already done. Reduced motion: a 100 ms crossfade. The CSS lives in `globals.css`
  * (`.gid-check`); colours are `--done-fill` / `--on-done-fill` per theme.
  */
-export function DoneCheck({ done, title, onToggle, disabled, className, freezePhase }: DoneCheckProps) {
+export function DoneCheck({ done, title, onToggle, disabled, className, tabIndex, freezePhase }: DoneCheckProps) {
   const [phase, setPhase] = React.useState<CheckPhase>("idle");
   const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   React.useEffect(() => () => {
@@ -43,6 +45,7 @@ export function DoneCheck({ done, title, onToggle, disabled, className, freezePh
       aria-checked={done}
       aria-label={doneCheckLabel(title)}
       disabled={disabled}
+      tabIndex={tabIndex}
       data-state={done ? "on" : "off"}
       data-phase={shown}
       onClick={() => {

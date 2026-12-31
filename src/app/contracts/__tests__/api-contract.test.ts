@@ -15,6 +15,19 @@ import { OAUTH_DECISIONS, OAuthAuthorizeParamsSchema, SaveSortRequestSchema, Set
 import { SORT_DIRS, SORT_FIELDS, SORT_ORDER_MAX, TAGS_PER_TASK, TAG_COLORS, TAG_MATCHES, TAG_NAME_MAX, TAG_NEW_COLORS } from "../enums";
 import { TagFilterSchema, TagSchema, TagsSchema, TaskTagsResultSchema } from "../responses";
 import { MergeTagRequestSchema, SaveTagFilterRequestSchema, SetTaskTagsRequestSchema, UpdateTagRequestSchema } from "../requests";
+import { TableViewSchema } from "../responses";
+import {
+  TABLE_ALWAYS_SHOWN,
+  TABLE_COLUMNS,
+  TABLE_DUES,
+  TABLE_GROUPS,
+  TABLE_PROJECTS_MAX,
+  TABLE_SORT_FIELDS,
+  TABLE_STATUSES,
+  TABLE_WIDTH_MAX,
+  TABLE_WIDTH_MIN,
+} from "../enums";
+import tableViewsFixture from "../__fixtures__/table-views.json";
 import tagsFixture from "../__fixtures__/tags.json";
 import taskTagsFixture from "../__fixtures__/task-tags.json";
 import taggedFixture from "../__fixtures__/tasks-tagged.json";
@@ -224,6 +237,19 @@ describe("FEAT-09 shared tasks match the contract's tasks section", () => {
     expect(TagsSchema.parse(tagsFixture.data)).toEqual(tagsFixture.data);
     expect(TaskTagsResultSchema.parse(taskTagsFixture.data)).toEqual(taskTagsFixture.data);
     expect(StarredTaskSchema.array().parse(taggedFixture.data)[0].tags.length).toBeGreaterThan(0);
+  });
+
+  it("FEAT-27 the table views: values, body and answer", () => {
+    const T = contract.tableViews;
+    expect(TABLE_STATUSES).toEqual(T.statuses);
+    expect(TABLE_DUES).toEqual(T.dueFilters);
+    expect(TABLE_GROUPS).toEqual(T.groups);
+    expect(TABLE_COLUMNS).toEqual(T.columns);
+    expect(TABLE_ALWAYS_SHOWN).toEqual(T.alwaysShown);
+    expect(TABLE_SORT_FIELDS).toEqual(T.sortFields);
+    expect([TABLE_PROJECTS_MAX, TABLE_WIDTH_MIN, TABLE_WIDTH_MAX]).toEqual([T.projectsMax, T.widthMin, T.widthMax]);
+    expect(Object.keys(TableViewSchema.shape)).toEqual(T.fields.saved);
+    expect(TableViewSchema.array().parse(tableViewsFixture.data)).toEqual(tableViewsFixture.data);
   });
 
   it("FEAT-23 the list sorts: values, body and answer", () => {

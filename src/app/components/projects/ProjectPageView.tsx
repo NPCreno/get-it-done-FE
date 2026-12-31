@@ -1,7 +1,7 @@
 "use client";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Ellipsis, Folder } from "lucide-react";
 import ToastHost from "@/app/components/ToastHost";
 import LoadingPage from "@/app/components/loader";
@@ -29,6 +29,9 @@ import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/ap
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
+import { ProjectTable } from "@/app/components/table/ProjectTable";
+import { TableLoading } from "@/app/components/table/TableLoading";
+import { ScopeTabs, ViewTabs } from "@/app/components/table/ViewTabs";
 import { Button } from "@/app/components/ui/button";
 import { EmptyState, ProgressBar } from "@/app/components/ui/display";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
@@ -51,13 +54,15 @@ import { useSharingEnabled } from "@/lib/sharing";
 import { openTimerDialog } from "@/lib/timerDialog";
 import { timerService } from "@/lib/timerService";
 import { cn } from "@/lib/utils";
-import { FINISHED_MS, finishesNow, repeatDeleteCopy, repeatFinished, showRepeatingSection, splitRepeating } from "@/lib/repeating";
+import { projectHref, projectViewOf, readProjectView, writeProjectView } from "@/lib/projectView";
+import { isOpenRow, sharedWith } from "@/lib/tableView";
+import { FINISHED_MS, finishesNow, isRepeatRow, repeatDeleteCopy, repeatFinished, showRepeatingSection, splitRepeating } from "@/lib/repeating";
 import ProjectEditorDialog from "./ProjectEditorDialog";
 import { ProjectAbout } from "./ProjectAbout";
 import { HEADING, LABEL_H } from "./ProjectRow";
 import { DoneTaskRow, OpenTaskRow, TASK_ROW } from "./ProjectTaskRows";
 import type { RepeatTask } from "@/app/components/repeating/RepeatingParts";
-import { focusText, percentDone, projectsHref } from "./projectCopy";
+import { focusText, percentDone, projectsHref, type ProjectsLayout } from "./projectCopy";
 import {
   DONE_SETTLE_MS,
   NOT_AVAILABLE,
@@ -282,6 +287,19 @@ function ProjectBody(p: BodyProps) {
   const people = members.data ? [members.data.owner, ...members.data.members] : null;
   const shared = !isOwner || (members.data?.members.length ?? 0) > 0;
 
+  // FEAT-27: this project as a table; it opens in the view last used for it.
+  const router = useRouter();
+  const param = useSearchParams()?.get("view");
+  const table = projectViewOf(param, readProjectView(me ?? "", summary.project_id)) === "table";
+  const setLayout = (to: ProjectsLayout) => {
+    if (to === "boards") return router.push(projectsHref(summary.status, "boards"));
+    writeProjectView(me ?? "", summary.project_id, to);
+    router.replace(projectHref(summary.project_id, to), { scroll: false });
+  };
+  const layoutTabs = <ViewTabs value={table ? "table" : "list"} onChange={setLayout} />;
+  const others = people?.filter((x) => x.user_id !== me).map((x) => x.username) ?? [];
+  const openCount = tasksReady ? tasks.filter(isOpenRow).length : summary.open;
+
   const changeStatus = async (to: ProjectStatus) => {
     const from = summary.status;
     const result = await settled(setStatus.mutateAsync({ projectId: summary.project_id, status: to }));
@@ -379,6 +397,13 @@ function ProjectBody(p: BodyProps) {
             </Menu>
           </div>
         </div>
+        {table ? (
+          <p className="-mt-2.5 text-secondary">
+            <span className="max-md:hidden">{others.length ? `${sharedWith(others)} · ` : ""}</span>
+            <span className="md:hidden">Table · </span>
+            {openCount} open
+          </p>
+        ) : (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <p className={LABEL_H}>
             {doneCount} of {total} done
@@ -388,12 +413,37 @@ function ProjectBody(p: BodyProps) {
             <p className="text-sm leading-5 text-secondary">{focusText(summary.focusMinutes)} focused on this project</p>
           ) : null}
         </div>
+        )}
       </div>
 
       {p.refreshFailure ? (
         <LoadError widget="this project" failure={p.refreshFailure} onRetry={p.onRetrySummary} retrying={p.summaryRetrying} variant="compact" />
       ) : null}
 
+      {table ? (
+        p.tasksState.status === "error" ? (
+          <LoadError widget="this project's tasks" failure={p.tasksState.failure} onRetry={p.onRetryTasks} retrying={p.tasksRetrying} />
+        ) : tasksReady ? (
+          <ProjectTable
+            summary={summary}
+            tasks={tasks}
+            shared={shared}
+            toast={toast}
+            onOpen={p.onEditTask}
+            onDelete={(task) => (isRepeatRow(task) ? p.onDeleteRepeating(task) : p.onDeleteTask(task))}
+            lead={
+              <>
+                {layoutTabs}
+                <ScopeTabs all={false} onChange={() => router.push(projectsHref("active", "table", summary.project_id))} />
+              </>
+            }
+          />
+        ) : (
+          <TableLoading />
+        )
+      ) : (
+      <>
+      <div className="-mt-2">{layoutTabs}</div>
       <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_280px] desk:items-start desk:gap-12">
         <div className="flex min-w-0 flex-col gap-8">
           {tasksReady ? (
@@ -509,6 +559,8 @@ function ProjectBody(p: BodyProps) {
           repeating={tasksReady ? repeating.length : 0}
         />
       </div>
+      </>
+      )}
 
       {dialog === "members" && (
         <MembersDialog projectId={summary.project_id} projectTitle={title} onClose={() => setDialog(null)} toast={toast} />

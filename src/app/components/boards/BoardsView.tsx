@@ -66,7 +66,7 @@ const titleOf = (t: string | null | undefined) => t?.trim() || "Untitled project
  * The time the cards are judged against (overdue, "due this week", due text): ticks each minute and when the
  * tab comes back into view, so a board left open overnight doesn't keep yesterday's labels.
  */
-function useNow(): Date {
+export function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const tick = () => setNow(new Date());

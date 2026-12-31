@@ -36,7 +36,7 @@ const PILL_ON = "border-accent-fill bg-accent-subtle text-accent-text";
 const PILL_OFF = "border-border bg-surface-raised text-secondary hover:bg-surface-sunken";
 const LEGEND = "mb-2 font-heading text-sm leading-5 text-primary [font-weight:var(--w-heading)]";
 
-function Pill({ on, onClick, children, disabled }: { on: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
+export function Pill({ on, onClick, children, disabled }: { on: boolean; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick} disabled={disabled} className={cn(PILL, on ? PILL_ON : PILL_OFF, disabled && "opacity-60")}>
       {children}
@@ -48,7 +48,7 @@ function Pill({ on, onClick, children, disabled }: { on: boolean; onClick: () =>
  * One choice of many, as a real radio group: native radios (visually hidden) inside pill labels, so the
  * arrow keys move and select (as ModeRadios).
  */
-function RadioPills<T extends string>({
+export function RadioPills<T extends string>({
   label,
   options,
   value,

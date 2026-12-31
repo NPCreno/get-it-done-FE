@@ -24,6 +24,7 @@ export function resourceOf(key: readonly unknown[]): string {
   if (area === "oauth-check") return "oauth.check";
   if (area === "board-filters") return "boardFilters";
   if (area === "task-sorts") return "taskSorts";
+  if (area === "table-views") return "tableViews";
   if (area === "bulletin-layout") return "bulletin.layout";
   if (area === "uploads") return "bulletin.uploads";
   if (area === "projects") {
@@ -74,6 +75,8 @@ export const qk = {
   tagged: (id: string, tagId: string, tz: string) => [...u(id), "tasks", "tagged", tagId, tz] as const,
   /** FEAT-23 my sort of every list. Not under `tasks`: a task change doesn't touch it. */
   taskSorts: (id: string) => [...u(id), "task-sorts"] as const,
+  /** FEAT-27 how I left every table. Not under `tasks` either. */
+  tableViews: (id: string) => [...u(id), "table-views"] as const,
   upcoming: (id: string, w: TaskWindow) => [...u(id), "tasks", "upcoming", w.start, w.end] as const,
   projectTasks: (id: string, projectId: string, w: TaskWindow) =>
     [...u(id), "tasks", "project", projectId, w.start, w.end] as const,

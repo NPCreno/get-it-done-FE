@@ -92,6 +92,22 @@ export const TAGS_PER_TASK = 10;
 export type TagColor = (typeof TAG_COLORS)[number];
 export type TagMatch = (typeof TAG_MATCHES)[number];
 
+/** FEAT-27 the table: contract `tableViews`. `TABLE_COLUMNS` is the usual order. */
+export const TABLE_STATUSES = ["open", "done", "all"] as const;
+export const TABLE_DUES = ["overdue", "today", "week", "none"] as const;
+export const TABLE_GROUPS = ["none", "project", "priority", "due"] as const;
+export const TABLE_COLUMNS = ["done", "star", "title", "project", "priority", "due", "tags", "assignee", "subtasks", "repeat"] as const;
+export const TABLE_ALWAYS_SHOWN = ["done", "title"] as const;
+export const TABLE_SORT_FIELDS = ["title", "project", "priority", "due", "tags", "assignee", "subtasks", "repeat"] as const;
+export const TABLE_PROJECTS_MAX = 200;
+export const TABLE_WIDTH_MIN = 60;
+export const TABLE_WIDTH_MAX = 800;
+export type TableStatus = (typeof TABLE_STATUSES)[number];
+export type TableDue = (typeof TABLE_DUES)[number];
+export type TableGroup = (typeof TABLE_GROUPS)[number];
+export type TableColumn = (typeof TABLE_COLUMNS)[number];
+export type TableSortField = (typeof TABLE_SORT_FIELDS)[number];
+
 export type SortField = (typeof SORT_FIELDS)[number];
 export type SortDir = (typeof SORT_DIRS)[number];
 export const BOARD_STATUS_FILTERS = ["Pending", "Overdue", "Complete"] as const;
