@@ -40,7 +40,7 @@ import { useProjectsOverview, useSessionUserId } from "@/lib/query/queries";
 import { useTags } from "@/lib/query/tags";
 import { failureOf } from "@/lib/query/unwrap";
 import { useSharingEnabled } from "@/lib/sharing";
-import { selectedText } from "@/lib/tableView";
+import { selectedText } from "@/lib/bulkSelect";
 import { tasksText } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import { AssignPanel, DuePanel, MovePanel, PriorityPanel, TagsPanel } from "./BulkPanels";

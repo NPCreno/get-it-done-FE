@@ -12,7 +12,7 @@ import { Avatar } from "@/app/components/ui/display";
 import type { TableColumn } from "@/app/contracts/enums";
 import type { ITask } from "@/app/interface/ITask";
 import { localToday } from "@/lib/boards";
-import { BULK_COPY } from "@/lib/bulk";
+import { BULK_COPY } from "@/lib/bulkSelect";
 import { TABLE_COPY, assigneeName, dueText, repeatCell, subtaskCount, type Col, type TableCtx } from "@/lib/tableView";
 import { tagsOfRow } from "@/lib/tags";
 import { cn } from "@/lib/utils";

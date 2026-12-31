@@ -3,8 +3,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import type { ITask } from "@/app/interface/ITask";
 import type { ToastController } from "@/hooks/toastController";
-import { ACTION_KEYS, BULK_COPY, rangeOf, type BulkAction } from "@/lib/bulk";
-import { selectedText } from "@/lib/tableView";
+import { ACTION_KEYS, BULK_COPY, rangeOf, selectedText, type BulkAction } from "@/lib/bulkSelect";
 
 /** Something is open over the page: the keys belong to it. */
 const OVERLAY = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"], [role="listbox"]';

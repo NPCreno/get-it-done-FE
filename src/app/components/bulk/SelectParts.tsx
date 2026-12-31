@@ -5,7 +5,7 @@ import { Check, Lock, Minus, Square } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import type { ITask } from "@/app/interface/ITask";
-import { BULK_COPY, selectAllText, unselectAllText } from "@/lib/bulk";
+import { BULK_COPY, selectAllText, unselectAllText } from "@/lib/bulkSelect";
 import { cn } from "@/lib/utils";
 import { SelectContext, useSelect, type BulkApi } from "./useBulkSelect";
 

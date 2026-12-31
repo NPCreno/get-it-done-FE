@@ -16,7 +16,7 @@ import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/ap
 import type { ITask } from "@/app/interface/ITask";
 import { DONE_SETTLE_MS, splitOpenDone } from "@/app/components/tasks/doneSettle";
 import { useStarredTasks } from "@/lib/query/stars";
-import { dueSections } from "@/lib/bulk";
+import { dueSections } from "@/lib/bulkSelect";
 import { pinnedGroups } from "@/lib/stars";
 import { SORT_COPY, TODAY_LIST } from "@/lib/taskSort";
 import { cn } from "@/lib/utils";
