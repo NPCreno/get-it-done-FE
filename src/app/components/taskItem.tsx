@@ -6,6 +6,7 @@ import { ITask } from "../interface/ITask";
 import { ISubTask } from '../interface/ISubTask';
 import { SubtaskList } from './subtasks/SubtaskList';
 import { subtaskProgress } from './subtasks/subtaskModel';
+import { useSelect } from './bulk/useBulkSelect';
 import AssigneeChip from './tasks/AssigneeChip';
 import { canDeleteTask } from './tasks/assignee';
 import { useTaskDone } from './tasks/useTaskDone';
@@ -73,6 +74,8 @@ export function TaskItem({
   }, [progress, onToggleSubtasks, task.task_id]);
   // FEAT-22: my own star; `S` on the row toggles it.
   const star = useTaskStar(task);
+  // FEAT-28: while tasks are being selected a click picks the row, so its other tools wait.
+  const selecting = !!useSelect()?.on;
 
   // R6 board 18 `.tr` and `.pr`: the priority edge (Classic) and the pill, from the --dash-* tokens.
   const priorityColor = ROW_PRIORITY_EDGE[task.priority as string] ?? '';
@@ -87,7 +90,7 @@ export function TaskItem({
       {/* The row is clickable for the mouse; the title button is the keyboard and screen-reader control. */}
       <div 
         role="presentation"
-        className={`flex flex-row w-full min-h-[46px] items-center rounded-[var(--dash-row-r)] hover:bg-th-row-hover
+        className={`flex flex-row w-full min-h-[46px] items-center rounded-[var(--dash-row-r)] ${selecting ? "" : "hover:bg-th-row-hover"}
           cursor-pointer gap-3 pl-[var(--dash-row-pl)] pr-[var(--dash-row-pr)] py-[var(--dash-row-py)] border-solid [border-left-width:var(--dash-row-bl)] ${priorityColor}`}
         onClick={() => {
           handleUpdateTask();
@@ -119,6 +122,8 @@ export function TaskItem({
               <button
                 type="button"
                 ref={titleRef}
+                data-row-open=""
+                data-row-title=""
                 onClick={(e) => {
                   e.stopPropagation();
                   handleUpdateTask();
@@ -150,6 +155,7 @@ export function TaskItem({
               )}
               <AssigneeChip task={task} />
             </div>
+            {selecting ? null : (
             <div className="flex flex-row gap-2">            
               {/* FEAT-09: the server decides who may delete (the owner, or the task's creator).
                   BUG-05: always mounted (shown on hover or focus), so focus can return to it when
@@ -206,6 +212,7 @@ export function TaskItem({
                 </button>
               )}
             </div>
+            )}
           </div>
         </div>
       </div>

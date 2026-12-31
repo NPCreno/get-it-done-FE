@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Clock } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
+import { SelectBar, SelectButton, SelectGroup, SelectScope, PICKED_CORNERS, useSelectRow } from "@/app/components/bulk/SelectParts";
+import { useBulkSelect, useSelect } from "@/app/components/bulk/useBulkSelect";
 import { RepeatBadge, RepeatProgress } from "@/app/components/repeating/RepeatingParts";
 import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
 import { SortControl } from "@/app/components/sort/SortControl";
@@ -86,6 +88,7 @@ export function StarredEverywhere({
   const sort = useListSort({ list: EVERYWHERE_LIST, name: STAR_COPY.everywhere, groups, edgeText: SORT_COPY.projectEdge });
   const [reordering, setReordering] = useState(false);
   const tags = useListTags(EVERYWHERE_LIST, sort.rows);
+  const bulk = useBulkSelect({ rows: sort.rows.filter((t) => tags.pass(t) && (t.status !== "Complete" || !!t.repeat)), enabled: !reordering });
 
   if (state.status === "error")
     return <LoadError widget="your starred tasks" failure={state.failure} onRetry={() => void query.refetch()} retrying={query.isFetching} />;
@@ -94,22 +97,38 @@ export function StarredEverywhere({
   if (reordering) return <ReorderPanel api={sort} onClose={() => setReordering(false)} />;
   const shown = sort.groups.map((g) => ({ ...g, rows: g.rows.filter(tags.pass) })).filter((g) => g.rows.length > 0);
   return (
+    <SelectScope api={bulk}>
     <div className="flex flex-col gap-4">
-      <SortControl api={sort} onReorder={() => setReordering(true)} tags={<TagFilterButton api={tags} />} className="sm:justify-end" />
+      <SelectBar api={bulk} />
+      {bulk.on ? null : (
+        <SortControl
+          api={sort}
+          onReorder={() => setReordering(true)}
+          tags={
+            <>
+              <TagFilterButton api={tags} />
+              <SelectButton api={bulk} />
+            </>
+          }
+          className="sm:[&>p]:text-right"
+        />
+      )}
       <TagFilterBar api={tags} className="-mt-1" />
       {tags.on && tags.shown === 0 ? <TagFilterEmpty /> : null}
-      <SortDnd api={sort}>
+      <SortDnd api={sort} off={bulk.on}>
         {shown.map((g) => (
           <ProjectGroup key={g.key} group={g} sort={sort} row={(t) => <StarredRow key={t.task_id} task={t} now={now} onEdit={onEdit} onTicked={hold} onStatusError={onStatusError} />} />
         ))}
       </SortDnd>
     </div>
+    </SelectScope>
   );
 }
 
 /** "Home · 2" and its starred tasks. */
 function ProjectGroup({ group: g, sort, row }: { group: SortGroup<StarredTask>; sort: ListSortApi; row: (t: StarredTask) => ReactElement }) {
   const ref = useRef<HTMLUListElement>(null);
+  const bulk = useSelect();
   useStarSlide(ref, String(sort.moves));
   useSortFade(ref, sort.sort);
   const label = undatedLabel(g.rows, sort.sort.field);
@@ -117,9 +136,12 @@ function ProjectGroup({ group: g, sort, row }: { group: SortGroup<StarredTask>; 
   if (label) items.splice(g.rows.findIndex((t) => !t.due_date), 0, <UndatedLabel key="undated" text={label} />);
   return (
     <section aria-labelledby={`starred-g-${g.key}`} className="flex flex-col gap-1.5">
-      <h3 id={`starred-g-${g.key}`} className="px-1 font-body text-[13px] font-semibold leading-5 text-secondary">
-        {g.label} · {g.rows.length}
-      </h3>
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h3 id={`starred-g-${g.key}`} className="font-body text-[13px] font-semibold leading-5 text-secondary">
+          {g.label} · {g.rows.length}
+        </h3>
+        {bulk ? <SelectGroup api={bulk} rows={g.rows.filter((t) => bulk.selectable(t.task_id))} name={g.label ?? ""} /> : null}
+      </div>
       <ul ref={ref} className="rounded-card border border-border bg-surface-raised">
         {items}
       </ul>
@@ -144,13 +166,15 @@ export function StarredRow({
   const star = useTaskStar(task);
   const when = whenLabel(task.due_date, now);
   const sortRow = useSortRow(task.task_id);
+  const select = useSelectRow(task);
   const repeat = isRepeatRow(task) ? task : null;
   const tickable = !repeat || repeat.repeat.due_today;
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
     <li
       {...sortRow.props}
-      className={cn(ROW, sortRow.props.className)}
+      {...select.props}
+      className={cn(ROW, sortRow.props.className, select.className, PICKED_CORNERS)}
       data-task-id={task.task_id}
       onKeyDown={(e) => {
         star.onKeyDown(e);
@@ -158,6 +182,7 @@ export function StarredRow({
       }}
     >
       {sortRow.parts}
+      {select.box}
       {tickable ? (
         <DoneCheck
           done={done.done}
@@ -182,6 +207,8 @@ export function StarredRow({
       <div className="min-w-0 flex-1 py-1 pl-1">
         <button
           type="button"
+          data-row-open=""
+          data-row-title=""
           onClick={() => onEdit(task)}
           className={cn(
             "max-w-full break-words text-left text-base leading-6 text-primary hover:underline focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
@@ -207,6 +234,7 @@ export function StarredRow({
           )}
         </div>
       </div>
+      {select.note}
     </li>
   );
 }

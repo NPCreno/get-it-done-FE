@@ -89,7 +89,7 @@ export default function QuickAddProvider({ children }: { children: React.ReactNo
         size="icon"
         aria-label={QUICK_COPY.label}
         onClick={open}
-        className="fixed bottom-[calc(20px+env(safe-area-inset-bottom))] right-4 z-30 size-14 rounded-full shadow-overlay md:hidden [&_svg]:size-6"
+        className="fixed bottom-[calc(20px+env(safe-area-inset-bottom))] right-4 z-30 size-14 rounded-full shadow-overlay md:hidden [html[data-selecting]_&]:hidden [&_svg]:size-6"
       >
         <Plus aria-hidden="true" strokeWidth={2} />
       </Button>

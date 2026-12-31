@@ -16,6 +16,8 @@ export interface ToastContent {
   description?: string;
   tone: ToastTone;
   action?: ToastAction;
+  /** FEAT-28: a second one, after `action` ("Try again", then "Undo" for what was saved). */
+  second?: ToastAction;
 }
 
 /** `id` changes on every show, so a new toast remounts and its action belongs to it only. */
@@ -115,8 +117,8 @@ export function createToastController({ displayMs = TOAST_DISPLAY_MS, exitMs = T
       startDisplay(remaining);
     },
     /** Runs the toast's action (Undo / Retry) once, then closes it. */
-    act() {
-      const action = state.toast?.action;
+    act(which: "action" | "second" = "action") {
+      const action = state.toast?.[which];
       if (!action || state.exiting) return;
       startExit();
       action.onAction();

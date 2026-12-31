@@ -12,7 +12,7 @@ export default function ToastHost({ controller }: { controller: ToastController 
   if (!toast) return null;
   return (
     <div className={TOAST_REGION_CLASSES} data-toast-region="">
-      <ToastView key={id} toast={toast} exiting={exiting} onAction={controller.act} onPause={controller.pause} onResume={controller.resume} />
+      <ToastView key={id} toast={toast} exiting={exiting} onAction={() => controller.act()} onSecond={() => controller.act("second")} onPause={controller.pause} onResume={controller.resume} />
     </div>
   );
 }

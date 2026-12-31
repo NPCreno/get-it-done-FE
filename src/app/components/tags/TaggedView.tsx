@@ -2,6 +2,8 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import LoadError from "@/app/components/LoadError";
+import { SelectBar, SelectButton, SelectGroup, SelectScope } from "@/app/components/bulk/SelectParts";
+import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
 import ToastHost from "@/app/components/ToastHost";
 import LoadingPage from "@/app/components/loader";
 import { StarredRow, useHeld } from "@/app/components/stars/StarredEverywhere";
@@ -35,11 +37,13 @@ export default function TaggedView({ tagId }: { tagId: string }) {
     () => (query.data ?? []).filter((t) => t.status !== "Complete" || held.has(t.task_id) || t.repeat?.done_today),
     [query.data, held]
   );
+  const bulk = useBulkSelect({ rows: rows.filter((t) => t.status !== "Complete" || !!t.repeat), toast });
   const gone = state.status === "error" && state.failure.status === 404;
 
   return (
     <TaskToastContext.Provider value={toast}>
       <ToastHost controller={toast} />
+      <SelectScope api={bulk}>
       <div className="mx-auto flex w-full max-w-[760px] flex-col gap-6 font-body text-base leading-6">
         <div className="flex flex-col gap-1">
           <Link
@@ -49,8 +53,14 @@ export default function TaggedView({ tagId }: { tagId: string }) {
             ‹ Settings › Tags
           </Link>
           <h1 className={`${TITLE} break-words`}>{tag ? `Tagged #${tag.name}` : gone || known ? "Tag not found" : "Tagged"}</h1>
-          {state.status === "ready" ? <p className="text-sm leading-5 text-secondary">{taggedSummary(rows)}</p> : null}
+          {state.status === "ready" ? (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm leading-5 text-secondary">{taggedSummary(rows)}</p>
+              {rows.length ? <SelectButton api={bulk} /> : null}
+            </div>
+          ) : null}
         </div>
+        <SelectBar api={bulk} />
 
         {gone ? (
           <p className="text-secondary">It may have been deleted or merged into another tag.</p>
@@ -63,9 +73,12 @@ export default function TaggedView({ tagId }: { tagId: string }) {
         ) : (
           groupByProject(rows).map((g) => (
             <section key={g.key} aria-labelledby={`tagged-g-${g.key}`} className="flex flex-col gap-1.5">
-              <h2 id={`tagged-g-${g.key}`} className="px-1 font-body text-[13px] font-semibold leading-5 text-secondary">
-                {g.title} · {g.rows.length}
-              </h2>
+              <div className="flex items-center justify-between gap-3 px-1">
+                <h2 id={`tagged-g-${g.key}`} className="font-body text-[13px] font-semibold leading-5 text-secondary">
+                  {g.title} · {g.rows.length}
+                </h2>
+                <SelectGroup api={bulk} rows={g.rows.filter((t) => bulk.selectable(t.task_id))} name={g.title} />
+              </div>
               <ul className="rounded-card border border-border bg-surface-raised">
                 {g.rows.map((t) => (
                   <StarredRow
@@ -82,6 +95,7 @@ export default function TaggedView({ tagId }: { tagId: string }) {
           ))
         )}
       </div>
+      </SelectScope>
       <TaskEditorDialog editor={editor} projects={projects.data ?? []} />
     </TaskToastContext.Provider>
   );

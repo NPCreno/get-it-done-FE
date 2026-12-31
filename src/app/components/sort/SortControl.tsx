@@ -49,8 +49,8 @@ export function SortControl({
     />
   );
   return (
-    <div className={cn("flex min-w-0 items-center justify-between gap-2", className)}>
-      <p className="min-w-0 text-[13px] leading-5 text-secondary">
+    <div className={cn("flex min-w-0 flex-wrap items-center justify-between gap-2", className)}>
+      <p className="min-w-0 flex-[1_1_120px] text-[13px] leading-5 text-secondary">
         {SORT_COPY.sortedBy} <span className="font-semibold text-primary">{sortSummary(api.sort)}</span>
       </p>
       <div aria-live="polite" className="sr-only">

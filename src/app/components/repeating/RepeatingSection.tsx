@@ -1,6 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import { ChevronDown, Ellipsis, Plus } from "lucide-react";
+import { PICKED_CORNERS, SelectGroup, useSelectRow } from "@/app/components/bulk/SelectParts";
+import { useSelect } from "@/app/components/bulk/useBulkSelect";
 import { canDeleteTask } from "@/app/components/tasks/assignee";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
 import { Button } from "@/app/components/ui/button";
@@ -69,7 +71,11 @@ export function RepeatingSection({
 }) {
   const key = collapseKey("page", projectId);
   const [collapsed, setCollapsed] = useState(() => readCollapsed(key, false));
-  const [expanded, setExpanded] = useState(false);
+  const [unfolded, setExpanded] = useState(false);
+  // FEAT-28: every row shows while tasks are being selected, so none is picked unseen.
+  const bulk = useSelect();
+  const selecting = !!bulk?.on;
+  const expanded = unfolded || selecting;
   // FEAT-22: starred ones first, the fixed order inside both blocks.
   const sorted = pinStarred(sortRepeating(rows));
   const view = repeatView(sorted, expanded);
@@ -95,11 +101,15 @@ export function RepeatingSection({
           {REPEAT_COPY.heading}
         </h2>
         <span className="min-w-0 flex-1 truncate text-sm leading-5 text-secondary">{repeatCounts(sorted)}</span>
-        <Button variant="text" onClick={onNew}>
-          <Plus aria-hidden="true" strokeWidth={2} className="!size-4" />
-          {REPEAT_COPY.newRepeating}
-        </Button>
-        {empty ? null : (
+        {selecting ? (
+          <SelectGroup api={bulk} rows={rows} name={REPEAT_COPY.heading} />
+        ) : (
+          <Button variant="text" onClick={onNew}>
+            <Plus aria-hidden="true" strokeWidth={2} className="!size-4" />
+            {REPEAT_COPY.newRepeating}
+          </Button>
+        )}
+        {empty || selecting ? null : (
           <Button
             variant="ghost"
             size="icon"
@@ -112,14 +122,14 @@ export function RepeatingSection({
           </Button>
         )}
       </div>
-      {collapsed || empty ? null : (
+      {(collapsed && !selecting) || empty ? null : (
         <ul id={listId} ref={listRef} className="rounded-card border border-border bg-surface-raised">
           {[
             ...shown.starred.map(row),
             ...(shown.starred.length > 0 && shown.rest.length > 0 ? [<PinGap key="pin-gap" />] : []),
             ...shown.rest.map(row),
           ]}
-          {view.toggle ? (
+          {view.toggle && !selecting ? (
             <li className="flex min-h-11 items-center border-t border-border pl-4">
               <Button variant="text" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
                 {view.toggle}
@@ -150,6 +160,7 @@ export function RepeatTaskRow({
 }) {
   const done = useTaskDone(task, { onError: (m) => toast?.error("Something Went Wrong", m) });
   const star = useTaskStar(task);
+  const select = useSelectRow(task);
   const [open, setOpen] = useState(false);
   const due = task.repeat.due_today;
   const isDone = due && (done.done || doneToday(task));
@@ -165,8 +176,9 @@ export function RepeatTaskRow({
 
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
-    <li className="border-t border-border first:border-t-0" data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
+    <li {...select.props} className={cn("border-t border-border first:border-t-0", select.className, PICKED_CORNERS)} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
       <div className={ROW}>
+        {select.box}
         {due ? (
           <DoneCheck done={isDone} title={task.title} disabled={done.pending} onToggle={toggle} />
         ) : (
@@ -181,7 +193,7 @@ export function RepeatTaskRow({
         )}
         <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
         <div className="min-w-0 flex-1 py-1">
-          <p className={cn("break-words", doneTitleClasses(isDone))}>{task.title}</p>
+          <p data-row-title="" className={cn("break-words", doneTitleClasses(isDone))}>{task.title}</p>
           <div className={META}>
             <RepeatBadge task={task} />
             <RepeatProgress task={task} />
@@ -212,6 +224,7 @@ export function RepeatTaskRow({
             <TaskTags task={task} />
           </div>
         </div>
+        {select.note}
         <MissedChip task={task} toast={toast} />
         <Menu
           trigger={
@@ -220,6 +233,7 @@ export function RepeatTaskRow({
             </Button>
           }
         >
+          {select.menu}
           <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
           <MenuItem onSelect={() => setOpen((o) => !o)}>{open ? "Hide subtasks" : "Subtasks"}</MenuItem>
           <MenuItem onSelect={() => actions.onFocus(task)}>Focus on this task</MenuItem>

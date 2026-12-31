@@ -6,6 +6,8 @@ import { ArrowLeft, Ellipsis, Folder } from "lucide-react";
 import ToastHost from "@/app/components/ToastHost";
 import LoadingPage from "@/app/components/loader";
 import LoadError from "@/app/components/LoadError";
+import { SelectBar, SelectButton, SelectGroup, SelectScope } from "@/app/components/bulk/SelectParts";
+import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
 import ChatPanel from "@/app/components/chat/ChatPanel";
 import MembersDialog from "@/app/components/chat/MembersDialog";
@@ -296,6 +298,13 @@ function ProjectBody(p: BodyProps) {
     writeProjectView(me ?? "", summary.project_id, to);
     router.replace(projectHref(summary.project_id, to), { scroll: false });
   };
+  // FEAT-28: Repeating and Up next are selected together (the table and Starred everywhere select on their own).
+  const pickable = shownOpen.filter((t) => t.status !== "Complete");
+  const bulk = useBulkSelect({
+    rows: [...shownRepeating, ...pickable],
+    enabled: tasksReady && !table && view !== "everywhere" && !reordering,
+    archived: summary.status === "archived",
+  });
   const layoutTabs = <ViewTabs value={table ? "table" : "list"} onChange={setLayout} />;
   const others = people?.filter((x) => x.user_id !== me).map((x) => x.username) ?? [];
   const openCount = tasksReady ? tasks.filter(isOpenRow).length : summary.open;
@@ -445,8 +454,10 @@ function ProjectBody(p: BodyProps) {
       <>
       <div className="-mt-2">{layoutTabs}</div>
       <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_280px] desk:items-start desk:gap-12">
+        <SelectScope api={bulk}>
         <div className="flex min-w-0 flex-col gap-8">
-          {tasksReady ? (
+          <SelectBar api={bulk} />
+          {tasksReady && !bulk.on ? (
             <StarTabs
               id="project-stars"
               view={view}
@@ -484,10 +495,24 @@ function ProjectBody(p: BodyProps) {
                 </h2>
                 {tasksReady ? <span className="text-sm leading-5 text-secondary">{tags.on ? `${shownOpen.length} of ${openInView.length}` : shownOpen.length} open</span> : null}
               </div>
-              {tasksReady && !reordering ? <SortControl api={sort} onReorder={() => setReordering(true)} tags={<TagFilterButton api={tags} />} className="max-sm:basis-full" /> : null}
+              {bulk.on ? (
+                <SelectGroup api={bulk} rows={pickable} name="Up next" />
+              ) : tasksReady && !reordering ? (
+                <SortControl
+                  api={sort}
+                  onReorder={() => setReordering(true)}
+                  tags={
+                    <>
+                      <TagFilterButton api={tags} />
+                      <SelectButton api={bulk} />
+                    </>
+                  }
+                  className="max-sm:basis-full"
+                />
+              ) : null}
             </div>
             {/* A new task isn't starred, so it would vanish from the Starred tab. */}
-            {starredOnly ? null : (
+            {starredOnly || bulk.on ? null : (
               <InlineQuickAdd
                 className="mb-3"
                 projectId={summary.project_id}
@@ -505,12 +530,12 @@ function ProjectBody(p: BodyProps) {
               reordering ? (
                 <ReorderPanel api={sort} onClose={() => setReordering(false)} />
               ) : shownOpen.length > 0 ? (
-                <SortDnd api={sort}>
+                <SortDnd api={sort} off={bulk.on}>
                   <PinnedList
                     sort={sort}
                     className="rounded-card border border-border bg-surface-raised"
                     tasks={shownOpen}
-                    showAll={starredOnly}
+                    showAll={starredOnly || bulk.on}
                     row={(task) => (
                       <OpenTaskRow
                         key={task.task_id}
@@ -546,6 +571,7 @@ function ProjectBody(p: BodyProps) {
           )}
           </StarPanel>
         </div>
+        </SelectScope>
 
         <ProjectAbout
           summary={summary}

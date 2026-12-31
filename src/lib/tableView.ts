@@ -12,12 +12,15 @@ import {
 } from "@/app/contracts/enums";
 import type { Tag, TableView } from "@/app/contracts/responses";
 import type { ITask } from "@/app/interface/ITask";
-import { DUE_LABELS, PRIORITY_ORDER, inDueBucket, isOverdue } from "@/lib/boards";
+import { DUE_LABELS, PRIORITY_ORDER, inDueBucket } from "@/lib/boards";
 import { parseQuickAdd } from "@/lib/quickAdd";
 import { repeatFinished, repeatWords } from "@/lib/repeating";
+import { forDue, isLate, rowDue } from "@/lib/rowDue";
 import { pinStarred } from "@/lib/stars";
 import { passesTags, tagsOfRow } from "@/lib/tags";
 import { dayOffset, localParts } from "@/lib/whenLabel";
+
+export { rowDue };
 
 /**
  * FEAT-27 the table (direction A, "Spreadsheet tab"): the pure rules. Columns, filters, groups, sort, the keyboard's
@@ -187,18 +190,8 @@ export interface TableCtx {
   projects: ReadonlyMap<string, string>;
 }
 
-/** The day a row shows: a repeating task ticked today shows its next one. */
-export function rowDue(t: ITask): string | null {
-  const next = t.status === "Complete" ? t.repeat?.next_date : null;
-  if (!next) return t.due_date;
-  const [y, m, d] = next.split("-").map(Number);
-  return new Date(y, m - 1, d, 23, 59).toISOString();
-}
-
-const forDue = (t: ITask) => ({ status: t.repeat && t.status === "Complete" ? ("Pending" as const) : t.status, due_date: rowDue(t) });
 /** Still to do. A repeating task is, also once today's copy is ticked, until its last time. */
 export const isOpenRow = (t: ITask): boolean => (t.repeat ? !repeatFinished(t) : t.status !== "Complete");
-export const isLate = (t: ITask, now: Date): boolean => isOverdue(forDue(t), now);
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -560,4 +553,3 @@ export function sharedWith(names: readonly string[]): string {
 }
 
 export const addTasksText = (n: number) => `Add ${tasksText(n)}?`;
-export const selectedText = (n: number) => `${n} selected`;

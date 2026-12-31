@@ -297,3 +297,11 @@
   .gid-check[data-phase="unchecking"] .gc-sweep { stroke-dashoffset: 0; }
   .gid-check[data-phase="unchecking"] .gc-on { animation: gc-fade-out 100ms linear both; }
 }
+
+/* FEAT-28: the rows close together once they are done in bulk. */
+[data-folding] { animation: bulk-fold 220ms ease-in both; overflow: hidden; pointer-events: none; }
+@keyframes bulk-fold {
+  from { max-height: 96px; }
+  to { max-height: 0; min-height: 0; padding-block: 0; border-width: 0; opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { [data-folding] { animation: none; } }

@@ -5,6 +5,8 @@ import { useDroppable } from "@dnd-kit/core";
 import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronRight, SlidersHorizontal, Plus, X } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
+import { SelectGroup } from "@/app/components/bulk/SelectParts";
+import { useSelect } from "@/app/components/bulk/useBulkSelect";
 import { Button } from "@/app/components/ui/button";
 import { Sheet } from "@/app/components/ui/overlay";
 import { Popover, PopoverContent, PopoverTrigger } from "@/app/components/shadcn/popover";
@@ -93,7 +95,8 @@ export function BoardColumn(p: ColumnProps) {
   const [filterOpen, setFilterOpen] = useState(false);
   // FEAT-22: starred cards on top; past seven, "N starred · Show all".
   const [allPinned, setAllPinned] = useState(false);
-  const pins = pinnedView(view?.open ?? [], allPinned);
+  const bulk = useSelect();
+  const pins = pinnedView(view?.open ?? [], allPinned || !!bulk?.on);
   const listRef = useRef<HTMLUListElement | null>(null);
   useStarSlide(listRef, starKeyOf(view?.open ?? []));
   const count = activeFilterCount(filters.filters) + tags.picked.tags.length;
@@ -164,6 +167,15 @@ export function BoardColumn(p: ColumnProps) {
             </span>
           ) : null}
         </div>
+        {bulk?.on && view ? (
+          <SelectGroup
+            api={bulk}
+            rows={[...view.repeating, ...view.open].filter((t) => bulk.selectable(t.task_id))}
+            name={board.title}
+            short
+            className="ml-auto"
+          />
+        ) : null}
         {phone ? (
           <>
             {trigger}
@@ -226,7 +238,7 @@ export function BoardColumn(p: ColumnProps) {
         </div>
       ) : null}
 
-      {p.archived ? null : <AddTask projectId={board.project_id} title={board.title} toast={p.toast} tagFilter={tags} />}
+      {p.archived || bulk?.on ? null : <AddTask projectId={board.project_id} title={board.title} toast={p.toast} tagFilter={tags} />}
 
       {p.loadFailure ? (
         <LoadError widget={`${board.title}'s tasks`} failure={p.loadFailure} onRetry={p.onRetry} retrying={p.retrying} variant="compact" />
@@ -254,7 +266,7 @@ export function BoardColumn(p: ColumnProps) {
             >
               {[
                 ...pins.starred.map(card),
-                ...(pins.toggle
+                ...(pins.toggle && !bulk?.on
                   ? [
                       <PinnedCount
                         key="pinned-count"

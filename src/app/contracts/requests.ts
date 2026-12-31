@@ -260,7 +260,8 @@ export type SaveSortRequest = z.infer<typeof SaveSortRequestSchema>;
  * just above it (wins when both are sent), `afterId` = the card just below; neither = the top of the board.
  */
 export const MoveTaskRequestSchema = z.object({
-  projectId: z.string().min(1).max(100),
+  /** Null takes the task out of its project (FEAT-28). */
+  projectId: z.string().min(1).max(100).nullable(),
   beforeId: z.string().min(1).max(100).optional(),
   afterId: z.string().min(1).max(100).optional(),
 });
