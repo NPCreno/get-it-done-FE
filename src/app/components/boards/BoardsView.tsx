@@ -29,6 +29,7 @@ import { controlClasses, Input } from "@/app/components/ui/field";
 import type { BoardFilters, ProjectTask, ProjectsOverview } from "@/app/contracts/responses";
 import type { TaskStatus } from "@/app/contracts/enums";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { useNow } from "@/hooks/useNow";
 import type { useToastController } from "@/hooks/useToastController";
 import { isUserFacing } from "@/lib/apiClient";
 import {
@@ -63,27 +64,6 @@ export const PHONE_QUERY = "(max-width: 899px)";
 
 const never = () => false;
 const titleOf = (t: string | null | undefined) => t?.trim() || "Untitled project";
-
-/**
- * The time the cards are judged against (overdue, "due this week", due text): ticks each minute and when the
- * tab comes back into view, so a board left open overnight doesn't keep yesterday's labels.
- */
-export function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    const id = setInterval(tick, 60_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") tick();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
-  }, []);
-  return now;
-}
 
 /** The open cards of a board in manual order, filters off (what keyboard moves and positions count). */
 // BUG-10: a repeating row sits in the pinned block, not among the cards, so it is no move neighbour.

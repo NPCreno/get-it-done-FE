@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Folder, Plus } from "lucide-react";
@@ -12,12 +13,12 @@ import { EmptyState } from "@/app/components/ui/display";
 import type { ProjectsOverview } from "@/app/contracts/responses";
 import { useToastController } from "@/hooks/useToastController";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
+import { useWarm } from "@/hooks/useWarm";
 import { takeFlashToast } from "@/lib/flashToast";
 import { useTrashUndo } from "@/app/components/trash/useTrashUndo";
 import { loadStateOf } from "@/lib/query/loadState";
 import { useProjectsOverview, useSessionUserId } from "@/lib/query/queries";
-import BoardsView from "@/app/components/boards/BoardsView";
-import AllTasksTable from "@/app/components/table/AllTasksTable";
+import { TableLoading } from "@/app/components/table/TableLoading";
 import { ScopeTabs, ViewTabs } from "@/app/components/table/ViewTabs";
 import { projectHref, writeProjectView } from "@/lib/projectView";
 import ProjectEditorDialog from "./ProjectEditorDialog";
@@ -41,6 +42,12 @@ import {
 } from "./projectCopy";
 import { useProjectEditor } from "./useProjectEditor";
 
+// PERF-03: the Boards and Table views are chunks of their own, fetched when the page is idle.
+const loadBoards = () => import("@/app/components/boards/BoardsView");
+const loadTable = () => import("@/app/components/table/AllTasksTable");
+const BoardsView = dynamic(loadBoards, { ssr: false });
+const AllTasksTable = dynamic(loadTable, { ssr: false, loading: TableLoading });
+
 const NO_TASK_EDITOR = { close: () => {} };
 const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10";
 
@@ -53,6 +60,8 @@ const isEmptyOverview = (d: ProjectsOverview) => d.projects.length === 0 && d.sh
  * the view-project modal are gone. `/projects` renders inside the signed-in layout (`MainLayout`).
  */
 export default function ProjectsView() {
+  useWarm(loadBoards);
+  useWarm(loadTable);
   const toast = useToastController();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const projectEditor = useProjectEditor(toast, NO_TASK_EDITOR, headingRef);

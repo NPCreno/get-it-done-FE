@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
@@ -6,7 +7,6 @@ import { SelectBar, SelectButton, SelectGroup, SelectScope, useSelectRow } from 
 import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
 import { TaskItem } from "@/app/components/taskItem";
 import { PinnedList } from "@/app/components/stars/PinnedList";
-import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
 import { SortControl } from "@/app/components/sort/SortControl";
 import { SortDnd, useSortRow } from "@/app/components/sort/SortDnd";
 import { useListSort } from "@/app/components/sort/useListSort";
@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 import { DASH_COPY } from "./dashboardCopy";
 import { DASH_BTN, DASH_CARD, DASH_SUB } from "./dashClasses";
 import type { DashboardData } from "./useDashboardData";
+
+const ReorderPanel = dynamic(() => import("@/app/components/sort/ReorderPanel").then((m) => m.ReorderPanel), { ssr: false });
 
 interface TaskBoardProps {
   data: Pick<DashboardData, "tasks" | "upcoming" | "upcomingState">;

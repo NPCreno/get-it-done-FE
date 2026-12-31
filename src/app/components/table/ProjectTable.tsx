@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useMemo, type ReactNode } from "react";
-import { useNow } from "@/app/components/boards/BoardsView";
+import { useNow } from "@/hooks/useNow";
 import { rowsForTab } from "@/app/components/projects/projectCopy";
 import type { ProjectSummary } from "@/app/contracts/responses";
 import type { ITask } from "@/app/interface/ITask";

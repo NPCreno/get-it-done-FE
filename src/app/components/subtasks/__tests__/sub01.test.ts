@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SUBTASK_MESSAGES } from "@/app/schemas/createSubTaskSchema";
+import { SUBTASK_MESSAGES } from "../subtaskMessages";
 import { SUBTASK_COPY, renameToSend, subtaskProgress, subtaskTitleError } from "../subtaskModel";
 
 const src = (f: string) => readFileSync(join(__dirname, "..", "..", "..", "..", f), "utf8");

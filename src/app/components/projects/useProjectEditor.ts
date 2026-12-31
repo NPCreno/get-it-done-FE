@@ -4,15 +4,17 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useFormState } from "@/app/context/FormProvider";
 import { toCreateProjectRequest, toUpdateProjectRequest } from "@/app/contracts/mappers";
 import type { ProjectFormValues } from "@/app/contracts/forms";
-import { projectSchema } from "@/app/schemas/projectSchema";
 import type { TaskEditor } from "@/app/components/tasks/useTaskEditor";
 import type { ToastController } from "@/hooks/toastController";
 import { isUserFacing } from "@/lib/apiClient";
 import { focusFallback } from "@/lib/focusFallback";
+import { lazySchema } from "@/lib/lazySchema";
 import { useCreateProject, useDeleteProject, useUpdateProject } from "@/lib/query/mutations";
 import { useProject } from "@/lib/query/queries";
 import { failureOf, settled } from "@/lib/query/unwrap";
 import { EMPTY_PROJECT_FORM, projectFormValuesOf, shouldPrefill } from "./projectPrefill";
+
+const validate = lazySchema<ProjectFormValues>(() => import("@/app/schemas/projectSchema").then((m) => m.projectSchema));
 
 interface ProjectSession {
   open: boolean;
@@ -41,7 +43,7 @@ export function useProjectEditor(
 
   const { values, errors, handleChange, setFieldValue, submitForm, resetForm, dirty } = useFormik<ProjectFormValues>({
     initialValues: EMPTY_PROJECT_FORM,
-    validationSchema: projectSchema,
+    validate,
     validateOnChange: false, // Disable real-time validation
     validateOnBlur: false,
     // Formik validates first and calls this only when the form is valid.

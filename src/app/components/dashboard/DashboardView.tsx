@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { Suspense, useCallback, useRef, useState, type ReactNode } from "react";
 import ToastHost from "@/app/components/ToastHost";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
@@ -12,6 +13,7 @@ import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
 import { useToastController } from "@/hooks/useToastController";
+import { useWarm } from "@/hooks/useWarm";
 import type { ToastController } from "@/hooks/toastController";
 import type { Today } from "@/app/contracts/responses";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
@@ -26,8 +28,11 @@ import StreakCard from "./StreakCard";
 import TaskBoard from "./TaskBoard";
 import TrendCard from "./TrendCard";
 import WinsStrip from "./WinsStrip";
-import WrapDialog from "./WrapDialog";
 import { useDashboardData } from "./useDashboardData";
+
+/** PERF-03: a chunk of its own, fetched when the page is idle. */
+const loadWrap = () => import("./WrapDialog");
+const WrapDialog = dynamic(loadWrap, { ssr: false });
 
 /**
  * The dashboard body, without a layout. `/dashboard` renders it inside the signed-in layout (`MainLayout`);
@@ -103,6 +108,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref, bulleti
   const [wrapOpen, setWrapOpen] = useState(false);
   const [wrapOpens, setWrapOpens] = useState(0);
   const wrapButtonRef = useRef<HTMLButtonElement>(null);
+  useWarm(loadWrap);
   const openWrap = () => {
     setWrapOpen(true);
     setWrapOpens((n) => n + 1);
@@ -212,7 +218,7 @@ export default function DashboardView({ notice, prompt, monthReviewHref, bulleti
 
       <TaskEditorDialog editor={editor} projects={data.projectOptions} />
 
-      {data.today && (
+      {data.today && wrapOpens > 0 && (
         <WrapDialog
           open={wrapOpen}
           onOpenChange={setWrapOpen}
