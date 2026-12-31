@@ -21,11 +21,11 @@ export function SortControl({ api, onReorder, className }: { api: ListSortApi; o
     <Button
       variant="secondary"
       aria-label={viewLabel(api.sort)}
-      className="size-11 shrink-0 gap-1.5 p-0 text-[13px] leading-5 sm:h-9 sm:min-h-9 sm:w-auto sm:px-3"
+      className="size-11 shrink-0 gap-1.5 p-0 [&_svg]:size-4 sm:h-9 sm:min-h-9 sm:w-auto sm:px-3"
       onClick={phone ? () => setOpen(true) : undefined}
     >
-      <ListFilter aria-hidden="true" strokeWidth={2} className="size-4" />
-      <span className="hidden sm:inline">{SORT_COPY.view}</span>
+      <ListFilter aria-hidden="true" strokeWidth={2} />
+      <span className="hidden text-[13px] leading-5 sm:inline">{SORT_COPY.view}</span>
     </Button>
   );
   const menu = (
