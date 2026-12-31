@@ -1,5 +1,6 @@
 "use client";
 import { Clock, Ellipsis } from "lucide-react";
+import { PICKED_CORNERS, useSelectRow } from "@/app/components/bulk/SelectParts";
 import AssigneeChip from "@/app/components/tasks/AssigneeChip";
 import { canDeleteTask } from "@/app/components/tasks/assignee";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
@@ -54,11 +55,13 @@ export function OpenTaskRow({
   const when = whenLabel(task.due_date, now);
   const sortRow = useSortRow(task.task_id);
   const toTop = useMoveToTop(task.task_id);
+  const select = useSelectRow(task);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
     <li
       {...sortRow.props}
-      className={cn(TASK_ROW, sortRow.props.className)}
+      {...select.props}
+      className={cn(TASK_ROW, sortRow.props.className, select.className, PICKED_CORNERS)}
       data-task-id={task.task_id}
       onKeyDown={(e) => {
         star.onKeyDown(e);
@@ -66,6 +69,7 @@ export function OpenTaskRow({
       }}
     >
       {sortRow.parts}
+      {select.box}
       <DoneCheck
         done={done.done}
         title={task.title}
@@ -77,7 +81,7 @@ export function OpenTaskRow({
       />
       <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
       <div className="min-w-0 flex-1 py-1">
-        <p className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
+        <p data-row-title="" className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
         <div className={META}>
           <span className="inline-flex items-center gap-1">
             {when.late ? <Clock aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" /> : null}
@@ -88,6 +92,7 @@ export function OpenTaskRow({
           {shared ? <AssigneeChip task={task} /> : null}
         </div>
       </div>
+      {select.note}
       <Menu
         trigger={
           <Button variant="ghost" size="icon" aria-label={`Options for ${task.title}`} className="text-secondary">
@@ -95,6 +100,7 @@ export function OpenTaskRow({
           </Button>
         }
       >
+        {select.menu}
         <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
         <MenuItem onSelect={() => actions.onFocus(task)}>Focus on this task</MenuItem>
         {actions.onAssign ? <MenuItem onSelect={() => actions.onAssign?.(task)}>Assign</MenuItem> : null}

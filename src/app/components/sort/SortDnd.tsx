@@ -30,7 +30,7 @@ const upDownOnly: Modifier = ({ transform }) => ({ ...transform, x: 0 });
  * FEAT-23 drag on the go: the rows inside (`useSortRow`) can be dragged by their grip, or after a 350 ms press on a
  * touch screen, in any sort. A row stays in its own group: over another one nothing makes room, and it snaps back.
  */
-export function SortDnd({ api, children }: { api: ListSortApi; children: ReactNode }) {
+export function SortDnd({ api, off = false, children }: { api: ListSortApi; /** FEAT-28: no dragging or moving while tasks are being selected. */ off?: boolean; children: ReactNode }) {
   const [activeId, setActive] = useState<string | null>(null);
   const [overId, setOver] = useState<string | null>(null);
   const sensors = useSensors(
@@ -74,7 +74,7 @@ export function SortDnd({ api, children }: { api: ListSortApi; children: ReactNo
     [api, activeId, overId, places]
   );
   return (
-    <SortContext.Provider value={state}>
+    <SortContext.Provider value={off ? null : state}>
       <DndContext
         sensors={sensors}
         collisionDetection={closestCenter}

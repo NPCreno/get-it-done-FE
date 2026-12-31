@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import { ChevronDown, Ellipsis } from "lucide-react";
+import { useSelectRow } from "@/app/components/bulk/SelectParts";
+import { useSelect } from "@/app/components/bulk/useBulkSelect";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
@@ -63,15 +65,19 @@ export function BoardRepeatBlock({
   onTicked: (task: ProjectTask) => void;
 }) {
   const key = collapseKey("board", boardId);
-  const [collapsed, setCollapsed] = useState(() => readCollapsed(key, phone));
-  const [expanded, setExpanded] = useState(false);
+  const [folded, setCollapsed] = useState(() => readCollapsed(key, phone));
+  const [unfolded, setExpanded] = useState(false);
+  // FEAT-28: every row shows while tasks are being selected.
+  const selecting = !!useSelect()?.on;
+  const collapsed = folded && !selecting;
+  const expanded = unfolded || selecting;
   // A filter that leaves no repeating row hides the block (e.g. Due: No date).
   if (all.length === 0 || (filtered && rows.length === 0)) return null;
   const sorted = pinStarred(sortRepeating(rows));
   const view = repeatView(sorted, expanded, BOARD_REPEAT_PREVIEW, "");
   const due = all.filter(openToday).length;
   // The message of a repeat that just finished needs its row.
-  const done = !filtered && !rows.some(repeatFinished) ? allDoneLine(all) : null;
+  const done = !selecting && !filtered && !rows.some(repeatFinished) ? allDoneLine(all) : null;
   const listId = `board-rep-${boardId}`;
   const toggle = () =>
     setCollapsed((c) => {
@@ -89,6 +95,7 @@ export function BoardRepeatBlock({
         <Button
           variant="ghost"
           size="icon"
+          disabled={selecting}
           aria-expanded={!collapsed}
           aria-controls={listId}
           aria-label={collapsed ? `Show ${boardTitle} repeating tasks` : `Hide ${boardTitle} repeating tasks`}
@@ -106,7 +113,7 @@ export function BoardRepeatBlock({
           {view.shown.map((task) => (
             <BoardRepeatRow key={task.task_id} task={task as RepeatTask} actions={actionsFor(task)} toast={toast} onTicked={onTicked} />
           ))}
-          {view.toggle ? (
+          {view.toggle && !selecting ? (
             <li className="flex min-h-11 items-center border-t border-border pl-3">
               <Button variant="text" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
                 {view.toggle}
@@ -132,6 +139,7 @@ function BoardRepeatRow({
 }) {
   const doneHook = useTaskDone(task as ITask, { onError: (m) => toast?.error("Something Went Wrong", m) });
   const star = useTaskStar(task as ITask);
+  const select = useSelectRow(task);
   const due = task.repeat.due_today;
   const isDone = due && (doneHook.done || doneToday(task));
   const meta = repeatMeta(task, undefined, localDate());
@@ -144,8 +152,10 @@ function BoardRepeatRow({
   if (finished) return <RepeatFinished task={task} />;
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
-    <li className="flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5" onKeyDown={star.onKeyDown}>
-      {due ? (
+    <li {...select.props} className={cn("flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5", select.className, "data-[picked]:last:rounded-b-card")} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
+      {select.on ? (
+        select.box
+      ) : due ? (
         <DoneCheck done={isDone} title={task.title} disabled={doneHook.pending} onToggle={toggle} />
       ) : (
         <span className="grid size-11 shrink-0 place-items-center" title={REPEAT_COPY.notDueHint}>
@@ -158,7 +168,7 @@ function BoardRepeatRow({
         </span>
       )}
       <div className="min-w-0 flex-1 [container:repeat/inline-size]">
-        <p className={cn("truncate text-sm font-bold leading-5", doneTitleClasses(isDone))}>{task.title}</p>
+        <p data-row-title="" className={cn("truncate text-sm font-bold leading-5", doneTitleClasses(isDone))}>{task.title}</p>
         <div className="flex flex-wrap items-center gap-x-1.5 text-xs leading-4 text-secondary">
           <RepeatBadge task={task} />
           <RepeatProgress task={task} />
@@ -172,6 +182,8 @@ function BoardRepeatRow({
           <TaskTags task={task} small />
         </div>
       </div>
+      {select.note}
+      {select.on ? null : <>
       <MissedChip task={task} toast={toast} />
       <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
       <Menu
@@ -181,6 +193,7 @@ function BoardRepeatRow({
           </Button>
         }
       >
+        {select.menu}
         <MenuItem onSelect={actions.onEdit}>Edit</MenuItem>
         {canDeleteTask(task) ? (
           <>
@@ -191,6 +204,7 @@ function BoardRepeatRow({
           </>
         ) : null}
       </Menu>
+      </>}
     </li>
   );
 }

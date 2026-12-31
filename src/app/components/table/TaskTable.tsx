@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { updateTaskStatus } from "@/app/api/taskRequests";
+import { useQueryClient } from "@tanstack/react-query";
 import { Popover, PopoverAnchor, PopoverContent } from "@/app/components/shadcn/popover";
+import { BoxMark, SelectBar, SelectScope } from "@/app/components/bulk/SelectParts";
+import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
 import { idIn, useQuickCreate } from "@/app/components/quickAdd/useQuickCreate";
 import { TagPicker } from "@/app/components/tags/TagsField";
 import { canDeleteTask } from "@/app/components/tasks/assignee";
@@ -16,7 +17,7 @@ import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { isUserFacing, type ApiFailure } from "@/lib/apiClient";
 import { PRIORITY_ORDER } from "@/lib/boards";
 import { useMoveTask } from "@/lib/query/boards";
-import { TASK_DATA_KEY, dataMutationOptions, useSetTaskAssignee, useUpdateTask } from "@/lib/query/mutations";
+import { useSetTaskAssignee, useUpdateTask } from "@/lib/query/mutations";
 import { setTaskStarOptions } from "@/lib/query/stars";
 import { useSetTaskTags, useTags } from "@/lib/query/tags";
 import { settled } from "@/lib/query/unwrap";
@@ -47,7 +48,6 @@ import {
   passesFilters,
   pastedTitles,
   scrollCount,
-  selectedText,
   sortRows,
   tabCell,
   withWidth,
@@ -143,7 +143,6 @@ export function TaskTable(p: TaskTableProps) {
   const setAssignee = useSetTaskAssignee();
   const move = useMoveTask();
   const create = useQuickCreate();
-  const bulkStatus = useMutation(dataMutationOptions(qc, me, TASK_DATA_KEY, "task", (v: { taskId: string; to: TaskStatus }) => updateTaskStatus(v.taskId, v.to)));
 
   const scroller = useRef<HTMLDivElement>(null);
   const counter = useRef<HTMLSpanElement>(null);
@@ -155,9 +154,8 @@ export function TaskTable(p: TaskTableProps) {
   const [note, setNote] = useState<string | null>(null);
   const [live, setLive] = useState("");
   const [addIn, setAddIn] = useState<string | null>(null);
-  const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
   const [menu, setMenu] = useState<{ task: ITask; x: number; y: number } | null>(null);
-  const [moving, setMoving] = useState<ITask[] | null>(null);
+  const [moving, setMoving] = useState<ITask | null>(null);
   const [pasted, setPasted] = useState<{ titles: string[]; group: string | null } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -226,6 +224,14 @@ export function TaskTable(p: TaskTableProps) {
   const lineAt = useMemo(() => new Map(lines.map((l, i) => [l.key, i])), [lines]);
   const byId = useMemo(() => new Map(rows.map((r) => [r.task.task_id, r.task])), [rows]);
 
+  // FEAT-28: several rows at once. The bar takes the toolbar's place; the ring stays in the grid.
+  const lineTasks = useMemo(() => lines.flatMap((l) => (l.kind === "task" ? [l.row.task] : [])), [lines]);
+  const taskKeys = useMemo(() => lineTasks.map((t) => t.task_id), [lineTasks]);
+  const ringNow = useRef({ start: () => {}, stop: () => {} });
+  const grid = useMemo(() => ({ order: taskKeys, onStart: () => ringNow.current.start(), onStop: () => ringNow.current.stop() }), [taskKeys]);
+  const bulk = useBulkSelect({ rows: lineTasks, archived, toast, table: grid });
+  const selecting = bulk.on;
+
   // --------------------------------------------------------------- the columns
 
   const [room, setRoom] = useState(0);
@@ -239,7 +245,6 @@ export function TaskTable(p: TaskTableProps) {
     return () => ro.disconnect();
   }, []);
   const [drag, setDrag] = useState<{ id: TableColumn; width: number } | null>(null);
-  const selecting = selected !== null;
   const gutter = phone ? (selecting ? 36 : 0) : GUTTER;
   const cols = useMemo(() => drawnColumns(drag ? withWidth(view, drag.id, drag.width) : view, { all, shared: p.shared, phone, room }), [view, drag, all, p.shared, phone, room]);
   const colIds = useMemo(() => cols.map((c) => c.id), [cols]);
@@ -317,6 +322,15 @@ export function TaskTable(p: TaskTableProps) {
       anchor.current = el;
       setNote(text.textContent);
     }
+  });
+  useLayoutEffect(() => {
+    ringNow.current = {
+      start: () => focusCell(byId.has(ring.row) ? ring : { row: taskKeys[0], col: "title" }),
+      stop: () => {
+        const at = document.activeElement;
+        if (!at || at === document.body || scroller.current?.contains(at) || at.closest("[data-bulk-bar]")) focusCell(ring);
+      },
+    };
   });
   // The row with the ring went away (done, filtered out, moved, deleted): the one that took its place gets it.
   const lastIndex = useRef(1);
@@ -515,12 +529,11 @@ export function TaskTable(p: TaskTableProps) {
     focusCell(leave === "down" ? below(row) : leave === "stay" ? here : (tabCell(here, leave === "left", { rows: rowKeys, cols: colIds }) ?? here));
   };
 
-  const toggleSelect = (id: string) =>
-    setSelected((s) => {
-      const next = new Set(s ?? []);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+  const pickRow = (id: string, range = false) => {
+    setActive({ row: id, col: ring.col });
+    if (selecting) bulk.toggle(id, range);
+    else bulk.start(id);
+  };
 
   // ------------------------------------------------------------------ the keys
 
@@ -534,6 +547,15 @@ export function TaskTable(p: TaskTableProps) {
       p.onOpen(task);
       return;
     }
+    if (selecting && task && e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      e.preventDefault();
+      const next = taskKeys[taskKeys.indexOf(task.task_id) + (e.key === "ArrowDown" ? 1 : -1)];
+      if (!bulk.has(task.task_id)) bulk.toggle(task.task_id);
+      if (!next) return;
+      bulk.extendTo(next, task.task_id);
+      focusCell({ row: next, col: ring.col });
+      return;
+    }
     const seen = Math.floor(((scroller.current?.clientHeight ?? 0) - headH) / rowH) - 1;
     const to = moveCell(ring, e, { rows: rowKeys, cols: colIds, page: Math.max(1, seen) });
     if (to) {
@@ -544,20 +566,24 @@ export function TaskTable(p: TaskTableProps) {
     if (e.key === "Escape") {
       if (note) setNote(null);
       else if (task && edits.editOf(task.task_id, ring.col)?.state === "failed") edits.dismiss(task.task_id, ring.col);
-      else if (selecting) setSelected(null);
       return;
     }
     if (e.altKey || e.ctrlKey || e.metaKey || ring.row === HEAD_ROW) return;
+    if (selecting) {
+      // Nothing is edited meanwhile.
+      if (e.key !== " " && e.key !== "Enter" && e.key.toLowerCase() !== "x") return;
+      e.preventDefault();
+      if (task) bulk.toggle(task.task_id, e.shiftKey);
+      return;
+    }
     if (e.key === " ") {
       e.preventDefault();
-      if (selecting && task) toggleSelect(task.task_id);
-      else if (ring.col === "done" || ring.col === "star" || isAddRow(ring.row)) open(ring);
+      if (ring.col === "done" || ring.col === "star" || isAddRow(ring.row)) open(ring);
       return;
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      if (selecting && task) toggleSelect(task.task_id);
-      else open(ring);
+      open(ring);
       return;
     }
     if (e.key.length !== 1) return;
@@ -571,7 +597,7 @@ export function TaskTable(p: TaskTableProps) {
   };
 
   const onPaste = (e: ClipboardEvent<HTMLDivElement>) => {
-    if (edit || (!isAddRow(ring.row) && ring.col !== "title") || ring.row === HEAD_ROW || !scroller.current?.contains(e.target as Node)) return;
+    if (edit || selecting || (!isAddRow(ring.row) && ring.col !== "title") || ring.row === HEAD_ROW || !scroller.current?.contains(e.target as Node)) return;
     const text = e.clipboardData.getData("text");
     if (!text.trim()) return;
     e.preventDefault();
@@ -622,7 +648,7 @@ export function TaskTable(p: TaskTableProps) {
     const pos = posOf(target);
     if (!pos || pos.row === HEAD_ROW) return;
     if (selecting && byId.has(pos.row)) {
-      if (!target.closest("button")) toggleSelect(pos.row);
+      if (!target.closest("button")) pickRow(pos.row, e.shiftKey);
       return;
     }
     // The check, the star and "Try again" act by themselves; the ring comes along.
@@ -638,54 +664,13 @@ export function TaskTable(p: TaskTableProps) {
     else if (!(phone || coarse || again) && pos.col === "title" && !isAddRow(pos.row)) focusCell(pos);
   };
 
-  // ------------------------------------------------------------- several at once
-
-  /** Five at a time, so 200 tasks don't reach the server as one burst. */
-  const each = async (tasks: readonly ITask[], fn: (t: ITask) => Promise<unknown>): Promise<ITask[]> => {
-    const queue = [...tasks];
-    const ok: ITask[] = [];
-    let told = false;
+  const moveOne = async (task: ITask, to: TableProject) => {
     setBusy(true);
-    await Promise.all(
-      Array.from({ length: Math.min(5, queue.length) }, async () => {
-        for (let t = queue.shift(); t; t = queue.shift()) {
-          const r = await settled(fn(t));
-          if (r.ok) ok.push(t);
-          else if (!told) {
-            told = true;
-            failed(r.failure);
-          }
-        }
-      })
-    );
+    const r = await settled(runMove(task, to));
     setBusy(false);
-    return ok;
-  };
-  const picked = [...(selected ?? [])].flatMap((id) => byId.get(id) ?? []);
-  const stopSelecting = () => {
-    setSelected(null);
-    focusCell(ring);
-  };
-  const doneAll = async () => {
-    const todo = picked.filter((t) => t.status !== "Complete" && !lockOf(t, "done"));
-    const ok = await each(todo, (t) => bulkStatus.mutateAsync({ taskId: t.task_id, to: "Complete" }));
-    stopSelecting();
-    const skipped = picked.length - todo.length;
-    if (ok.length)
-      toast.success(`${ok.length === 1 ? "1 task" : `${ok.length} tasks`} done.`, skipped ? `${skipped} skipped: done already, or not due today.` : undefined, {
-        label: "Undo",
-        onAction: () => void each(ok, (t) => bulkStatus.mutateAsync({ taskId: t.task_id, to: "Pending" })),
-      });
-    else if (!todo.length) toast.success("Nothing to finish here.", "They are done already, or not due today.");
-  };
-  const moveAll = async (tasks: readonly ITask[], to: TableProject) => {
-    const can = tasks.filter((t) => !lockOf(t, "project") && t.project_id !== to.project_id);
-    const ok = await each(can, (t) => runMove(t, to));
     setMoving(null);
-    setSelected(null);
-    const stayed = tasks.length - can.length;
-    if (ok.length) toast.success(`Moved ${ok.length === 1 ? "1 task" : `${ok.length} tasks`} to ${to.title}.`, stayed ? `${stayed} stayed: repeating, someone else’s, or there already.` : undefined);
-    else if (!can.length) toast.error("These tasks can’t move there.", "Repeating tasks and other people’s tasks stay where they are.");
+    if (r.ok) toast.success(`Moved 1 task to ${to.title}.`);
+    else failed(r.failure);
   };
 
   // ------------------------------------------------------------------ resizing
@@ -735,7 +720,7 @@ export function TaskTable(p: TaskTableProps) {
     shown: counts.shown,
     total: rows.length,
     selecting,
-    onSelect: () => setSelected((s) => (s ? null : new Set())),
+    onSelect: () => bulk.start(),
   };
   const drawn = new Set<number>();
   for (let i = range.from; i < Math.min(range.to, lines.length); i++) drawn.add(i);
@@ -809,8 +794,8 @@ export function TaskTable(p: TaskTableProps) {
     return [
       { key: "open", label: "Open task", onPick: act(() => p.onOpen(t)) },
       { key: "star", label: t.starred ? "Unstar" : "Star", onPick: act(() => starFromMenu(t)) },
-      { key: "select", label: TABLE_COPY.select, onPick: act(() => toggleSelect(t.task_id)) },
-      ...(!lockOf(t, "project") && p.targets.some((x) => x.project_id !== t.project_id) ? [{ key: "move", label: "Move to project…", onPick: act(() => setMoving([t])) }] : []),
+      { key: "select", label: TABLE_COPY.select, onPick: act(() => pickRow(t.task_id)) },
+      ...(!lockOf(t, "project") && p.targets.some((x) => x.project_id !== t.project_id) ? [{ key: "move", label: "Move to project…", onPick: act(() => setMoving(t)) }] : []),
       ...(canDeleteTask(t) ? [{ key: "delete", label: "Delete", danger: true, onPick: act(() => p.onDelete(t)) }] : []),
     ];
   };
@@ -825,12 +810,16 @@ export function TaskTable(p: TaskTableProps) {
   };
 
   return (
+    <SelectScope api={bulk}>
     <div className="flex min-w-0 flex-col gap-4">
       {p.heading(counts)}
+      <SelectBar api={bulk} />
+      {selecting ? null : (
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 max-md:flex-nowrap max-md:gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-3">{p.lead}</div>
         {phone ? <TableToolsPhone {...tools} /> : <TableTools {...tools} />}
       </div>
+      )}
 
       <div className="relative overflow-hidden rounded-card border border-border bg-surface-raised">
         <div
@@ -892,7 +881,22 @@ export function TaskTable(p: TaskTableProps) {
           >
             <div role="rowgroup" className="sticky top-0 z-20">
               <div role="row" aria-rowindex={1} data-line={HEAD_ROW} style={{ height: headH }} className="flex border-b border-border bg-surface-raised">
-                {gutter ? <div role="columnheader" aria-label="Select" style={{ width: gutter }} className="sticky left-0 z-[2] shrink-0 bg-inherit" /> : null}
+                {gutter ? (
+                  <div role="columnheader" aria-label="Select" style={{ width: gutter }} className="sticky left-0 z-[2] shrink-0 bg-inherit">
+                    {selecting ? (
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={bulk.picked.length === 0 ? false : bulk.picked.length === lineTasks.length ? true : "mixed"}
+                        aria-label="Select all tasks"
+                        onClick={() => bulk.setMany(lineTasks, bulk.picked.length < lineTasks.length)}
+                        className="grid h-full w-full place-items-center focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring"
+                      >
+                        <BoxMark on={bulk.picked.length === lineTasks.length} mixed={bulk.picked.length > 0 && bulk.picked.length < lineTasks.length} />
+                      </button>
+                    ) : null}
+                  </div>
+                ) : null}
                 {cols.map((c) => {
                   const left = lefts.get(c.id);
                   const field = canSort(c.id) ? c.id : null;
@@ -1033,9 +1037,10 @@ export function TaskTable(p: TaskTableProps) {
                       }
                       edits={edits}
                       lockOf={lockOf}
-                      selected={!!selected?.has(l.key)}
+                      selected={bulk.has(l.key)}
+                      note={bulk.noteOf(l.key)}
                       selecting={selecting}
-                      onSelect={() => toggleSelect(l.key)}
+                      onSelect={(range) => pickRow(l.key, range)}
                       lingering={!!h?.timed}
                       onHold={(ms) => hold(task, ms)}
                       onOpen={() => p.onOpen(task)}
@@ -1077,27 +1082,8 @@ export function TaskTable(p: TaskTableProps) {
         />
       </div>
 
-      {selecting ? (
-        <div role="toolbar" aria-label="Selected tasks" className="sticky bottom-3 z-30 flex flex-wrap items-center gap-2 self-center rounded-card border border-border-strong bg-surface-raised py-1.5 pl-4 pr-1.5 font-body text-sm leading-5 text-primary shadow-overlay max-md:bottom-20">
-          <span aria-live="polite" className="mr-1 font-semibold">
-            {selectedText(picked.length)}
-          </span>
-          <Button size="sm" disabled={!picked.length || busy} onClick={() => void doneAll()}>
-            Done
-          </Button>
-          {archived ? null : (
-            <Button size="sm" variant="secondary" disabled={!picked.length || busy} onClick={() => setMoving(picked)}>
-              Move
-            </Button>
-          )}
-          <Button size="sm" variant="ghost" onClick={stopSelecting}>
-            Cancel
-          </Button>
-        </div>
-      ) : null}
-
       <p id={`${uid}-keys`} className="sr-only">
-        Arrow keys move between cells. Enter edits, Escape cancels, Space ticks or stars. Control plus Enter opens the whole task.
+        Arrow keys move between cells. Enter edits, Escape cancels, Space ticks or stars. Control plus Enter opens the whole task. While selecting, Space picks the row and Shift with an arrow picks more.
       </p>
       <div aria-live="polite" className="sr-only">
         {live}
@@ -1200,7 +1186,7 @@ export function TaskTable(p: TaskTableProps) {
         onOpenChange={(o) => !o && setMoving(null)}
         title="Move to project"
         onCloseAutoFocus={toRing}
-        description={moving?.length === 1 ? `“${moving[0].title}” lands at the top of the project you pick.` : `${moving?.length ?? 0} tasks land at the top of the project you pick.`}
+        description={moving ? `“${moving.title}” lands at the top of the project you pick.` : undefined}
         footer={
           <Button variant="secondary" onClick={() => setMoving(null)}>
             Cancel
@@ -1212,8 +1198,8 @@ export function TaskTable(p: TaskTableProps) {
             <ProjectEditor
               title={null}
               value={null}
-              projects={p.targets.filter((x) => moving.length > 1 || x.project_id !== moving[0]?.project_id)}
-              onPick={(to) => void moveAll(moving, to)}
+              projects={p.targets.filter((x) => x.project_id !== moving.project_id)}
+              onPick={(to) => void moveOne(moving, to)}
             />
           </fieldset>
         ) : null}
@@ -1246,5 +1232,6 @@ export function TaskTable(p: TaskTableProps) {
         </ul>
       </Dialog>
     </div>
+    </SelectScope>
   );
 }

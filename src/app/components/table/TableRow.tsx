@@ -1,6 +1,8 @@
 "use client";
 import type { ReactNode } from "react";
 import { Check, CircleAlert, Lock, Maximize2, Repeat, RotateCcw } from "lucide-react";
+import { BoxMark } from "@/app/components/bulk/SelectParts";
+import type { RowNote } from "@/app/components/bulk/useBulkSelect";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
@@ -10,6 +12,7 @@ import { Avatar } from "@/app/components/ui/display";
 import type { TableColumn } from "@/app/contracts/enums";
 import type { ITask } from "@/app/interface/ITask";
 import { localToday } from "@/lib/boards";
+import { BULK_COPY } from "@/lib/bulk";
 import { TABLE_COPY, assigneeName, dueText, repeatCell, subtaskCount, type Col, type TableCtx } from "@/lib/tableView";
 import { tagsOfRow } from "@/lib/tags";
 import { cn } from "@/lib/utils";
@@ -49,7 +52,10 @@ export interface RowProps {
   lockOf: (task: ITask, col: TableColumn) => string | null;
   selected: boolean;
   selecting: boolean;
-  onSelect: () => void;
+  /** `range`: with Shift, everything from the last one picked. */
+  onSelect: (range: boolean) => void;
+  /** After an action on several tasks: it wasn't saved, or can't be deleted. */
+  note?: RowNote;
   /** Its place is held while it is being changed. */
   lingering: boolean;
   onHold: (ms?: number) => void;
@@ -94,10 +100,8 @@ export function TableRow(p: RowProps) {
               !p.selecting && !p.selected && "opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 group-focus-within/row:opacity-100"
             )}
           >
-            <input type="checkbox" tabIndex={-1} className="peer sr-only" checked={p.selected} onChange={p.onSelect} aria-label={`Select ${task.title}`} />
-            <span aria-hidden="true" className={cn("grid size-4 place-items-center rounded-[4px] border-2", p.selected ? "border-accent-fill bg-accent-fill text-on-accent" : "border-border-strong bg-surface-raised")}>
-              {p.selected ? <Check strokeWidth={3.5} className="size-3" /> : null}
-            </span>
+            <input type="checkbox" tabIndex={-1} className="peer sr-only" checked={p.selected} onChange={(e) => p.onSelect(!!(e.nativeEvent as MouseEvent).shiftKey)} aria-label={`Select ${task.title}`} />
+            <BoxMark on={p.selected} />
           </label>
         </div>
       ) : null}
@@ -143,10 +147,18 @@ export function TableRow(p: RowProps) {
                 {p.phone ? check : null}
                 {p.titleInput ?? (
                   <>
-                    <span data-fit="" title={task.title} className={cn("min-w-0 flex-1 truncate", complete && "text-secondary line-through")}>
+                    <span data-fit="" title={task.title} className={cn("min-w-0 flex-1 truncate", p.selected && "font-bold", complete && "text-secondary line-through")}>
                       {task.title}
                     </span>
-                    {!p.phone && edit?.state !== "failed" ? (
+                    {p.note === "locked" ? (
+                      <span title={BULK_COPY.cantDelete} className="ml-1.5 shrink-0">
+                        <Lock aria-hidden="true" strokeWidth={2} className="size-3.5" />
+                        <span className="sr-only">{BULK_COPY.cantDelete}</span>
+                      </span>
+                    ) : p.note ? (
+                      <span className="ml-1.5 shrink-0 font-semibold">{BULK_COPY.notSaved}</span>
+                    ) : null}
+                    {!p.phone && !p.selecting && edit?.state !== "failed" ? (
                       <button
                         type="button"
                         tabIndex={-1}

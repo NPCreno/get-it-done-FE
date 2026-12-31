@@ -736,8 +736,9 @@ export type OAuthGrantList = z.infer<typeof OAuthGrantListSchema>;
 /** `PATCH /tasks/:task_id/position`: the moved task's new place. */
 export const MovedTaskSchema = z.object({
   task_id: z.string(),
-  project_id: z.string(),
-  position: z.string(),
+  /** Null, with `position`, once the task is in no project (FEAT-28). */
+  project_id: z.string().nullable(),
+  position: z.string().nullable(),
   assignee_id: z.string().nullable(),
 });
 export type MovedTask = z.infer<typeof MovedTaskSchema>;

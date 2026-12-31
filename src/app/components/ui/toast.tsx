@@ -15,6 +15,7 @@ export interface ToastViewProps {
   toast: ToastContent;
   exiting?: boolean;
   onAction?: () => void;
+  onSecond?: () => void;
   onPause?: () => void;
   onResume?: () => void;
   className?: string;
@@ -33,7 +34,7 @@ export function toastMotionClasses(exiting: boolean): string {
     : "animate-in fade-in-0 slide-in-from-bottom-2 motion-reduce:slide-in-from-bottom-0 duration-base ease-in-soft";
 }
 
-export function ToastView({ toast, exiting = false, onAction, onPause, onResume, className }: ToastViewProps) {
+export function ToastView({ toast, exiting = false, onAction, onSecond, onPause, onResume, className }: ToastViewProps) {
   const { Icon, cls } = ICON[toast.tone];
   return (
     <div
@@ -59,6 +60,11 @@ export function ToastView({ toast, exiting = false, onAction, onPause, onResume,
       {toast.action ? (
         <Button variant="ghost" size="sm" onClick={onAction}>
           {toast.action.label}
+        </Button>
+      ) : null}
+      {toast.second ? (
+        <Button variant="ghost" size="sm" onClick={onSecond} className="-ml-2">
+          {toast.second.label}
         </Button>
       ) : null}
     </div>

@@ -3,6 +3,7 @@ import { forwardRef } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Clock, Ellipsis, ListChecks } from "lucide-react";
+import { useSelectRow } from "@/app/components/bulk/SelectParts";
 import { canDeleteTask } from "@/app/components/tasks/assignee";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
 import { Button } from "@/app/components/ui/button";
@@ -43,10 +44,12 @@ export const CardFace = forwardRef<
     /** FEAT-22: top right, before the options. */
     star?: React.ReactNode;
     menu?: React.ReactNode;
+    /** FEAT-28: "Not saved" or a lock, after an action on several cards. */
+    note?: React.ReactNode;
     className?: string;
     style?: React.CSSProperties;
   } & Omit<React.HTMLAttributes<HTMLLIElement>, "style">
->(({ task, ctx, shared, done, check, star, menu, className, style, ...rest }, ref) => {
+>(({ task, ctx, shared, done, check, star, menu, note, className, style, ...rest }, ref) => {
   const due = cardDueText(task, ctx);
   const late = isOverdue(task, ctx.now);
   const subs = subtaskText(task);
@@ -63,7 +66,7 @@ export const CardFace = forwardRef<
     >
       {check}
       <div className="min-w-0 flex-1 py-2">
-        <p className={cn("break-words leading-6", doneTitleClasses(done))}>{task.title}</p>
+        <p data-row-title="" className={cn("break-words leading-6", doneTitleClasses(done))}>{task.title}</p>
         <div className={META}>
           <span className={cn(task.priority === "High" && "font-bold text-primary")}>{PRIORITY_TEXT[task.priority]}</span>
           {due ? (
@@ -79,6 +82,7 @@ export const CardFace = forwardRef<
             </span>
           ) : null}
           <TaskTags task={task} small />
+          {note}
           {shared && task.assignee_id ? (
             <Avatar
               size="sm"
@@ -128,6 +132,8 @@ export function BoardCard({
     transition: sortable.transition,
   };
   const canDelete = canDeleteTask(task);
+  // Its box takes the place of the check, the star and the options while cards are being selected.
+  const select = useSelectRow(task);
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLLIElement>) => {
     star.onKeyDown(e);
@@ -170,9 +176,11 @@ export function BoardCard({
       aria-describedby={KEY_HINT_ID}
       data-task-id={task.task_id}
       onKeyDown={onKeyDown}
-      className={cn(dragEnabled && "touch-manipulation", sortable.isDragging && "opacity-40")}
+      {...select.props}
+      className={cn(dragEnabled && "touch-manipulation", sortable.isDragging && "opacity-40", select.className, "data-[picked]:[border-color:var(--text-primary)] data-[picked]:[box-shadow:0_0_0_1px_var(--text-primary)]")}
       {...(dragEnabled ? sortable.listeners : {})}
-      check={
+      note={select.note}
+      check={select.on ? select.box : (
         <DoneCheck
           done={done.done}
           title={task.title}
@@ -182,9 +190,9 @@ export function BoardCard({
             done.toggle();
           }}
         />
-      }
-      star={<StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />}
-      menu={
+      )}
+      star={select.on ? null : <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />}
+      menu={select.on ? null : (
         <Menu
           trigger={
             <Button variant="ghost" size="icon" aria-label={`Options for ${task.title}`} className="text-secondary">
@@ -192,6 +200,7 @@ export function BoardCard({
             </Button>
           }
         >
+          {select.menu}
           <MenuItem disabled={!actions.onMoveUp} onSelect={() => actions.onMoveUp?.()}>
             <span className="flex-1">{BOARD_COPY.moveUp}</span>
             <kbd className="text-xs text-secondary">Alt ↑</kbd>
@@ -218,7 +227,7 @@ export function BoardCard({
             </>
           ) : null}
         </Menu>
-      }
+      )}
     />
   );
 }

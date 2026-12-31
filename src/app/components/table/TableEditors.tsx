@@ -56,7 +56,7 @@ export function ChoiceList({ label, title = label, choices, focusFirst = true }:
       all[(to + all.length) % all.length]?.focus();
       return;
     }
-    const byKey = choices.find((c) => c.hint === e.key);
+    const byKey = choices.find((c) => c.hint?.toLowerCase() === e.key.toLowerCase());
     if (byKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       byKey.onPick();

@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
+import { SelectBar, SelectButton, SelectGroup, SelectScope, useSelectRow } from "@/app/components/bulk/SelectParts";
+import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
 import { TaskItem } from "@/app/components/taskItem";
 import { PinnedList } from "@/app/components/stars/PinnedList";
 import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
@@ -14,6 +16,7 @@ import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/ap
 import type { ITask } from "@/app/interface/ITask";
 import { DONE_SETTLE_MS, splitOpenDone } from "@/app/components/tasks/doneSettle";
 import { useStarredTasks } from "@/lib/query/stars";
+import { dueSections } from "@/lib/bulk";
 import { pinnedGroups } from "@/lib/stars";
 import { SORT_COPY, TODAY_LIST } from "@/lib/taskSort";
 import { cn } from "@/lib/utils";
@@ -105,9 +108,13 @@ export default function TaskBoard({
   const openStarred = allStarred.filter(tags.pass);
   const done = split.done.filter(tags.pass);
 
+  // FEAT-28: selecting works on the list that shows ("Starred everywhere" has its own).
+  const listed = view === "starred" ? openStarred : shownOpen;
+  const bulk = useBulkSelect({ rows: listed.filter((t) => t.status !== "Complete"), enabled: view !== "everywhere" && !reordering });
+
   const row = (task: ITask, prefix: string) => (
     // Calm and Field notes rule each row off from the one above (`--dash-row-bt`); Classic draws a priority edge.
-    <TodayRow key={`${prefix}-${task.task_id}`} taskId={task.task_id}>
+    <TodayRow key={`${prefix}-${task.task_id}`} task={task}>
       <TaskItem
         task={task}
         handleUpdateTask={() => onEditTask(task)}
@@ -123,6 +130,7 @@ export default function TaskBoard({
   );
 
   return (
+    <SelectScope api={bulk}>
     <section
       aria-labelledby="dash-recent"
       className={`${DASH_CARD} flex flex-col gap-[14px] p-5 min-[900px]:row-span-2 min-[900px]:p-6`}
@@ -155,7 +163,8 @@ export default function TaskBoard({
         />
       )}
 
-      {upcomingState.status !== "error" && (
+      <SelectBar api={bulk} />
+      {upcomingState.status !== "error" && !bulk.on && (
         <StarTabs
           id="today-stars"
           view={view}
@@ -166,7 +175,19 @@ export default function TaskBoard({
       )}
       {view !== "everywhere" && upcomingState.status !== "error" && upcomingState.status !== "loading" && !reordering && (
         <>
-          <SortControl api={sort} onReorder={() => setReordering(true)} tags={<TagFilterButton api={tags} />} className="-my-1" />
+          {bulk.on ? null : (
+            <SortControl
+              api={sort}
+              onReorder={() => setReordering(true)}
+              tags={
+                <>
+                  <TagFilterButton api={tags} />
+                  <SelectButton api={bulk} />
+                </>
+              }
+              className="-my-1"
+            />
+          )}
           <TagFilterBar api={tags} />
         </>
       )}
@@ -178,6 +199,18 @@ export default function TaskBoard({
         <LoadError widget="your tasks" failure={upcomingState.failure} onRetry={() => void upcoming.refetch()} retrying={upcoming.isFetching} />
       ) : reordering ? (
         <ReorderPanel api={sort} onClose={() => setReordering(false)} />
+      ) : bulk.on ? (
+        dueSections(listed, new Date()).map((g) => (
+          <section key={g.key} aria-labelledby={`today-due-${g.key}`}>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <h3 id={`today-due-${g.key}`} className="font-body text-[13px] font-bold leading-5 text-th-ink-sub">
+                {g.label} · {g.rows.length}
+              </h3>
+              <SelectGroup api={bulk} rows={g.rows.filter((t) => bulk.selectable(t.task_id))} name={g.label} />
+            </div>
+            <ul className="flex flex-col gap-1">{g.rows.map((t) => row(t, "active"))}</ul>
+          </section>
+        ))
       ) : view === "starred" ? (
         openStarred.length > 0 ? (
           <SortDnd api={sort}>
@@ -233,17 +266,26 @@ export default function TaskBoard({
       )}
       </StarPanel>
     </section>
+    </SelectScope>
   );
 }
 
 /** One row's `<li>`. Calm and Field notes rule each row off from the one above (`--dash-row-bt`). */
-function TodayRow({ taskId, children }: { taskId: string; children: ReactNode }) {
-  const { props, parts } = useSortRow(taskId, "-left-3");
+function TodayRow({ task, children }: { task: ITask; children: ReactNode }) {
+  const { props, parts } = useSortRow(task.task_id, "-left-3");
+  const select = useSelectRow(task);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Alt with an arrow moves the row; Reorder tasks is the control
-    <li {...props} data-task-id={taskId} className={cn("border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0", props.className)}>
+    <li
+      {...props}
+      {...select.props}
+      data-task-id={task.task_id}
+      className={cn("border-solid border-th-edge [border-top-width:var(--dash-row-bt)] first:border-t-0", props.className, select.on && "flex items-center rounded-[var(--dash-row-r)] pr-2", select.className)}
+    >
       {parts}
-      {children}
+      {select.box}
+      {select.on ? <div className="min-w-0 flex-1">{children}</div> : children}
+      {select.note}
     </li>
   );
 }

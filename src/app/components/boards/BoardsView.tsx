@@ -12,6 +12,8 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { Plus, Search } from "lucide-react";
+import { SelectBar, SelectButton, SelectScope } from "@/app/components/bulk/SelectParts";
+import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
 import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
@@ -209,6 +211,12 @@ export default function BoardsView({
   const byId = new Map(columns.map((c) => [c.board.project_id, c]));
   const shownColumns = phone ? columns.filter((c) => c.board.project_id === (picked && byId.has(picked) ? picked : ids[0])) : columns;
 
+  const bulk = useBulkSelect({
+    rows: shownColumns.flatMap((c) => (c.view ? [...c.view.repeating, ...c.view.open.filter((t) => t.status !== "Complete")] : [])),
+    archived,
+    toast,
+  });
+
   const isCreator = (task: ProjectTask) => (task.user_id ? task.user_id === me : !byId.get(task.project_id)?.board.shared);
 
   const runMove = async (task: ProjectTask, toId: string, slot: MoveSlot) => {
@@ -244,7 +252,7 @@ export default function BoardsView({
     };
   };
 
-  const dragEnabledFor = (task: ProjectTask) => !phone && !archived && byId.get(task.project_id)?.filters.sort === "manual";
+  const dragEnabledFor = (task: ProjectTask) => !bulk.on && !phone && !archived && byId.get(task.project_id)?.filters.sort === "manual";
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -294,6 +302,7 @@ export default function BoardsView({
 
   return (
     <TaskToastContext.Provider value={toast}>
+      <SelectScope api={bulk}>
       <section aria-labelledby="boards-h" className="flex flex-col gap-4">
         <h2 id="boards-h" ref={headingRef} tabIndex={-1} className="sr-only">
           Boards
@@ -305,6 +314,7 @@ export default function BoardsView({
           {announce}
         </div>
 
+        <SelectBar api={bulk} />
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-0 flex-1 md:max-w-sm">
             <label htmlFor="boards-search" className="sr-only">
@@ -321,6 +331,7 @@ export default function BoardsView({
               autoComplete="off"
             />
           </div>
+          <SelectButton api={bulk} className="md:ml-auto" />
           {phone && boards.length > 0 ? (
             <div className="basis-full">
               <label htmlFor="board-picker" className="sr-only">
@@ -389,6 +400,7 @@ export default function BoardsView({
           </DndContext>
         )}
       </section>
+      </SelectScope>
 
       <MoveToBoardDialog
         task={moveFor}
