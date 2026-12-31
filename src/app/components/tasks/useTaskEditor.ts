@@ -4,7 +4,6 @@ import { useCallback, useRef, useState } from "react";
 import { getTaskRepeat } from "@/app/api/taskRequests";
 import { useFormState } from "@/app/context/FormProvider";
 import { toCreateTaskRequest, toUpdateTaskRequest } from "@/app/contracts/mappers";
-import { createTaskSchema } from "@/app/schemas/createTaskSchema";
 import type { ITask } from "@/app/interface/ITask";
 import type { ITaskFormErrors } from "@/app/interface/forms/ITaskFormErrors";
 import type { ITaskFormValues } from "@/app/interface/forms/ITaskFormValues";
@@ -12,11 +11,14 @@ import type { ToastController } from "@/hooks/toastController";
 import { useCreateTask, useSetTaskAssignee, useSetTaskRepeat, useUpdateTask } from "@/lib/query/mutations";
 import { useSetTaskTags, useTags } from "@/lib/query/tags";
 import { settled } from "@/lib/query/unwrap";
+import { lazySchema } from "@/lib/lazySchema";
 import { draftOf, newDraft, planRepeat, repeatChange, type RepeatContext } from "@/lib/repeatDraft";
 import { localDate } from "@/lib/repeating";
 import { sameTags, tagsOfRow } from "@/lib/tags";
 import { assigneeChange, UNASSIGNED } from "./assignee";
 import { outcomeOf, outcomeOfException, outcomeOfUpdate, showToast, type SaveMode } from "./taskSaveOutcome";
+
+const validate = lazySchema<ITaskFormValues>(() => import("@/app/schemas/createTaskSchema").then((m) => m.createTaskSchema));
 
 /** UX-06: the status every new task starts with (the create form doesn't ask). */
 export const NEW_TASK_STATUS = "Pending";
@@ -92,7 +94,7 @@ export function useTaskEditor(toast: ToastController) {
   const { values, errors, handleChange, setFieldValue, setFieldError, validateForm, resetForm, setSubmitting } =
     useFormik<ITaskFormValues>({
       initialValues: initialValues(),
-      validationSchema: createTaskSchema,
+      validate,
       validateOnChange: false, // no real-time validation
       validateOnBlur: false,
       onSubmit: () => undefined, // saves go through `submit`

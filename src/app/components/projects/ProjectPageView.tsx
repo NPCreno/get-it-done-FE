@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,8 +10,6 @@ import LoadError from "@/app/components/LoadError";
 import { SelectBar, SelectButton, SelectGroup, SelectScope } from "@/app/components/bulk/SelectParts";
 import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
-import ChatPanel from "@/app/components/chat/ChatPanel";
-import MembersDialog from "@/app/components/chat/MembersDialog";
 import TaskEditorDialog from "@/app/components/tasks/TaskEditorDialog";
 import LinkedTaskOpener from "@/app/components/search/LinkedTaskOpener";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";
@@ -19,7 +18,6 @@ import InlineQuickAdd from "@/app/components/quickAdd/InlineQuickAdd";
 import QuickAddButton from "@/app/components/quickAdd/QuickAddButton";
 import { RepeatingSection } from "@/app/components/repeating/RepeatingSection";
 import { PinnedList } from "@/app/components/stars/PinnedList";
-import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
 import { SortControl } from "@/app/components/sort/SortControl";
 import { SortDnd } from "@/app/components/sort/SortDnd";
 import { useListSort } from "@/app/components/sort/useListSort";
@@ -31,7 +29,6 @@ import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/ap
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
 import { useTaskEditor } from "@/app/components/tasks/useTaskEditor";
-import { ProjectTable } from "@/app/components/table/ProjectTable";
 import { TableLoading } from "@/app/components/table/TableLoading";
 import { ScopeTabs, ViewTabs } from "@/app/components/table/ViewTabs";
 import { Button } from "@/app/components/ui/button";
@@ -42,6 +39,7 @@ import type { ProjectStatus } from "@/app/contracts/enums";
 import type { ProjectSummary } from "@/app/contracts/responses";
 import type { ITask } from "@/app/interface/ITask";
 import { useToastController } from "@/hooks/useToastController";
+import { useWarm } from "@/hooks/useWarm";
 import { useFirstLoad, usePageIn, usePresence } from "@/hooks/usePresence";
 import { isUserFacing } from "@/lib/apiClient";
 import { setFlashToast } from "@/lib/flashToast";
@@ -77,6 +75,13 @@ import {
 } from "./projectPage";
 import { useProjectEditor } from "./useProjectEditor";
 
+// PERF-03: shown only when asked for, so each is a chunk of its own.
+const loadTable = () => import("@/app/components/table/ProjectTable").then((m) => m.ProjectTable);
+const ProjectTable = dynamic(loadTable, { ssr: false, loading: TableLoading });
+const ReorderPanel = dynamic(() => import("@/app/components/sort/ReorderPanel").then((m) => m.ReorderPanel), { ssr: false });
+const ChatPanel = dynamic(() => import("@/app/components/chat/ChatPanel"), { ssr: false });
+const MembersDialog = dynamic(() => import("@/app/components/chat/MembersDialog"), { ssr: false });
+
 const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10";
 const NO_TASKS: ITask[] = [];
 const never = () => false;
@@ -88,6 +93,7 @@ const never = () => false;
  * (16 / 24 / 32) and 48 at the bottom, hence the margins on the root.
  */
 export default function ProjectPageView({ projectId }: { projectId: string }) {
+  useWarm(loadTable);
   const toast = useToastController();
   const router = useRouter();
   const headingRef = useRef<HTMLHeadingElement>(null);

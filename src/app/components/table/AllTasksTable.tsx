@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import LoadError from "@/app/components/LoadError";
-import { useNow } from "@/app/components/boards/BoardsView";
+import { useNow } from "@/hooks/useNow";
 import { rowsForTab, type ProjectTab } from "@/app/components/projects/projectCopy";
 import RecurringDeleteConfirm from "@/app/components/tasks/RecurringDeleteConfirm";
 import TaskDeleteConfirm from "@/app/components/tasks/TaskDeleteConfirm";

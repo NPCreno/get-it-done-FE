@@ -7,6 +7,7 @@ import { Plus } from "lucide-react";
 import { createTaskApi } from "@/app/api/taskRequests";
 import ToastHost from "@/app/components/ToastHost";
 import { Button } from "@/app/components/ui/button";
+import { useWarm } from "@/hooks/useWarm";
 import { useToastController } from "@/hooks/useToastController";
 import { getActiveApiTransport } from "@/lib/apiTransport";
 import { invalidateAll, invalidationsFor } from "@/lib/query/invalidation";
@@ -44,13 +45,7 @@ export default function QuickAddProvider({ children }: { children: React.ReactNo
     setMode("quick");
   }, []);
 
-  useEffect(() => {
-    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
-    const cancel = window.cancelIdleCallback ?? window.clearTimeout;
-    // Offline or a new release: it is asked for again on open.
-    const id = idle(() => void loadHost().catch(() => undefined));
-    return () => cancel(id);
-  }, []);
+  useWarm(loadHost);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

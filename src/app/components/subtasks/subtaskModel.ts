@@ -1,4 +1,4 @@
-import { SUBTASK_MESSAGES } from "@/app/schemas/createSubTaskSchema";
+import { SUBTASK_MESSAGES } from "./subtaskMessages";
 
 /** SUB-01: the words and rules of the subtask list (Today rows), kept pure for tests. */
 export const SUBTASK_COPY = {

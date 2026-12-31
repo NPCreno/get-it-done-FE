@@ -1,10 +1,5 @@
 import * as yup from "yup";
-
-/** R5: the subtask messages in the task creator's voice. */
-export const SUBTASK_MESSAGES = {
-  titleRequired: "Give the subtask a title.",
-  titleMin: "Use at least 2 characters.",
-} as const;
+import { SUBTASK_MESSAGES } from "@/app/components/subtasks/subtaskMessages";
 
 export const createSubTaskSchema = yup.object().shape({
   title: yup
