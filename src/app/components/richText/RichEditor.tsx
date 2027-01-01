@@ -392,14 +392,25 @@ function InsertMenu({ at, onPick, onClose, onLeave }: { at: At; onPick: (id: For
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => menu.current?.querySelector("button")?.focus(), []);
   useOutside(menu, onLeave);
+  /** What was typed after the slash: "quo" goes to Quote. */
+  const typed = useRef("");
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const items = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     const to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: items.length - 1 }[e.key];
     if (to !== undefined) items[(to + items.length) % items.length].focus();
     else if (e.key === "Escape" || e.key === "Tab") onClose();
-    // Written on: it was only a slash.
-    else if (e.key.length === 1 && e.key !== " " && !e.ctrlKey && !e.metaKey) onClose(e.key);
+    else if (e.key === "Backspace") {
+      if (!typed.current) onClose();
+      typed.current = typed.current.slice(0, -1);
+    } else if (e.key.length === 1 && (e.key !== " " || typed.current) && !e.ctrlKey && !e.metaKey) {
+      typed.current += e.key;
+      const words = ` ${typed.current.toLowerCase()}`;
+      const found = INSERT.findIndex((id) => ` ${FORMATS[id].label.toLowerCase()}`.includes(words));
+      if (found >= 0) items[found].focus();
+      // Written on: it was only a slash.
+      else onClose(typed.current);
+    }
     else return;
     e.preventDefault();
     e.stopPropagation();
