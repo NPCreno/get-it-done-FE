@@ -10,6 +10,7 @@ import * as migration_20261215_123000_seed_releases_v1_9 from './20261215_123000
 import * as migration_20261222_040000_case_study_v1_9 from './20261222_040000_case_study_v1_9';
 import * as migration_20261224_010000_case_study_shots from './20261224_010000_case_study_shots';
 import * as migration_20261226_101522_cms_user_roles from './20261226_101522_cms_user_roles';
+import * as migration_20270102_010000_seed_release_v1_10 from './20270102_010000_seed_release_v1_10';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261226_101522_cms_user_roles.up,
     down: migration_20261226_101522_cms_user_roles.down,
-    name: '20261226_101522_cms_user_roles'
+    name: '20261226_101522_cms_user_roles',
+  },
+  {
+    up: migration_20270102_010000_seed_release_v1_10.up,
+    down: migration_20270102_010000_seed_release_v1_10.down,
+    name: '20270102_010000_seed_release_v1_10',
   },
 ];

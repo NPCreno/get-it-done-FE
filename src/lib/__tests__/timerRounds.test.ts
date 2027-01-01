@@ -65,6 +65,13 @@ function finish(s: Service, type: "pomodoro" | "shortBreak" | "longBreak", secon
   vi.advanceTimersByTime((s.getCurrentState().timeLeft + 1) * 1000);
 }
 
+describe("a timer that isn't running", () => {
+  it.each([25 * 60, 700, 0])("comes back with the %i seconds it had", (currentTimeLeft) => {
+    const s = fresh({ endTime: null, isRunning: false, currentTimerType: "pomodoro", currentTimeLeft, savedAt: Date.now() - 3_600_000 });
+    expect(s.getCurrentState()).toMatchObject({ isRunning: false, timeLeft: currentTimeLeft });
+  });
+});
+
 describe("completedFocusRounds", () => {
   it("a focus round reaching 0 adds one, and it is saved", () => {
     const s = fresh();

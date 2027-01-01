@@ -3,7 +3,7 @@ import type { Release, UpdatesSettings } from "../types";
 /**
  * UPD-01: the code content for `/updates`. It is the fallback while the CMS is off or unreachable (CMS-01's rule:
  * the site never depends on the CMS) and what the `seed_releases` migration copies into the CMS once.
- * v1.0.0 to v1.9.5 come from the repository's version tags and the project board: the dates are the days each
+ * v1.0.0 to v1.10.0 come from the repository's version tags and the project board: the dates are the days each
  * release went live (Asia/Manila). Kept light on purpose: a few public, user-facing lines per release.
  * No personal data here.
  */
@@ -17,6 +17,35 @@ export const CODE_UPDATES_SETTINGS: UpdatesSettings = {
 };
 
 export const CODE_RELEASES: Release[] = [
+  {
+    version: "1.10.0",
+    releaseDate: "2027-01-02",
+    releaseType: "minor",
+    headline: "Stars, tags, a table view and bulk actions",
+    summary: "Faster ways to add, sort and find your tasks, and to change many of them at once.",
+    highlights: [
+      { title: "Quick add", text: "Press N and type a task in one line, like: pay bill tomorrow 5pm !high +errand. A preview shows what it understood." },
+      { title: "Table view", text: "See a project, or all of them, as a table. Edit cells in place, then filter, group and sort." },
+      { title: "Bulk actions", text: "Select several tasks to move, tag, reschedule, finish or delete them together, with Undo." },
+    ],
+    changes: [
+      { type: "new", area: "tasks", side: "both", text: "Star the tasks that matter: they stay at the top of your lists, and only you see your stars" },
+      { type: "new", area: "tasks", side: "both", text: "Tags: add your own labels to tasks, filter any list by them and manage them in Settings" },
+      { type: "new", area: "tasks", side: "app", text: "Quick add: type a task in one line with its date, time, priority, project and tags" },
+      { type: "new", area: "projects", side: "both", text: "Table view, next to List and Boards, with cells you can edit in place" },
+      { type: "new", area: "tasks", side: "both", text: "Bulk actions on Today, projects, Boards and the table: select tasks and change them together" },
+      { type: "new", area: "tasks", side: "both", text: "Sort each list your way, or drag tasks into your own order; every list remembers its sort" },
+      { type: "new", area: "tasks", side: "both", text: "More ways to repeat: weekdays, monthly or custom, with an end date or a number of times" },
+      { type: "new", area: "other", side: "both", text: "Search everything from any page with Ctrl+K, or Cmd+K on a Mac" },
+      { type: "new", area: "other", side: "both", text: "Trash: deleted tasks and projects can be restored for 30 days" },
+      { type: "new", area: "other", side: "both", text: "A Feedback page to tell us what works and what doesn't" },
+      { type: "improved", area: "today", side: "both", text: "Clearer subtasks: see the count on each row, rename them and add several in a row" },
+      { type: "improved", area: "other", side: "app", text: "Pages load less up front, so the app opens faster" },
+      { type: "fixed", area: "today", side: "app", text: "Long task titles have more room on phones and in narrow columns" },
+      { type: "fixed", area: "tasks", side: "server", text: "Every copy of a repeating task keeps the priority you picked" },
+      { type: "security", area: "account", side: "app", text: "Logging out clears more of what the app saved on a shared device" },
+    ],
+  },
   {
     version: "1.9.5",
     releaseDate: "2026-12-22",

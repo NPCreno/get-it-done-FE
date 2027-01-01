@@ -22,4 +22,18 @@ describe("CMS roles (ANL-01)", () => {
     expect(access.update(as("editor"))).toBe(false);
     expect(access.create(as("editor"))).toBe(false);
   });
+
+  it("an editor changes only their own account; deleting and unlocking are for admins", () => {
+    const access = CmsUsers.access as Record<string, (a: unknown) => unknown>;
+    const as = (role: string, collection = "cms-users") => ({ req: { user: { id: 7, collection, role } } });
+    expect(access.update(as("admin"))).toBe(true);
+    expect(access.update(as("editor"))).toEqual({ id: { equals: 7 } });
+    expect(access.update(as("admin", "users"))).toBe(false);
+    expect(access.update({ req: { user: null } })).toBe(false);
+    for (const op of ["delete", "unlock"]) {
+      expect(access[op](as("admin"))).toBe(true);
+      expect(access[op](as("editor"))).toBe(false);
+      expect(access[op]({ req: { user: null } })).toBe(false);
+    }
+  });
 });

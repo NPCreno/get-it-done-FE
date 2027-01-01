@@ -21,6 +21,9 @@ import { copyDue } from '@/lib/repeating';
 
 /** UX-06: on a device without hover (phones, tablets) the hover-only Delete button is always shown. */
 export const TOUCH_SHOWS = "[@media(hover:none)]:opacity-100";
+/** Hidden buttons take no room from the title: on hover they lie over the row's end. Touch has them in the row. */
+const FLOATS =
+  "absolute -bottom-1.5 z-[1] rounded-full px-2 py-1.5 [@media(hover:none)]:static [@media(hover:none)]:py-0 [@media(hover:none)]:bg-transparent [@media(hover:none)]:px-0";
 
 interface TaskItemProps {
   task: ITask;
@@ -116,8 +119,8 @@ export function TaskItem({
         <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} className="-mx-3" />
         
         <div className="flex flex-col flex-1 min-w-0">
-          <div className="flex items-center justify-between w-full">
-            <div className="flex flex-col items-start">
+          <div className="flex items-center justify-between gap-2 w-full">
+            <div className="flex min-w-0 flex-1 flex-col items-start">
               <div className="flex items-center gap-2 max-w-full">
               <button
                 type="button"
@@ -128,7 +131,7 @@ export function TaskItem({
                   e.stopPropagation();
                   handleUpdateTask();
                 }}
-                className={`flex-1 text-[15px] leading-[22px] text-start ${task.status === 'Complete'
+                className={`min-w-0 flex-1 break-words text-[15px] leading-[22px] text-start ${task.status === 'Complete'
                 ? doneTitleClasses(true)
                 : `text-th-task ${doneTitleClasses(false)}`}`}>
                 {task.title}
@@ -149,14 +152,17 @@ export function TaskItem({
               )}
               <TaskTags task={task} className="mt-0.5" />
               {task.description && (
-                <p className="text-xs text-th-ink-faint truncate">
+                <p className="max-w-full text-xs text-th-ink-faint truncate">
                   {task.description}
                 </p>
               )}
               <AssigneeChip task={task} />
             </div>
             {selecting ? null : (
-            <div className="flex flex-row gap-2">            
+            <div className="relative flex shrink-0 flex-row items-center gap-2 self-stretch">
+              <span
+                className={`flex items-center gap-2 ${progress || !showSubtasks ? `${FLOATS} ${progress ? "right-full" : "right-0"}` : ""} ${showDeleteModal ? "bg-surface-raised shadow-raised [@media(hover:none)]:shadow-none" : ""}`}
+              >
               {/* FEAT-09: the server decides who may delete (the owner, or the task's creator).
                   BUG-05: always mounted (shown on hover or focus), so focus can return to it when
                   the confirm closes. UX-06: a touch screen has no hover, so there it always shows. */}
@@ -179,7 +185,25 @@ export function TaskItem({
               )}
               {/* SUB-01: the count is the toggle ("2/5"), so a row shows it has subtasks without opening.
                   With none, "+ Subtask" shows on hover or focus (always on touch) and opens the add field. */}
-              {progress ? (
+              {!progress && (
+                <button
+                  ref={addToggleRef}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setStartAdding(true);
+                    if (!showSubtasks) onToggleSubtasks?.(task.task_id);
+                  }}
+                  aria-label={`Add a subtask to ${task.title}`}
+                  className={`-my-1 inline-flex min-h-9 items-center gap-1 self-center rounded-full px-2 text-xs font-semibold leading-4 text-secondary transition-opacity hover:bg-surface-sunken ${showDeleteModal || showSubtasks ? "opacity-100" : `opacity-0 focus-visible:opacity-100 ${TOUCH_SHOWS}`}`}
+                >
+                  <Plus aria-hidden="true" className="size-4" />
+                  {/* A phone has no room for the word: the label stays in aria-label. */}
+                  <span className="[@media(hover:none)]:max-sm:hidden">Subtask</span>
+                </button>
+              )}
+              </span>
+              {progress && (
                 <button
                   type="button"
                   onClick={(e) => {
@@ -194,21 +218,6 @@ export function TaskItem({
                   <ListChecks aria-hidden="true" className="size-4" />
                   <span>{progress.text}</span>
                   <ChevronDown aria-hidden="true" className={`size-4 transition-transform duration-fast ${showSubtasks ? 'rotate-180' : ''}`} />
-                </button>
-              ) : (
-                <button
-                  ref={addToggleRef}
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setStartAdding(true);
-                    if (!showSubtasks) onToggleSubtasks?.(task.task_id);
-                  }}
-                  aria-label={`Add a subtask to ${task.title}`}
-                  className={`-my-1 inline-flex min-h-9 items-center gap-1 self-center rounded-full px-2 text-xs font-semibold leading-4 text-secondary transition-opacity hover:bg-surface-sunken ${showDeleteModal || showSubtasks ? "opacity-100" : `opacity-0 focus-visible:opacity-100 ${TOUCH_SHOWS}`}`}
-                >
-                  <Plus aria-hidden="true" className="size-4" />
-                  <span>Subtask</span>
                 </button>
               )}
             </div>

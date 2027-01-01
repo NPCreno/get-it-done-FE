@@ -36,20 +36,30 @@ export default function DemoLayout({ children }: { children: ReactNode }) {
       topBarExtras={<ShellPomodoro />}
       topBarActions={
         <nav aria-label="Account" className="flex items-center gap-1">
-          <Button asChild variant="ghost" size="sm">
+          {/* BUG-15: a phone's bar has no room for both; there Log in is in the notice below. */}
+          <Button asChild variant="ghost" size="sm" className="max-sm:hidden">
             <Link href="/login">Log in</Link>
           </Button>
           <Button asChild size="sm">
-            <Link href="/signup">Sign up free</Link>
+            <Link href="/signup">
+              <span>
+                Sign up<span className="max-[379px]:sr-only"> free</span>
+              </span>
+            </Link>
           </Button>
         </nav>
       }
       notice={
         <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-accent-subtle px-4 py-2 font-body text-sm leading-5 text-primary md:px-6">
           <span>You&apos;re exploring a demo. Changes stay in this tab and reset on reload.</span>
-          <Button variant="secondary" size="sm" onClick={reset} disabled={resetting} aria-label="Reset demo">
-            Reset demo
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={reset} disabled={resetting} aria-label="Reset demo">
+              Reset demo
+            </Button>
+            <Button asChild variant="ghost" size="sm" className="sm:hidden">
+              <Link href="/login">Log in</Link>
+            </Button>
+          </div>
         </div>
       }
     >

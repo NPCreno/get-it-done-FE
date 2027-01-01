@@ -364,7 +364,8 @@ export class TimerService {
           this.resetToDefault(this.completedFocusRounds);
         }
       } else {
-        this.currentTimeLeft = Math.max(0, state.currentTimeLeft - timePassed);
+        // Not running: no time passes, or an untouched timer would come back as a paused one.
+        this.currentTimeLeft = Math.max(0, state.currentTimeLeft);
         this.currentTimerType = state.currentTimerType;
         this.isRunning = false;
         this.notifySubscribers();

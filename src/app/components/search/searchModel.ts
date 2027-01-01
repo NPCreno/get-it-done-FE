@@ -35,6 +35,8 @@ export const SEARCH_PAGES: SearchPage[] = [
   { label: "My month", href: "/month", keywords: ["review", "calendar", "stats"] },
   { label: "Notifications", href: "/notifications", keywords: ["alerts", "inbox", "bell"] },
   { label: "Settings", href: "/profileSettings", keywords: ["profile", "account", "password", "theme", "preferences", "tokens"] },
+  { label: "Trash", href: "/trash", keywords: ["deleted", "restore", "bin"] },
+  { label: "Send feedback", href: "/feedback", keywords: ["bug", "idea", "contact", "help"] },
   { label: "What's new", href: "/updates", keywords: ["updates", "release", "changelog", "news"] },
 ];
 
