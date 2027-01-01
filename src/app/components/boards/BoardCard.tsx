@@ -11,8 +11,11 @@ import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Avatar } from "@/app/components/ui/display";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import type { ITask } from "@/app/interface/ITask";
 import { CommentCount } from "@/app/components/comments/CommentLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
+import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
+import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
@@ -87,6 +90,7 @@ export const CardFace = forwardRef<
             </span>
           ) : null}
           <DescriptionMark text={task.description} count />
+          <FileMark files={task.files} />
           <TaskTags task={task} small />
           <CommentCount task={task} onOpenTask={onOpenTask} />
           {note}
@@ -226,6 +230,7 @@ export function BoardCard({
             <kbd className="text-xs text-secondary">E</kbd>
           </MenuItem>
           <CommentsMenuItem task={task} onOpenTask={actions.onEdit} hint="C" />
+          <AddFileMenuItem task={task as ITask} onOpenTask={actions.onEdit} />
           {canDelete ? (
             <>
               <MenuSeparator />

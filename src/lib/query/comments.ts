@@ -147,8 +147,8 @@ export function useCommentActions(taskId: string) {
 export async function sendComment(qc: QueryClient, userId: string, c: UnsentComment): Promise<void> {
   outbox.put(userId, { ...c, state: "sending" });
   try {
-    const { taskId, id, body, mentions, scope } = c;
-    const sent = must(await addTaskComment(taskId, { id, body, mentions, scope }, { asUser: userId, timeoutMs: SEND_TIMEOUT_MS })).data;
+    const { taskId, id, body, mentions, scope, files } = c;
+    const sent = must(await addTaskComment(taskId, { id, body, mentions, scope, ...(files?.length ? { files: files.map((f) => f.id) } : {}) }, { asUser: userId, timeoutMs: SEND_TIMEOUT_MS })).data;
     await qc.cancelQueries({ queryKey: qk.comments(userId, taskId) });
     qc.setQueryData<TaskTimeline>(qk.comments(userId, taskId), (t) => withComment(t, sent));
     outbox.drop(userId, id);

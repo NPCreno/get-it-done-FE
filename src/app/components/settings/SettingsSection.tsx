@@ -33,7 +33,7 @@ export function SettingsSection({
       className="grid gap-5 border-t border-border py-8 first-of-type:border-t-0 desk:grid-cols-[280px_minmax(0,1fr)] desk:gap-16 desk:py-10"
     >
       <div className="flex max-w-[36ch] flex-col gap-1.5">
-        <h2 ref={headingRef} id={id} tabIndex={headingRef ? -1 : undefined} className={cn(SECTION_H, "outline-none")}>
+        <h2 ref={headingRef} id={id} tabIndex={headingRef ? -1 : undefined} className={cn(SECTION_H, "scroll-mt-4 outline-none")}>
           {title}
         </h2>
         <p className="text-sm leading-5 text-secondary">{description}</p>

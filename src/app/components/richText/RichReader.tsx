@@ -1,7 +1,8 @@
 "use client";
-import { Fragment, useId, useMemo, type ReactNode } from "react";
+import { Fragment, useContext, useId, useMemo, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { BOLD, CODE, ITALIC, STRIKE, parseRich, type Block, type ListBlock, type Run } from "@/lib/richText";
+import { FilesContext } from "./filesSlot";
 
 /** FEAT-30: a description as it reads. Links open, checkboxes tick (when `onCheck` is given), nothing else is a control. */
 export function RichReader({ text, onCheck }: { text: string; onCheck?: (line: number, checked: boolean) => void }) {
@@ -41,7 +42,8 @@ function drawBlocks(blocks: readonly Block[], onCheck: OnCheck): ReactNode[] {
       continue;
     }
     i++;
-    if (b.type === "hr") out.push(<hr key={line} data-line={line} className="rt-hr" />);
+    if (b.type === "file") out.push(<FileLine key={line} id={b.id} alt={b.alt} small={b.small} />);
+    else if (b.type === "hr") out.push(<hr key={line} data-line={line} className="rt-hr" />);
     else if (b.type === "code")
       out.push(
         <pre key={line} data-line={line} className="rt-code">
@@ -63,6 +65,12 @@ function drawBlocks(blocks: readonly Block[], onCheck: OnCheck): ReactNode[] {
       );
   }
   return out;
+}
+
+/** FEAT-31: nothing where there are no files (and nothing for one that is gone). */
+function FileLine(file: { id: string; alt: string; small: boolean }) {
+  const files = useContext(FilesContext);
+  return files && files !== "unsaved" ? <files.Block {...file} /> : null;
 }
 
 const LIST_CLASS = { ul: "rt-list rt-ul", ol: "rt-list rt-ol", check: "rt-list rt-check" } as const;

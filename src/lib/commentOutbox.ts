@@ -1,4 +1,5 @@
 import type { CommentScope } from "@/app/contracts/enums";
+import type { CommentFile } from "@/app/contracts/files";
 
 /**
  * FEAT-29: comments on their way to the server, and the ones that didn't get there. They stay on this device until
@@ -11,6 +12,8 @@ export interface UnsentComment {
   body: string;
   mentions: string[];
   scope?: CommentScope;
+  /** FEAT-31: stored already, waiting for this comment. */
+  files?: CommentFile[];
   created_at: string;
   state: "sending" | "failed";
   /** It was sent again by itself once, when the connection came back. */

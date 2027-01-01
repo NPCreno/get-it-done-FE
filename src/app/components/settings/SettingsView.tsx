@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import LoadingPage from "@/app/components/loader";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
 import ToastHost from "@/app/components/ToastHost";
@@ -14,9 +15,11 @@ import DeleteAccountSection from "./DeleteAccountSection";
 import NotificationPrefsSection from "./NotificationPrefsSection";
 import PasswordSection from "./PasswordSection";
 import RecoveryCodesSection from "./RecoveryCodesSection";
-import TagsSection from "./TagsSection";
 import FeedbackSection from "./FeedbackSection";
 import { SETTINGS_COPY } from "./settingsCopy";
+
+const TagsSection = dynamic(() => import("./TagsSection"), { ssr: false });
+const StorageSection = dynamic(() => import("./StorageSection"), { ssr: false });
 
 const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10";
 
@@ -45,6 +48,7 @@ export default function SettingsView() {
         <AppearanceSection />
         <DashboardLayoutSection toast={toast} />
         <TagsSection toast={toast} />
+        <StorageSection toast={toast} />
         <NotificationPrefsSection toast={toast} />
         <PasswordSection toast={toast} />
         <RecoveryCodesSection toast={toast} />

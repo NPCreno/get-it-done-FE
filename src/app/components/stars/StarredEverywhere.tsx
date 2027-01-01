@@ -5,6 +5,7 @@ import LoadError from "@/app/components/LoadError";
 import { SelectBar, SelectButton, SelectGroup, SelectScope, PICKED_CORNERS, useSelectRow } from "@/app/components/bulk/SelectParts";
 import { useBulkSelect, useSelect } from "@/app/components/bulk/useBulkSelect";
 import { CommentLine } from "@/app/components/comments/CommentLine";
+import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { RepeatBadge, RepeatProgress } from "@/app/components/repeating/RepeatingParts";
 import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
@@ -218,6 +219,7 @@ export function StarredRow({
         </button>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 text-secondary">
           <DescriptionMark text={task.description} />
+          <FileMark files={task.files} />
           <TaskTags task={task} />
           <span className={cn(task.priority === "High" && "font-bold text-primary")}>{task.priority}</span>
           {repeat ? (

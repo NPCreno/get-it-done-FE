@@ -10,6 +10,7 @@ import type { UnsentComment } from "@/lib/commentOutbox";
 import { COMMENT_COPY, activityTime, changesText, dayOnlyText, mentionedIds, type Words } from "@/lib/comments";
 import { cn } from "@/lib/utils";
 import { clockTime, lastWorkedLabel } from "@/lib/whenLabel";
+import { CommentFiles } from "@/app/components/files/CommentFiles";
 import { CommentText } from "./CommentText";
 import { MentionBox } from "./MentionBox";
 
@@ -144,7 +145,8 @@ export function CommentCard(p: CommentCardProps) {
           ) : null}
         </Menu>
       </div>
-      {p.editing ? <EditBox {...p} /> : <CommentText body={c.body} mentions={c.mentions} me={me} />}
+      {p.editing ? <EditBox {...p} /> : c.body ? <CommentText body={c.body} mentions={c.mentions} me={me} /> : null}
+      <CommentFiles files={c.files} />
       {c.day_only || (p.showPrivate && c.private) ? (
         <p className="pt-1 text-xs leading-4 text-secondary">
           {[c.day_only ? dayOnlyText(p.occurrence) : null, p.showPrivate && c.private ? COMMENT_COPY.private : null].filter(Boolean).join(" · ")}
@@ -233,7 +235,8 @@ export function UnsentCard({ item, people, myName, me, onRetry, onEdit, onDrop }
         <b className="text-sm font-bold leading-5 text-primary">You</b>
         <span className={cn(failed && "font-bold text-primary")}>{failed ? COMMENT_COPY.notSent : COMMENT_COPY.sending}</span>
       </div>
-      <CommentText body={item.body} mentions={people.filter((p) => item.mentions.includes(p.user_id))} me={me} />
+      {item.body ? <CommentText body={item.body} mentions={people.filter((p) => item.mentions.includes(p.user_id))} me={me} /> : null}
+      <CommentFiles files={item.files ?? []} />
       {failed ? (
         <div className="flex flex-wrap gap-1 pt-1.5">
           <Button variant="secondary" size="sm" onClick={onRetry}>

@@ -1,9 +1,11 @@
 "use client";
 import * as React from "react";
 import { ChevronDown, Paperclip } from "lucide-react";
+import { CommentTray, useCommentFiles } from "@/app/components/files/CommentFiles";
 import { Button } from "@/app/components/ui/button";
 import { Menu, MenuItem } from "@/app/components/ui/menu";
 import type { CommentScope } from "@/app/contracts/enums";
+import type { CommentFile } from "@/app/contracts/files";
 import type { TaskTimeline } from "@/app/contracts/responses";
 import { readDraft, writeDraft } from "@/lib/commentOutbox";
 import { COMMENT_COPY, mentionedIds, othersOf } from "@/lib/comments";
@@ -15,6 +17,7 @@ export interface NewComment {
   body: string;
   mentions: string[];
   scope?: CommentScope;
+  files?: CommentFile[];
 }
 
 /** The box at the bottom of the panel. What is typed stays on this device until it is sent. */
@@ -28,7 +31,7 @@ export const Composer = React.forwardRef<
     onEditLast: () => void;
     onEscape: () => void;
     /** A comment that wasn't sent, put back in the box to change. */
-    refill: { text: string; n: number } | null;
+    refill: { text: string; files: readonly CommentFile[]; n: number } | null;
   }
 >(function Composer({ task, me, phone, onSend, onEditLast, onEscape, refill }, ref) {
   const [text, setText] = React.useState(() => readDraft(me, task.task_id));
@@ -41,24 +44,30 @@ export const Composer = React.forwardRef<
     setText(t);
     writeDraft(me, task.task_id, t);
   };
+  const files = useCommentFiles(task, me);
   const [filled, setFilled] = React.useState(0);
   if (refill && refill.n !== filled) {
     setFilled(refill.n);
     change(refill.text);
+    files.refill(refill.files);
   }
 
   const body = text.trim();
+  // Files go with it once they are all there.
+  const ready = !files.waiting && (body !== "" || files.ready.length > 0);
   const send = () => {
-    if (!body) return;
-    onSend({ body, mentions: mentionedIds(body, people), ...(task.template_id ? { scope } : {}) });
+    if (!ready) return;
+    onSend({ body, mentions: mentionedIds(body, people), ...(task.template_id ? { scope } : {}), ...(files.ready.length ? { files: files.ready } : {}) });
+    files.clear();
     change("");
     setScope("series");
   };
   const day = task.occurrence_date ? `This day only · ${repeatDayLabel(task.occurrence_date)}` : "This day only";
 
   return (
-    <div className="shrink-0 border-t border-border bg-surface-raised px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
+    <div ref={files.box} onPaste={files.onPaste} className="shrink-0 border-t border-border bg-surface-raised px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3">
       <div className="rounded-control border border-border-strong bg-surface-raised focus-within:[outline-style:solid] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus-ring">
+        <CommentTray files={files} />
         <MentionBox
           ref={ref}
           label={personal ? "Add a note" : `Comment on ${task.title}`}
@@ -74,8 +83,7 @@ export const Composer = React.forwardRef<
           maxLines={phone ? 4 : 8}
         />
         <div className="flex items-center gap-1 pb-1 pl-1 pr-1">
-          {/* Focusable, so its "coming soon" can be read. */}
-          <Button variant="ghost" size="icon" aria-disabled="true" aria-label={`Attach a file. ${COMMENT_COPY.filesSoon}`} title={COMMENT_COPY.filesSoon} className="cursor-default opacity-45">
+          <Button variant="ghost" size="icon" aria-label="Attach files" title="Attach files" onClick={() => void files.pick()}>
             <Paperclip aria-hidden="true" strokeWidth={2} />
           </Button>
           {task.template_id ? (
@@ -98,7 +106,7 @@ export const Composer = React.forwardRef<
             </Menu>
           ) : null}
           <span className="flex-1" />
-          <Button onClick={send} disabled={!body} className="min-h-11">
+          <Button onClick={send} disabled={!ready} className="min-h-11">
             {personal ? COMMENT_COPY.save : COMMENT_COPY.send}
           </Button>
         </div>

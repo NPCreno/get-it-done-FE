@@ -38,3 +38,6 @@ next-env.d.ts
 
 # Payload CMS local uploads (CMS-01): production uses Vercel Blob
 /media
+
+# FEAT-31: files of tasks on a computer without Vercel Blob
+/.files

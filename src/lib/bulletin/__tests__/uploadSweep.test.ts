@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chunk, GRACE_MS, isBulletinFile, planSweep, sweepDeletes, type SweepBlob } from "../uploadSweep";
+import { chunk, GRACE_MS, isSweptFile, planSweep, sweepDeletes, type SweepBlob } from "../uploadSweep";
 
 const HOST = "store1.public.blob.vercel-storage.com";
 const NOW = new Date("2026-12-22T12:00:00Z");
@@ -13,16 +13,17 @@ const blob = (pathname: string, uploadedAt = old, host = HOST): SweepBlob => ({
 });
 
 describe("upload sweep (OPS-11)", () => {
-  it("only touches bulletin/<user>/<file> on this store", () => {
-    expect(isBulletinFile(blob("bulletin/u1/a.png"), HOST)).toBe(true);
-    expect(isBulletinFile(blob("bulletin/u1/a.png"), null)).toBe(true);
-    expect(isBulletinFile(blob("bulletin/u1/a.png", old, "other.public.blob.vercel-storage.com"), HOST)).toBe(false);
-    expect(isBulletinFile(blob("media/hero.webp"), HOST)).toBe(false);
-    expect(isBulletinFile(blob("bulletin/a.png"), HOST)).toBe(false);
-    expect(isBulletinFile(blob("bulletin/u1/sub/a.png"), HOST)).toBe(false);
-    expect(isBulletinFile(blob("bulletin//a.png"), HOST)).toBe(false);
-    expect(isBulletinFile({ url: `https://${HOST}/bulletin/u2/a.png`, pathname: "bulletin/u1/a.png" }, HOST)).toBe(false);
-    expect(isBulletinFile({ url: `http://${HOST}/bulletin/u1/a.png`, pathname: "bulletin/u1/a.png" }, HOST)).toBe(false);
+  it("only touches bulletin/ and tasks/<user>/<file> on this store", () => {
+    expect(isSweptFile(blob("bulletin/u1/a.png"), HOST)).toBe(true);
+    expect(isSweptFile(blob("bulletin/u1/a.png"), null)).toBe(true);
+    expect(isSweptFile(blob("bulletin/u1/a.png", old, "other.public.blob.vercel-storage.com"), HOST)).toBe(false);
+    expect(isSweptFile(blob("tasks/u1/a.pdf"), HOST)).toBe(true);
+    expect(isSweptFile(blob("media/hero.webp"), HOST)).toBe(false);
+    expect(isSweptFile(blob("bulletin/a.png"), HOST)).toBe(false);
+    expect(isSweptFile(blob("bulletin/u1/sub/a.png"), HOST)).toBe(false);
+    expect(isSweptFile(blob("bulletin//a.png"), HOST)).toBe(false);
+    expect(isSweptFile({ url: `https://${HOST}/bulletin/u2/a.png`, pathname: "bulletin/u1/a.png" }, HOST)).toBe(false);
+    expect(isSweptFile({ url: `http://${HOST}/bulletin/u1/a.png`, pathname: "bulletin/u1/a.png" }, HOST)).toBe(false);
   });
 
   it("strays are old, unrecorded bulletin files; recent ones and other folders are left", () => {

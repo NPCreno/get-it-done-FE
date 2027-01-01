@@ -79,6 +79,15 @@ export const taskCommentRestorePath = (id: string) => apiPath`/task-comments/${i
 
 export const commentFilterPath = () => "/task-comments/filter";
 
+// FEAT-31: a task's files, one file, where its bytes are (the website's server only), and all of mine.
+export const taskFilesPath = (taskId: string) => apiPath`/task-files/task/${taskId}`;
+
+export const taskFilePath = (id: string) => apiPath`/task-files/${id}`;
+
+export const taskFileSourcePath = (id: string) => apiPath`/task-files/${id}/source`;
+
+export const myFilesPath = () => "/task-files";
+
 // FEAT-26: my tags on a task, my tags and their list filters, and one tag.
 export const taskTagsPath = (taskId: string) => apiPath`/tasks/${taskId}/tags`;
 

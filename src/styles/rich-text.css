@@ -239,3 +239,11 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
+
+/* -------------------------------------------------------------- files */
+.rt-file {
+  margin: 6px 0;
+  cursor: default;
+  user-select: none;
+  white-space: normal;
+}

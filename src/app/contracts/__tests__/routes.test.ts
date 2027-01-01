@@ -82,6 +82,10 @@ import {
   accountDeleteSocialStartPath,
   accountDeleteSocialPath,
   feedbackPath,
+  myFilesPath,
+  taskFilePath,
+  taskFilesPath,
+  taskFileSourcePath,
   searchPath,
 } from "../../api/paths";
 
@@ -206,6 +210,12 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   taskCommentDelete: { build: () => taskCommentPath(ID), values: { id: ID } },
   taskCommentRestore: { build: () => taskCommentRestorePath(ID), values: { id: ID } },
   commentFilter: { build: () => commentFilterPath(), values: {} },
+  // FEAT-31 files
+  taskFiles: { build: () => taskFilesPath(ID), values: { task_id: ID } },
+  taskFileAdd: { build: () => myFilesPath(), values: {} },
+  taskFileSource: { build: () => taskFileSourcePath(ID), values: { id: ID } },
+  taskFileDelete: { build: () => taskFilePath(ID), values: { id: ID } },
+  filesMine: { build: () => myFilesPath(), values: {} },
   analyticsGrowth: { build: () => analyticsPath("growth"), values: {} },
   analyticsEngagement: { build: () => analyticsPath("engagement"), values: {} },
   analyticsHealth: { build: () => analyticsPath("health"), values: {} },

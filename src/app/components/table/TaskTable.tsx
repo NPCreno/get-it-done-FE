@@ -58,6 +58,7 @@ import {
 import { countTags, sameTags, tagKey, tagsOfRow } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import { openComments } from "@/lib/commentsPanel";
+import { openFilesList } from "@/lib/filesPanel";
 import { useSharingEnabled } from "@/lib/sharing";
 import { AssigneeEditor, ChoiceList, DueEditor, PriorityEditor, ProjectEditor, type Choice, type TableProject } from "./TableEditors";
 import { AddInput, TitleInput, type Leave } from "./TableInputs";
@@ -496,6 +497,11 @@ export function TaskTable(p: TaskTableProps) {
     if (sharing) openComments({ taskId: task.task_id, title: task.title, openTask: () => p.onOpen(task) });
   };
 
+  const showFiles = (task: ITask) => {
+    if (sharing && task.files?.count)
+      openFilesList({ taskId: task.task_id, title: task.title, project_id: task.project_id, template_id: task.template_id ?? null, openTask: () => p.onOpen(task) });
+  };
+
   const open = (pos: CellPos, initial?: string) => {
     if (isAddRow(pos.row)) {
       setActive(pos);
@@ -514,6 +520,7 @@ export function TaskTable(p: TaskTableProps) {
       setEdit({ ...pos, initial });
     } else if (pos.col === "subtasks" || pos.col === "repeat" || pos.col === "description") p.onOpen(task);
     else if (pos.col === "comments") showComments(task);
+    else if (pos.col === "files") showFiles(task);
     else cellEl(pos)?.querySelector("button")?.click();
   };
 

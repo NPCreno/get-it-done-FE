@@ -1,7 +1,8 @@
 import { UPLOAD_PATH_PREFIX, UPLOAD_SWEEP } from "@/app/contracts/bulletin";
+import { FILE_PATH_PREFIX } from "@/app/contracts/files";
 
 /**
- * OPS-11 storage sweep, pure. A file in the bulletin folder that no upload record uses is a stray: an upload the
+ * OPS-11 storage sweep, pure. A file in the bulletin's or the tasks' folder that no record uses is a stray: an upload the
  * browser put into Blob but never recorded (tab closed, a refused record whose cleanup failed), an image whose
  * delete reached the record but not the file, or a file of an account the backend purged. Strays older than the
  * grace period are deleted; younger ones may still be on their way to being recorded (a client token lasts 10 min).
@@ -18,18 +19,20 @@ export interface SweepPlan {
   strays: SweepBlob[];
   recorded: number;
   tooNew: number;
-  /** Not a file in `bulletin/<user>/` of this store: never touched. */
+  /** Not a file in a user's folder of this store: never touched. */
   ignored: number;
 }
 
+/** The folders it looks in: the bulletin's images, and (FEAT-31) the files of tasks. */
+export const SWEPT: readonly string[] = [UPLOAD_PATH_PREFIX, FILE_PATH_PREFIX];
 export const GRACE_MS = UPLOAD_SWEEP.graceHours * 3_600_000;
 /** At most this many files are deleted in one run; the next run takes the rest. */
 export const MAX_DELETES_PER_RUN = 500;
 
-/** `bulletin/<user>/<file>` on this store's host (when known), nothing else. */
-export function isBulletinFile(blob: Pick<SweepBlob, "url" | "pathname">, host: string | null): boolean {
+/** `bulletin/<user>/<file>` or `tasks/<user>/<file>` on this store's host (when known), nothing else. */
+export function isSweptFile(blob: Pick<SweepBlob, "url" | "pathname">, host: string | null): boolean {
   const parts = blob.pathname.split("/");
-  if (parts.length !== 3 || parts[0] !== UPLOAD_PATH_PREFIX || !parts[1] || !parts[2]) return false;
+  if (parts.length !== 3 || !SWEPT.includes(parts[0]) || !parts[1] || !parts[2]) return false;
   if (blob.pathname.includes("..")) return false;
   let u: URL;
   try {
@@ -49,7 +52,7 @@ export function sweepCandidates(blobs: SweepBlob[], host: string | null, now: Da
   let tooNew = 0;
   let ignored = 0;
   for (const b of blobs) {
-    if (!isBulletinFile(b, host)) ignored += 1;
+    if (!isSweptFile(b, host)) ignored += 1;
     else if (!(b.uploadedAt instanceof Date) || Number.isNaN(b.uploadedAt.getTime()) || b.uploadedAt.getTime() > cutoff) tooNew += 1;
     else candidates.push(b);
   }

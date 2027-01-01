@@ -15,6 +15,7 @@ import { doneTitleClasses } from './ui/doneMoment';
 import { CommentLine } from './comments/CommentLine';
 import { StarButton } from './stars/StarButton';
 import { useTaskStar } from './stars/useTaskStar';
+import { FileMark } from './files/FileMark';
 import { DescriptionMark } from './richText/DescriptionMark';
 import { TaskTags } from './tags/TaskTags';
 import { PILL_BASE, PILL_PRIORITY, ROW_PRIORITY_EDGE } from './dashboard/dashClasses';
@@ -139,6 +140,7 @@ export function TaskItem({
                 {task.title}
                 <DescriptionMark text={task.description} className="ml-1.5 align-[-2px]" />
               </button>
+              <FileMark files={task.files} />
               {priorityChipColor && (
                 <span className={`${PILL_BASE} ${priorityChipColor}`}>
                   {task.priority}

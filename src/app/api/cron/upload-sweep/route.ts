@@ -2,8 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextRequest } from "next/server";
 import { del, list } from "@vercel/blob";
 import { uploadsReferencedPath } from "@/app/api/paths";
-import { UPLOAD_PATH_PREFIX, UPLOAD_SWEEP } from "@/app/contracts/bulletin";
-import { chunk, MAX_DELETES_PER_RUN, planSweep, sweepCandidates, sweepDeletes, type SweepBlob } from "@/lib/bulletin/uploadSweep";
+import { UPLOAD_SWEEP } from "@/app/contracts/bulletin";
+import { chunk, MAX_DELETES_PER_RUN, planSweep, SWEPT, sweepCandidates, sweepDeletes, type SweepBlob } from "@/lib/bulletin/uploadSweep";
 import { BACKEND_COLD_START_MS, noStoreJson } from "../../auth/session";
 import { blobConfigured, thisStoreHost } from "../../uploads/server";
 
@@ -21,14 +21,16 @@ function authorized(req: NextRequest): boolean {
   return given.length === want.length && timingSafeEqual(given, want);
 }
 
-async function listBulletin(): Promise<SweepBlob[]> {
+async function listUploads(): Promise<SweepBlob[]> {
   const out: SweepBlob[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const res = await list({ prefix: `${UPLOAD_PATH_PREFIX}/`, limit: 1000, cursor });
-    out.push(...res.blobs.map((b) => ({ url: b.url, pathname: b.pathname, size: b.size, uploadedAt: new Date(b.uploadedAt) })));
-    if (!res.hasMore || !res.cursor) break;
-    cursor = res.cursor;
+  for (const folder of SWEPT) {
+    let cursor: string | undefined;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const res = await list({ prefix: `${folder}/`, limit: 1000, cursor });
+      out.push(...res.blobs.map((b) => ({ url: b.url, pathname: b.pathname, size: b.size, uploadedAt: new Date(b.uploadedAt) })));
+      if (!res.hasMore || !res.cursor) break;
+      cursor = res.cursor;
+    }
   }
   return out;
 }
@@ -60,7 +62,7 @@ async function recordedUrls(urls: string[]): Promise<Set<string> | null> {
 }
 
 /**
- * OPS-11: deletes bulletin files that no upload record uses and that are older than a day. Vercel Cron calls it
+ * OPS-11: deletes bulletin images and (FEAT-31) task files that no record uses and that are older than a day. Vercel Cron calls it
  * once a day (vercel.json); the owner can call it too with the same secret. It deletes only when
  * UPLOAD_SWEEP_DELETE is "true", otherwise (or with ?dryRun=1) it only reports. CMS media in the same store is never
  * listed (other prefix). If the backend can't answer, nothing is deleted.
@@ -73,7 +75,7 @@ export async function GET(req: NextRequest) {
   const now = new Date();
   let blobs: SweepBlob[];
   try {
-    blobs = await listBulletin();
+    blobs = await listUploads();
   } catch (error) {
     console.error("Upload sweep: list failed:", error instanceof Error ? error.name : "unknown");
     return noStoreJson({ status: "error", message: "Couldn't list storage." }, 502);

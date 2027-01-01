@@ -44,7 +44,7 @@ const I: CommentPerson = { user_id: ME, username: "Lee", role: "member" };
 const at = (day: number, h = 9) => `2027-01-0${day}T0${h}:00:00.000Z`;
 
 const comment = (id: string, created_at: string, p: Partial<TaskComment> = {}): TaskComment => ({
-  id, user_id: "sam", username: "Sam", body: id, mentions: [], created_at, edited_at: null, previous_body: null, day_only: false, private: false, unread: false, ...p,
+  id, user_id: "sam", username: "Sam", body: id, mentions: [], created_at, edited_at: null, previous_body: null, day_only: false, private: false, unread: false, files: [], ...p,
 });
 const act = (id: string, created_at: string, p: Partial<TaskActivity> = {}): TaskActivity => ({ id, kind: "status", user_id: "sam", username: "Sam", from: "Pending", to: "Complete", created_at, ...p });
 const words = (p: Partial<TaskActivity>) => activityWords(act("a", at(5), p), ME, now, TZ)?.map((w) => w.text).join("");
@@ -83,7 +83,8 @@ describe("FEAT-29 text", () => {
   });
 
   it("the line under a task: who, one line of words, what is new", () => {
-    const c: CommentSummary = { count: 4, unread: 2, last: { id: "c", user_id: "ana", username: "Ana", body: "@Lee ready\nFriday?", mentions: [I], created_at: at(5) } };
+    const c: CommentSummary = { count: 4, unread: 2, last: { id: "c", user_id: "ana", username: "Ana", body: "@Lee ready\nFriday?", mentions: [I], created_at: at(5), files: 0 } };
+    expect(commentLine({ ...c, last: { ...c.last, body: "", files: 2 } }, ME, "Pricing").text).toBe("Added 2 files");
     expect(commentLine(c, ME, "Pricing")).toEqual({
       name: "Ana", text: "@You ready Friday?", unread: true, more: 1,
       label: "Comments on Pricing: 4 comments, 2 new. Ana: @You ready Friday?",
@@ -210,7 +211,7 @@ describe("FEAT-29 the query layer", () => {
   });
 
   it("opening a task clears its rows' new count, on every copy of a repeating one", () => {
-    const sum = { count: 2, unread: 1, last: { id: "c", user_id: "ana", username: "Ana", body: "x", mentions: [], created_at: at(5) } };
+    const sum = { count: 2, unread: 1, last: { id: "c", user_id: "ana", username: "Ana", body: "x", mentions: [], created_at: at(5), files: 0 } };
     const rows = [{ task_id: "t1", template_id: "R", comments: sum }, { task_id: "t2", template_id: "R", comments: sum }, { task_id: "t3", comments: sum }];
     expect(applyRead(rows, "t1", "R")!.map((r) => r.comments.unread)).toEqual([0, 0, 1]);
     const same = [{ task_id: "t9", comments: null }];

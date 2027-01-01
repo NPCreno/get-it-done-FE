@@ -1,3 +1,5 @@
+import { FILE_LINE } from "./fileLine";
+
 /**
  * FEAT-30: what rows, cards and the table say about a description, without the whole reader (`richText.ts`), so the
  * lists stay light.
@@ -39,6 +41,7 @@ export function descriptionStart(text: string, max = 100): string {
       code
         ? line.trim()
         : line
+            .replace(FILE_LINE, "")
             .replace(/^---\s*$/, "")
             .replace(CHECK, "")
             .replace(/^\s*(?:#{1,3}|[-*]|\d{1,4}[.)]|>) /, "")
@@ -52,3 +55,6 @@ export function descriptionStart(text: string, max = 100): string {
     .replace(/\s+/g, " ");
   return words.length > max ? `${words.slice(0, max).trimEnd()}…` : words;
 }
+
+/** FEAT-31: text besides the lines that only place a file (those have a sign of their own). */
+export const hasWords = (text: string) => text.split("\n").some((l) => l.trim() !== "" && !FILE_LINE.test(l));
