@@ -374,7 +374,11 @@ export type EditCommentRequest = z.infer<typeof EditCommentRequestSchema>;
 
 /** `POST /task-comments/task/:task_id`. `id` is made here, so a retry can't post twice. */
 export const AddCommentRequestSchema = EditCommentRequestSchema.extend({
+  /** May be empty when files go with it. */
+  body: z.string().trim().max(COMMENT_MAX),
   id: z.string().uuid(),
   scope: z.enum(COMMENT_SCOPES).optional(),
-});
+  /** FEAT-31: files already stored for it. */
+  files: z.array(z.uuid()).max(10).optional(),
+}).refine((c) => c.body !== "" || !!c.files?.length, { message: "Write something, or add a file." });
 export type AddCommentRequest = z.infer<typeof AddCommentRequestSchema>;

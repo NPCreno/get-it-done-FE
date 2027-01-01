@@ -21,7 +21,6 @@ export const COMMENT_COPY = {
   hintPersonal: "Enter to save · Shift+Enter new line",
   send: "Send",
   save: "Save",
-  filesSoon: "Files are coming soon",
   emptyTitle: "No comments yet",
   emptyPersonalTitle: "No notes yet",
   emptyPersonal: "Write down anything you want to remember about this task.",

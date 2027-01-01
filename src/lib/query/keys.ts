@@ -43,6 +43,8 @@ export function resourceOf(key: readonly unknown[]): string {
     if (a === "tags") return "tasks.tags";
     if (a === "tagged") return "tasks.tagged";
     if (a === "comments") return "tasks.comments";
+    if (a === "files") return "tasks.files";
+    if (a === "my-files") return "tasks.myFiles";
     return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
   }
   if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month", "review-month"].includes(a as string)) {
@@ -77,6 +79,10 @@ export const qk = {
   /** FEAT-29 a task's comments and history. Under `tasks`, so a change to the task adds its line. */
   commentsAll: (id: string) => [...u(id), "tasks", "comments"] as const,
   comments: (id: string, taskId: string) => [...u(id), "tasks", "comments", taskId] as const,
+  /** FEAT-31 a task's files, and everything I added. Under `tasks`: a task that goes takes its files along. */
+  filesAll: (id: string) => [...u(id), "tasks", "files"] as const,
+  files: (id: string, taskId: string) => [...u(id), "tasks", "files", taskId] as const,
+  myFiles: (id: string) => [...u(id), "tasks", "my-files"] as const,
   /** FEAT-23 my sort of every list. Not under `tasks`: a task change doesn't touch it. */
   taskSorts: (id: string) => [...u(id), "task-sorts"] as const,
   /** FEAT-27 how I left every table. Not under `tasks` either. */

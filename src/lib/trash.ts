@@ -4,7 +4,7 @@ import { shortDate } from "./whenLabel";
 /** FEAT-21: the Trash page's words. Pure, so tests pin them. */
 export const TRASH_COPY = {
   title: "Trash",
-  subtitle: "Deleted tasks, repeating tasks and projects stay here for 30 days, then they go for good.",
+  subtitle: "Deleted tasks, repeating tasks, projects and files stay here for 30 days, then they go for good.",
   emptyTitle: "Nothing in the trash",
   emptyBody: "When you delete a task or a project, it waits here for 30 days in case you want it back.",
   restore: "Restore",
@@ -19,6 +19,7 @@ const KIND_LABEL: Record<TrashKind, string> = {
   task: "Task",
   series: "Repeating task",
   project: "Project",
+  file: "File",
 };
 
 export function trashKindLabel(kind: TrashKind): string {

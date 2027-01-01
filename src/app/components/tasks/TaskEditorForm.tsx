@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 import TaskModal, { type SharedProjectOption } from "@/app/components/modals/taskModal";
 import { EditorStar, EditorStarNote } from "@/app/components/stars/EditorStar";
 import { EditorComments } from "@/app/components/comments/EditorComments";
+import { useUploadsFirst } from "@/app/components/files/UploadingDialog";
 import { useSharedProjects } from "@/lib/query/chat";
 import { useProjectsOverview } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
@@ -56,9 +57,11 @@ export default function TaskEditorForm({
 
   const { values, setFieldValue } = editor.formik;
   const description = useRef<DescriptionHandle>(null);
+  const uploading = useUploadsFirst(editor.task?.task_id, fromQuickAdd?.onCancel ?? editor.close);
   return (
+    <>
     <TaskModal
-      onClose={fromQuickAdd?.onCancel ?? editor.close}
+      onClose={uploading.close}
       onBack={fromQuickAdd?.onBack}
       formik={editor.formik}
       description={description}
@@ -96,5 +99,7 @@ export default function TaskEditorForm({
       isLoading={editor.isLoading}
       submitWaiting={editor.mode === "create" && assigneePending}
     />
+    {uploading.dialog}
+    </>
   );
 }

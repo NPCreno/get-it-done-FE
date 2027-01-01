@@ -25,6 +25,8 @@ export interface DescriptionHandle {
   /** Saves what is being written. False when it can't be left: someone else's text is in the way. */
   flush: () => Promise<boolean>;
   edit: () => void;
+  /** Changes the saved text while nobody writes it. False when that couldn't be saved. */
+  rewrite: (next: (text: string) => string) => Promise<boolean>;
 }
 
 export interface DescriptionSource {
@@ -53,9 +55,12 @@ export function useDescription({
   source,
   onChange,
   ref,
+  attach,
 }: {
   text: string;
   source: DescriptionSource | null;
+  /** FEAT-31: what the edit starts with instead; left like that, nothing is saved. */
+  attach?: (text: string) => string;
   onChange?: (text: string) => void;
   ref?: Ref<DescriptionHandle>;
 }) {
@@ -71,14 +76,14 @@ export function useDescription({
   });
   /** What the server has, as far as we know. */
   const server = useRef(text);
-  const now = useRef<{ text: string; base: string } | null>(null);
+  const now = useRef<{ text: string; base: string; from?: string } | null>(null);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const waiting = useRef(0);
   const leaving = useRef<Promise<Ended> | null>(null);
   const keys = useRef(0);
-  const live = useRef({ source, onChange, shown, editing, conflict });
+  const live = useRef({ source, onChange, shown, editing, conflict, attach });
   useLayoutEffect(() => {
-    live.current = { source, onChange, shown, editing, conflict };
+    live.current = { source, onChange, shown, editing, conflict, attach };
   });
 
   // The text changed elsewhere. While editing it is left to the save to find out.
@@ -122,7 +127,7 @@ export function useDescription({
     [inLine]
   );
 
-  const start = useCallback((from: { text: string; base: string }, caret: Editing["caret"] = null) => {
+  const start = useCallback((from: { text: string; base: string; from?: string }, caret: Editing["caret"] = null) => {
     now.current = { ...from };
     setDrafted(false);
     setFailed(false);
@@ -132,8 +137,10 @@ export function useDescription({
 
   const edit = useCallback(
     (caret: Editing["caret"] = null) => {
-      const { editing: on, shown: t } = live.current;
-      if (!on && !now.current) start({ text: t, base: t }, caret);
+      const { editing: on, shown: t, attach: withFiles } = live.current;
+      if (on || now.current) return;
+      const from = withFiles?.(t) ?? t;
+      start({ text: from, base: t, from }, caret);
     },
     [start]
   );
@@ -190,8 +197,8 @@ export function useDescription({
       if (open && mine === undefined) return Promise.resolve("conflict");
       const words = mine ?? at.text;
       const { base } = at;
-      if (!s || words === base) {
-        stop(words);
+      if (!s || words === base || words === at.from) {
+        stop(words === at.from ? base : words);
         return Promise.resolve("saved");
       }
       writeDraft(userId, s.id, { text: words, base });
@@ -230,6 +237,7 @@ export function useDescription({
     const before = at?.base ?? "";
     const after = at?.text ?? "";
     const { source: s } = live.current;
+    if (at?.from === after) return void finish();
     if (!at || (await finish()) !== "saved" || !s || before === after) return;
     s.toast?.success("Description saved", undefined, { label: "Undo", onAction: () => void undoTo(before, after) });
   }, [finish, undoTo]);
@@ -335,8 +343,16 @@ export function useDescription({
         return end !== "conflict";
       },
       edit: () => edit(),
+      rewrite: async (next) => {
+        if (now.current) return false;
+        const r = await change((saved) => {
+          const t = next(saved);
+          return t === saved ? null : t;
+        });
+        return r !== "failed";
+      },
     }),
-    [finish, edit]
+    [finish, edit, change]
   );
 
   return {

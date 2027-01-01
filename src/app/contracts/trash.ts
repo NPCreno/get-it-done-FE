@@ -5,7 +5,7 @@ import { z } from "zod";
  * `TRASH_DAYS`, then the BE removes it for good. Compared with the contract's `trash` section by a test.
  */
 export const TRASH_DAYS = 30;
-export const TRASH_KINDS = ["task", "series", "project"] as const;
+export const TRASH_KINDS = ["task", "series", "project", "file"] as const;
 export type TrashKind = (typeof TRASH_KINDS)[number];
 
 export const TrashItemSchema = z.object({

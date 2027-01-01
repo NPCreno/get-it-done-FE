@@ -62,9 +62,69 @@ export class DividerNode extends DecoratorNode<null> {
   }
 }
 export const $createDividerNode = () => new DividerNode();
+
+// --------------------------------------------------------------------- file
+
+export interface FileInText {
+  id: string;
+  alt: string;
+  small: boolean;
+}
+/** FEAT-31: a file's place. What is in it is drawn by React (`RichEditor`), which is told of it by `decorate`. */
+export class FileNode extends DecoratorNode<FileInText> {
+  __file: FileInText;
+  static getType(): string {
+    return "rt-file";
+  }
+  static clone(node: FileNode): FileNode {
+    return new FileNode(node.__file, node.__key);
+  }
+  static importJSON(json: SerializedLexicalNode & Partial<FileInText>): FileNode {
+    return $createFileNode({ id: String(json.id ?? ""), alt: String(json.alt ?? ""), small: json.small === true });
+  }
+  constructor(file: FileInText, key?: NodeKey) {
+    super(key);
+    this.__file = file;
+  }
+  exportJSON(): SerializedLexicalNode & FileInText {
+    return { ...this.getFile(), type: "rt-file", version: 1 };
+  }
+  createDOM(): HTMLElement {
+    const el = document.createElement("div");
+    el.className = "rt-file";
+    return el;
+  }
+  /** Somewhere else only its name means anything. */
+  exportDOM(): DOMExportOutput {
+    const el = document.createElement("p");
+    el.textContent = this.getFile().alt;
+    return { element: el };
+  }
+  updateDOM(): false {
+    return false;
+  }
+  isInline(): false {
+    return false;
+  }
+  getTextContent(): string {
+    return `${this.getFile().alt}\n`;
+  }
+  getFile(): FileInText {
+    return this.getLatest().__file;
+  }
+  setFile(by: Partial<FileInText>): void {
+    const node = this.getWritable();
+    node.__file = { ...node.__file, ...by };
+  }
+  decorate(): FileInText {
+    return this.getFile();
+  }
+}
+export const $createFileNode = (file: FileInText) => new FileNode(file);
+export const $isFileNode = (n: LexicalNode | null | undefined): n is FileNode => n instanceof FileNode;
 export const $isDividerNode = (n: LexicalNode | null | undefined): n is DividerNode => n instanceof DividerNode;
 
-export const RICH_NODES: Klass<LexicalNode>[] = [HeadingNode, QuoteNode, CodeNode, ListNode, ListItemNode, LinkNode, DividerNode];
+export const RICH_NODES: Klass<LexicalNode>[] = [HeadingNode, QuoteNode, CodeNode, ListNode, ListItemNode, LinkNode, DividerNode, FileNode];
 export const HEADING_TAGS = { 1: "h3", 2: "h4" } as const;
 /** How far lists nest. */
 export const LIST_DEPTH_MAX = 5;
@@ -145,6 +205,7 @@ export function $blockNodes(blocks: readonly Block[]): { nodes: LexicalNode[]; p
       node = quote.node;
     } else if (b.type === "h") node = put($createHeadingNode(HEADING_TAGS[b.level]), b.runs);
     else if (b.type === "hr") nodes.push((node = $createDividerNode()));
+    else if (b.type === "file") nodes.push((node = $createFileNode({ id: b.id, alt: b.alt, small: b.small })));
     else if (b.type === "code") {
       const code = $createCodeNode();
       b.text.split("\n").forEach((t, k) => code.append(...(k ? [$createLineBreakNode()] : []), ...(t ? [$createTextNode(t)] : [])));
@@ -161,7 +222,7 @@ export function $load(text: string): Placed[] {
   const root = $getRoot().clear();
   root.append(...nodes);
   // The caret needs a line to stand on.
-  if (root.isEmpty() || $isDividerNode(root.getLastChild())) root.append($createParagraphNode());
+  if (root.isEmpty() || !$isElementNode(root.getLastChild())) root.append($createParagraphNode());
   return placed;
 }
 
@@ -241,6 +302,7 @@ export function $readBlocks(): { blocks: Block[]; keys: NodeKey[] } {
   for (const n of $getRoot().getChildren()) {
     if ($isListNode(n)) list(n, 0);
     else if ($isDividerNode(n)) put({ type: "hr" }, n);
+    else if ($isFileNode(n)) put({ type: "file", ...n.getFile() }, n);
     else if ($isCodeNode(n)) put({ type: "code", text: n.getTextContent() }, n);
     else if ($isHeadingNode(n)) runLines(n).forEach((runs) => put({ type: "h", level: n.getTag() <= "h3" ? 1 : 2, runs }, n));
     else if ($isQuoteNode(n)) runLines(n).forEach((runs) => put({ type: "quote", runs }, n));

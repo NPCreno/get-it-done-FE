@@ -102,12 +102,12 @@ export function chatInvalidationsFor(event: ChatDataEvent, userId: string, proje
  * board and the dashboard widgets. Used by the assignee mutation and by the `tasks` SSE event.
  */
 export function tasksInvalidationsFor(userId: string, projectId: string): QueryKey[] {
-  return [qk.projectTasksOf(userId, projectId), qk.upcomingAll(userId), qk.starredAll(userId), qk.commentsAll(userId), qk.analytics(userId)];
+  return [qk.projectTasksOf(userId, projectId), qk.upcomingAll(userId), qk.starredAll(userId), qk.commentsAll(userId), qk.filesAll(userId), qk.analytics(userId)];
 }
 
 /** FEAT-29: someone else commented in a project: the open timelines and the rows that show its comments. */
 export function commentsInvalidationsFor(userId: string, projectId: string): QueryKey[] {
-  return [qk.commentsAll(userId), qk.projectTasksOf(userId, projectId), qk.upcomingAll(userId), qk.starredAll(userId)];
+  return [qk.commentsAll(userId), qk.filesAll(userId), qk.projectTasksOf(userId, projectId), qk.upcomingAll(userId), qk.starredAll(userId)];
 }
 
 /**

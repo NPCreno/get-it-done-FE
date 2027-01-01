@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CommentFileSchema, FileSummarySchema } from "./fileRows";
 import { API_TOKEN_RULES, ApiDate, Count, DateOnly, NullableText, OptionalText } from "./common";
 import {
   COMMENT_FILTERS,
@@ -64,6 +65,8 @@ const sharedTaskFields = {
   tags: z.array(z.string()).default([]),
   /** FEAT-29: how many comments, how many new to me, and the one to show (the newest, or a new one that mentions me). */
   comments: z.lazy(() => CommentSummarySchema).nullable().default(null),
+  /** FEAT-31: how many files, how many images, and the first image; null without any. */
+  files: FileSummarySchema.nullable().default(null),
 };
 
 /** FEAT-29 comments on a task. */
@@ -81,6 +84,8 @@ export const CommentSummarySchema = z.object({
     body: z.string(),
     mentions: z.array(CommentMentionSchema),
     created_at: ApiDate,
+    /** FEAT-31: how many files are with it. */
+    files: z.number().int().default(0),
   }),
 });
 export type CommentSummary = z.infer<typeof CommentSummarySchema>;
@@ -99,6 +104,7 @@ export const TaskCommentSchema = z.object({
   /** Written while nobody else was on the project: only I ever see it. */
   private: z.boolean(),
   unread: z.boolean(),
+  files: z.array(CommentFileSchema).default([]),
 });
 export type TaskComment = z.infer<typeof TaskCommentSchema>;
 

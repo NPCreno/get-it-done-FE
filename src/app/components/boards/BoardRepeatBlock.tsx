@@ -4,6 +4,8 @@ import { ChevronDown, Ellipsis } from "lucide-react";
 import { useSelectRow } from "@/app/components/bulk/SelectParts";
 import { useSelect } from "@/app/components/bulk/useBulkSelect";
 import { CommentCount } from "@/app/components/comments/CommentLine";
+import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
+import { FileMark } from "@/app/components/files/FileMark";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
@@ -181,6 +183,7 @@ function BoardRepeatRow({
               <span aria-label={`Subtasks ${subs}`}>{subs}</span>
             </>
           ) : null}
+          <FileMark files={task.files} />
           <TaskTags task={task} small />
           <CommentCount task={task} onOpenTask={actions.onEdit} />
         </div>
@@ -199,6 +202,7 @@ function BoardRepeatRow({
         {select.menu}
         <MenuItem onSelect={actions.onEdit}>Edit</MenuItem>
         <CommentsMenuItem task={task} onOpenTask={actions.onEdit} />
+        <AddFileMenuItem task={task as ITask} onOpenTask={actions.onEdit} />
         {canDeleteTask(task) ? (
           <>
             <MenuSeparator />

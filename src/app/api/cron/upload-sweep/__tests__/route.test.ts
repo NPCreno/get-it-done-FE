@@ -20,6 +20,10 @@ function req(auth?: string, query = "") {
   return new NextRequest(new URL(`/api/cron/upload-sweep${query}`, "https://example.test"), { headers });
 }
 
+/** The store gives only what is in the folder asked for. */
+const stored = (all: ReturnType<typeof file>[]) =>
+  blobMock.list.mockImplementation(async ({ prefix }: { prefix: string }) => ({ blobs: all.filter((b) => b.pathname.startsWith(prefix)), hasMore: false }));
+
 let fetchMock: ReturnType<typeof vi.fn>;
 const backendSays = (referenced: string[], status = 200) =>
   fetchMock.mockImplementation(async () => new Response(JSON.stringify({ status: "success", data: { referenced } }), { status }));
@@ -31,7 +35,7 @@ beforeEach(() => {
   vi.stubEnv("INTERNAL_API_SECRET", "internal");
   vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.example.test/api");
   vi.stubEnv("UPLOAD_SWEEP_DELETE", "");
-  blobMock.list.mockResolvedValue({ blobs: [KEPT, STRAY, YOUNG], hasMore: false });
+  stored([KEPT, STRAY, YOUNG]);
   blobMock.del.mockResolvedValue(undefined);
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
@@ -95,8 +99,17 @@ describe("upload sweep route (OPS-11)", () => {
     expect(blobMock.del).not.toHaveBeenCalled();
   });
 
+  it("FEAT-31: files of tasks are swept too, and the website's own media never", async () => {
+    vi.stubEnv("UPLOAD_SWEEP_DELETE", "true");
+    const lost = file("tasks/u1/lost.pdf");
+    stored([KEPT, lost, file("media/hero.webp")]);
+    const { body } = await run(req(`Bearer ${SECRET}`));
+    expect(body.data).toMatchObject({ scanned: 2, strays: 1, deleted: 1 });
+    expect(blobMock.del).toHaveBeenCalledWith([lost.url]);
+  });
+
   it("doesn't call the backend when nothing is old enough", async () => {
-    blobMock.list.mockResolvedValue({ blobs: [YOUNG], hasMore: false });
+    stored([YOUNG]);
     const { body } = await run(req(`Bearer ${SECRET}`));
     expect(body.data).toMatchObject({ strays: 0, tooNew: 1 });
     expect(fetchMock).not.toHaveBeenCalled();

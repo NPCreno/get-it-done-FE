@@ -1,15 +1,18 @@
 "use client";
-import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Ellipsis, KeyboardOff, Paperclip, Plus } from "lucide-react";
+import { Camera, Ellipsis, FolderOpen, Image as ImageIcon, KeyboardOff, Paperclip, Plus } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
 import { Input, fieldLabelClasses } from "@/app/components/ui/field";
 import { LAYER } from "@/app/components/ui/layers";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { ACCEPT, ACCEPT_IMAGES, filesText, pastedName } from "@/lib/files";
+import { pickFiles } from "@/lib/filesPanel";
 import { safeHref } from "@/lib/richText";
 import { cn } from "@/lib/utils";
 import { BUBBLE, FORMATS, INSERT, PHONE_MORE, PHONE_ROW, keyText, type FormatId } from "./formats";
-import { NO_SELECTION, createRichEditor, type RichEditorCore, type RichHost, type SelectionState } from "./richEditorCore";
+import { FilesContext, SAVE_FIRST } from "./filesSlot";
+import { NO_SELECTION, createRichEditor, type FileSpot, type RichEditorCore, type RichHost, type SelectionState } from "./richEditorCore";
 
 /** On everything that floats for the editor: a click there is not a click outside it. */
 export const RICH_POP = "data-rich-pop";
@@ -60,11 +63,37 @@ export default function RichEditor({ text, caret, label, placeholder, max, descr
   const [hidden, setHidden] = useState(false);
   const [insert, setInsert] = useState<{ slash: boolean; at: At } | null>(null);
   const [link, setLink] = useState<{ url: string; at: At } | null>(null);
-  const [note, setNote] = useState<"formats" | "image" | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
   const [size, setSize] = useState(text.length);
   const [full, setFull] = useState(false);
   const [empty, setEmpty] = useState(text === "");
   const [rect, setRect] = useState<DOMRect | null>(null);
+  const slot = useContext(FilesContext);
+  const files = slot === "unsaved" ? null : slot;
+  const [spots, setSpots] = useState<readonly FileSpot[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [drop, setDrop] = useState<{ top: number; count: number } | null>(null);
+
+  const addFiles = (list: readonly File[], at: number | null) => {
+    if (!list.length) return;
+    if (!files) return setNote(slot ? "unsaved" : "nofiles");
+    const now = new Date();
+    const added = files.add(
+      list.map((f) => {
+        const name = pastedName(f.name, now);
+        return name === f.name ? f : new File([f], name, { type: f.type });
+      })
+    );
+    if (added.length) core.current?.insertFiles(added, at);
+  };
+  /** The browser's picker takes the focus: the files go where the caret was. */
+  const pick = async (how: Parameters<typeof pickFiles>[0] = { accept: ACCEPT }) => {
+    if (!files) return setNote(slot ? "unsaved" : "nofiles");
+    core.current?.hold();
+    const list = await pickFiles(how);
+    if (list.length) addFiles(list, null);
+    else core.current?.focus();
+  };
 
   /** Where the selection is on the screen. */
   const selectionRect = (): DOMRect | null => {
@@ -96,6 +125,14 @@ export default function RichEditor({ text, caret, label, placeholder, max, descr
     onFocusBubble: () => bubble.current?.querySelector("button")?.focus(),
     onPasted: setNote,
     onLimit: () => setFull(true),
+    onFiles: addFiles,
+    onDropLine: (at) => setDrop(files ? at : null),
+    onFileNodes: setSpots,
+    onPicked: setPicked,
+    onAddFile: () => void pick(),
+    onOpenFile: (id) => files?.open(id),
+    onRemoveFile: (id) => files?.remove(id),
+    knows: (id) => files?.knows(id) ?? false,
   };
   const latest = useRef(host);
   useLayoutEffect(() => {
@@ -111,6 +148,24 @@ export default function RichEditor({ text, caret, label, placeholder, max, descr
       c.destroy();
     };
   }, []);
+  const inEditor = files?.editor;
+  useEffect(() => {
+    if (!inEditor) return;
+    inEditor.current = {
+      insert: (list, at) => core.current?.insertFiles(list, at),
+      takeOut: (id) => core.current?.takeOut(id) ?? (() => undefined),
+      pick: (id) => core.current?.pick(id),
+    };
+    return () => {
+      inEditor.current = null;
+    };
+  }, [inEditor]);
+  // A drag that left says nothing: it is over when it stops moving over the text.
+  useEffect(() => {
+    if (!drop) return;
+    const t = setTimeout(() => setDrop(null), 200);
+    return () => clearTimeout(t);
+  }, [drop]);
 
   // While a selection is dragged out, the bubble waits.
   useEffect(() => {
@@ -191,6 +246,15 @@ export default function RichEditor({ text, caret, label, placeholder, max, descr
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         />
+        {files ? spots.map((s) => createPortal(<files.Block {...s.file} edit={{ picked: picked === s.key, setSmall: (small) => core.current?.setFile(s.key, { small }) }} />, s.el, s.key)) : null}
+        {drop ? (
+          // 10 px: the text starts under the field's padding.
+          <div aria-hidden="true" style={{ top: drop.top + 10 }} className="pointer-events-none absolute inset-x-2 z-[2] h-[3px] -translate-y-1/2 rounded-full bg-[var(--text-primary)]">
+            <span className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-[var(--text-primary)] px-2.5 py-0.5 text-xs font-bold leading-4 text-[var(--surface-raised)]">
+              Drop here · {filesText(drop.count)}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-1 flex min-h-9 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-5 text-secondary">
@@ -212,9 +276,19 @@ export default function RichEditor({ text, caret, label, placeholder, max, descr
             <span aria-hidden="true" className="min-w-0 flex-1 truncate">
               Select text to format · <Typed>- </Typed> <Typed>[] </Typed> <Typed># </Typed>
             </span>
-            <button type="button" disabled title="Attach (coming soon)" aria-label="Attach (coming soon)" className="ml-auto grid size-9 place-items-center rounded-control opacity-45">
-              <Paperclip aria-hidden="true" strokeWidth={2} className="size-4" />
-            </button>
+            {slot ? (
+              <button
+                type="button"
+                title={files ? `Add a file (${ADD_KEYS})` : SAVE_FIRST}
+                aria-label={files ? "Add a file" : `Add a file. ${SAVE_FIRST}`}
+                aria-disabled={!files}
+                {...keepFocus}
+                onClick={() => void pick()}
+                className={cn("relative ml-auto grid size-9 place-items-center rounded-control before:absolute before:-inset-1 before:content-[''] hover:bg-surface-sunken hover:text-primary aria-disabled:opacity-45", FOCUS)}
+              >
+                <Paperclip aria-hidden="true" strokeWidth={2} className="size-4" />
+              </button>
+            ) : null}
           </>
         )}
         {left <= COUNT_FROM ? (
@@ -228,8 +302,8 @@ export default function RichEditor({ text, caret, label, placeholder, max, descr
       </div>
       {note ? (
         <div role="status" className="flex min-h-9 flex-wrap items-center gap-x-2 text-[13px] leading-5 text-secondary">
-          {note === "image" ? (
-            <span>Images come with Attachments. That is on its way.</span>
+          {note !== "formats" ? (
+            <span>{NOTES[note]}</span>
           ) : (
             <>
               <span>Pasted with basic formatting</span>
@@ -278,6 +352,8 @@ export default function RichEditor({ text, caret, label, placeholder, max, descr
         ? pop(
             <InsertMenu
               at={insert.at}
+              file={slot ? { off: !files } : null}
+              onFile={() => closeTo(() => void (core.current?.focus(), pick()))}
               onPick={(id) => closeTo(() => core.current?.apply(id))}
               onClose={(typed) => closeTo(insert.slash ? () => core.current?.type(`/${typed ?? ""}`) : undefined)}
               onLeave={() => setInsert(null)}
@@ -286,14 +362,23 @@ export default function RichEditor({ text, caret, label, placeholder, max, descr
         : null}
       {link ? pop(<LinkBox at={link.at} url={link.url} onSave={(url) => closeTo(() => core.current?.setLink(url))} onClose={() => closeTo()} />) : null}
       {touch ? (
-        <PhoneTools root={root} focused={focused || !!link} active={sel.formats} tick={size} apply={apply} portal={pop} onHide={() => root.current?.blur()} />
+        <PhoneTools root={root} focused={focused || !!link} active={sel.formats} tick={size} apply={apply} add={slot ? { title: files?.title ?? null, pick: (how) => void pick(how) } : null} portal={pop} onHide={() => root.current?.blur()} />
       ) : null}
     </div>
   );
 }
 
+type Note = "formats" | "image" | "nofiles" | "unsaved";
+const NOTES: Record<Exclude<Note, "formats">, string> = {
+  image: "Images on web pages can't be pasted. Save the image, then add it.",
+  nofiles: "Files can be added to a task, not here.",
+  unsaved: SAVE_FIRST,
+};
+const ADD_KEYS = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘⇧U" : "Ctrl+Shift+U";
 const COUNT_FROM = 1000;
 const INSERT_HEIGHT = 40 * (INSERT.length + 1) + 10;
+
+const FILE_LABEL = "Image or file";
 
 const Typed = ({ children }: { children: string }) => <code className="rounded-[5px] bg-surface-sunken px-1 font-mono text-xs">{children.trim()}</code>;
 
@@ -388,7 +473,7 @@ function Bubble({
 
 // -------------------------------------------------------------- insert menu
 
-function InsertMenu({ at, onPick, onClose, onLeave }: { at: At; onPick: (id: FormatId) => void; onClose: (typed?: string) => void; onLeave: () => void }) {
+function InsertMenu({ at, file, onFile, onPick, onClose, onLeave }: { at: At; /** Null where there are no files. */ file: { off: boolean } | null; onFile: () => void; onPick: (id: FormatId) => void; onClose: (typed?: string) => void; onLeave: () => void }) {
   const menu = useRef<HTMLDivElement>(null);
   useEffect(() => menu.current?.querySelector("button")?.focus(), []);
   useOutside(menu, onLeave);
@@ -406,7 +491,7 @@ function InsertMenu({ at, onPick, onClose, onLeave }: { at: At; onPick: (id: For
     } else if (e.key.length === 1 && (e.key !== " " || typed.current) && !e.ctrlKey && !e.metaKey) {
       typed.current += e.key;
       const words = ` ${typed.current.toLowerCase()}`;
-      const found = INSERT.findIndex((id) => ` ${FORMATS[id].label.toLowerCase()}`.includes(words));
+      const found = [...INSERT.map((id) => FORMATS[id].label), ...(file && !file.off ? [FILE_LABEL] : [])].findIndex((l) => ` ${l.toLowerCase()}`.includes(words));
       if (found >= 0) items[found].focus();
       // Written on: it was only a slash.
       else onClose(typed.current);
@@ -443,10 +528,23 @@ function InsertMenu({ at, onPick, onClose, onLeave }: { at: At; onPick: (id: For
           </button>
         );
       })}
-      <button type="button" role="menuitem" disabled className="flex min-h-10 w-full items-center gap-3 rounded-control px-3 text-left text-sm leading-5 opacity-45">
-        <Paperclip aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" />
-        Image or file · soon
-      </button>
+      {file ? (
+        <button
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          disabled={file.off}
+          onClick={onFile}
+          className={cn("flex min-h-10 w-full items-center gap-3 rounded-control px-3 py-1 text-left text-sm leading-5 hover:bg-surface-sunken focus:bg-surface-sunken disabled:text-secondary", FOCUS, "focus-visible:-outline-offset-2")}
+        >
+          <Paperclip aria-hidden="true" strokeWidth={2} className="size-4 shrink-0 text-secondary" />
+          <span className="flex-1">
+            {FILE_LABEL}
+            {file.off ? <span className="block text-xs leading-4">{SAVE_FIRST}</span> : null}
+          </span>
+          {file.off ? null : <kbd className="font-body text-xs text-secondary">{ADD_KEYS}</kbd>}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -563,12 +661,35 @@ function useKeyboardTop(): number {
   return covered;
 }
 
+/** From the camera, the photos or the files of the phone. */
+function AddSheet({ title, onPick }: { title: string | null; onPick: (how: Parameters<typeof pickFiles>[0]) => void }) {
+  if (title === null) return <p className="border-b border-border px-4 py-3 text-sm leading-5 text-secondary">{SAVE_FIRST}</p>;
+  const name = `Add to “${title}”`;
+  const from = [
+    { label: "Take photo", icon: Camera, how: { accept: ACCEPT_IMAGES, capture: "environment" } },
+    { label: "Photo library", icon: ImageIcon, how: { accept: ACCEPT_IMAGES } },
+    { label: "Choose file", icon: FolderOpen, how: { accept: ACCEPT } },
+  ] as const;
+  return (
+    <div role="group" aria-label={name} className="border-b border-border p-2">
+      <p className="truncate px-3 py-1 text-[13px] font-bold leading-5">{name}</p>
+      {from.map(({ label, icon: Icon, how }) => (
+        <button key={label} type="button" onClick={() => onPick(how)} className="flex min-h-12 w-full items-center gap-3 rounded-control px-3 text-left text-[15px] leading-5 active:bg-surface-sunken">
+          <Icon aria-hidden="true" strokeWidth={2} className="size-5 shrink-0 text-secondary" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function PhoneTools({
   root,
   focused,
   active,
   tick,
   apply,
+  add,
   portal,
   onHide,
 }: {
@@ -578,11 +699,13 @@ function PhoneTools({
   /** Changes as the text does: the caret may have moved. */
   tick: number;
   apply: (id: FormatId) => void;
+  /** Null where there are no files. */
+  add: { title: string | null; pick: (how: Parameters<typeof pickFiles>[0]) => void } | null;
   portal: (node: ReactNode) => ReactNode;
   onHide: () => void;
 }) {
   const bottom = useKeyboardTop();
-  const [more, setMore] = useState(false);
+  const [more, setMore] = useState<"formats" | "file" | null>(null);
 
   // The line being written stays 16 px above the row.
   useEffect(() => {
@@ -629,7 +752,16 @@ function PhoneTools({
           style={{ bottom }}
           className={cn("fixed inset-x-0 border-t border-border bg-surface-raised text-primary shadow-overlay", LAYER.popover, !bottom && "pb-[env(safe-area-inset-bottom)]")}
         >
-          {more ? (
+          {more === "file" && add ? (
+            <AddSheet
+              title={add.title}
+              onPick={(how) => {
+                setMore(null);
+                add.pick(how);
+              }}
+            />
+          ) : null}
+          {more === "formats" ? (
             <div role="group" aria-label="More formats" className="grid grid-cols-4 gap-1 border-b border-border p-2">
               {PHONE_MORE.map((id) => {
                 const { icon: Icon, label, short } = FORMATS[id];
@@ -639,7 +771,7 @@ function PhoneTools({
                     type="button"
                     aria-pressed={active.has(id)}
                     onClick={() => {
-                      setMore(false);
+                      setMore(null);
                       apply(id);
                     }}
                     className={cn("flex min-h-16 flex-col items-center justify-center gap-1 rounded-control text-xs leading-4", active.has(id) && "bg-accent-subtle text-accent-text")}
@@ -649,10 +781,6 @@ function PhoneTools({
                   </button>
                 );
               })}
-              <button type="button" disabled className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-control text-xs leading-4 opacity-45">
-                <Paperclip aria-hidden="true" strokeWidth={2} className="size-5" />
-                File · soon
-              </button>
             </div>
           ) : null}
           <div role="toolbar" aria-label="Format" className="flex items-center gap-0.5 overflow-x-auto px-1 py-1">
@@ -661,12 +789,23 @@ function PhoneTools({
                 {group.map(tool)}
               </div>
             ))}
+            {add ? (
+              <button
+                type="button"
+                aria-label="Add a file"
+                aria-expanded={more === "file"}
+                onClick={() => setMore((m) => (m === "file" ? null : "file"))}
+                className={cn("grid size-11 shrink-0 place-items-center rounded-control border-l border-border", more === "file" && "bg-surface-sunken")}
+              >
+                <Paperclip aria-hidden="true" strokeWidth={2} className="size-5" />
+              </button>
+            ) : null}
             <button
               type="button"
               aria-label="More formats"
-              aria-expanded={more}
-              onClick={() => setMore((m) => !m)}
-              className={cn("ml-auto grid size-11 shrink-0 place-items-center rounded-control", more && "bg-surface-sunken")}
+              aria-expanded={more === "formats"}
+              onClick={() => setMore((m) => (m === "formats" ? null : "formats"))}
+              className={cn("ml-auto grid size-11 shrink-0 place-items-center rounded-control", more === "formats" && "bg-surface-sunken")}
             >
               <Ellipsis aria-hidden="true" strokeWidth={2.25} className="size-5" />
             </button>

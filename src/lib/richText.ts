@@ -1,3 +1,5 @@
+import { FILE_LINE, readFileLine, writeFileLine } from "./fileLine";
+
 /**
  * FEAT-30: the Markdown a description is stored as, read into blocks and written back. Only the 13 formats of the
  * design exist here; anything else is plain text, and one newline is a new line, so an old plain description reads
@@ -22,6 +24,8 @@ export type Block = (
   | { type: "li"; kind: ListKind; depth: number; checked: boolean; start: number; runs: Run[] }
   | { type: "code"; text: string }
   | { type: "hr" }
+  /** FEAT-31: a file of the task; `alt` is its words, its name to begin with. */
+  | { type: "file"; id: string; alt: string; small: boolean }
 ) & {
   /** The line it starts on in the text (for a tick while reading). */
   line?: number;
@@ -331,6 +335,11 @@ export function parseRich(text: string): Block[] {
     else if (number) item(line, number[1], "ol", number[3], false, Number(number[2]));
     if (check || bullet || number) continue;
     levels = [];
+    const file = readFileLine(s);
+    if (file) {
+      out.push({ type: "file", ...file, line });
+      continue;
+    }
     const fence = FENCE.exec(s);
     const end = fence ? lines.findIndex((l, k) => k > i && /^`+\s*$/.test(l) && l.trim().length >= fence[1].length) : -1;
     const heading = HEADING.exec(s);
@@ -350,7 +359,7 @@ export function parseRich(text: string): Block[] {
 function plainLine(s: string): string {
   const number = NUMBER.exec(s);
   if (number) return `${number[1]}${number[2]}\\${s.slice(number[1].length + number[2].length)}`;
-  if ([HR, HEADING, CHECK, BULLET, QUOTE, FENCE].some((r) => r.test(s))) return s.replace(/^\s*/, "$&\\");
+  if ([HR, HEADING, CHECK, BULLET, QUOTE, FENCE, FILE_LINE].some((r) => r.test(s))) return s.replace(/^\s*/, "$&\\");
   return s;
 }
 
@@ -364,6 +373,7 @@ export function writeRich(blocks: readonly Block[]): string {
     else if (b.type === "h") out.push(`${b.level === 1 ? "#" : "##"} ${writeInline(b.runs)}`);
     else if (b.type === "quote") out.push(`> ${writeInline(b.runs)}`.trimEnd());
     else if (b.type === "hr") out.push("---");
+    else if (b.type === "file") out.push(writeFileLine(b));
     else if (b.type === "code") {
       const longest = Math.max(2, ...(b.text.match(/^`+\s*$/gm) ?? []).map((t) => t.trim().length));
       const fence = "`".repeat(longest + 1);
@@ -401,7 +411,7 @@ export function richSummary(blocks: readonly Block[]): string {
 /** The words without the formatting, on one line, cut at `max`. */
 export function richPreview(text: string, max = 100): string {
   const words = parseRich(text.slice(0, max * 6))
-    .map((b) => (b.type === "hr" ? "" : b.type === "code" ? b.text : textOf(b.runs)).trim())
+    .map((b) => (b.type === "hr" || b.type === "file" ? "" : b.type === "code" ? b.text : textOf(b.runs)).trim())
     .filter(Boolean)
     .join(" · ")
     .replace(/\s+/g, " ");

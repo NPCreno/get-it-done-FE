@@ -137,6 +137,19 @@ export function adminPolicy(ctx: Pick<CspContext, "dev">): string {
 /** CMS data and files (`/cms-api`, `/cms-media`): nothing in them may run or load anything. */
 export const LOCKED_POLICY = serialize({ "default-src": ["'none'"], "frame-ancestors": ["'self'"], sandbox: [] });
 
+/**
+ * FEAT-31 a task's file opened on its own: nothing in it may load or run anything here. Not sandboxed: the browser's PDF
+ * viewer doesn't start in a sandbox (it has its own).
+ */
+export const FILE_POLICY = serialize({
+  "default-src": ["'none'"],
+  "img-src": ["'self'"],
+  "media-src": ["'self'"],
+  "style-src": ["'unsafe-inline'"],
+  "object-src": ["'self'"],
+  "frame-ancestors": ["'none'"],
+});
+
 function flag(value: string | undefined): boolean {
   return value?.trim().toLowerCase() === "true";
 }
@@ -152,6 +165,9 @@ export function cspFor(pathname: string, nonce: string, env: Env = process.env):
   const under = (route: string) => pathname === route || pathname.startsWith(`${route}/`);
   if (under("/cms-api") || under("/cms-media")) {
     return { name: "Content-Security-Policy", value: LOCKED_POLICY, nonced: false };
+  }
+  if (/^\/api\/files\/[0-9a-f-]{36}$/i.test(pathname)) {
+    return { name: "Content-Security-Policy", value: FILE_POLICY, nonced: false };
   }
   if (under("/admin")) {
     return { name: "Content-Security-Policy-Report-Only", value: adminPolicy(ctx), nonced: false };

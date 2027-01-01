@@ -10,6 +10,8 @@ import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { CommentLine } from "@/app/components/comments/CommentLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
+import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
+import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
@@ -87,6 +89,7 @@ export function OpenTaskRow({
         <p data-row-title="" className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
         <div className={META}>
           <DescriptionMark text={task.description} />
+          <FileMark files={task.files} />
           <span className="inline-flex items-center gap-1">
             {when.late ? <Clock aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" /> : null}
             {when.text}
@@ -108,6 +111,7 @@ export function OpenTaskRow({
         {select.menu}
         <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
         <CommentsMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
+        <AddFileMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
         <MenuItem onSelect={() => actions.onFocus(task)}>Focus on this task</MenuItem>
         {actions.onAssign ? <MenuItem onSelect={() => actions.onAssign?.(task)}>Assign</MenuItem> : null}
         {sortRow.move && (sortRow.move.up || sortRow.move.down) ? (
@@ -151,6 +155,7 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
         <p className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
         <div className={META}>
           <DescriptionMark text={task.description} />
+          <FileMark files={task.files} />
           <span className="inline-flex items-center gap-1">{doneLabel(task.completedAt, now)}</span>
           {/* FEAT-25: a repeat that ended after N times. */}
           {ended ? <span>finished {progressText(ended)}</span> : null}

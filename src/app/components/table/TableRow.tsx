@@ -19,6 +19,8 @@ import { BULK_COPY } from "@/lib/bulkSelect";
 import { descriptionSays, descriptionStart } from "@/lib/descriptionMark";
 import { TABLE_COPY, assigneeName, dueText, repeatCell, subtaskCount, type Col, type TableCtx } from "@/lib/tableView";
 import { tagsOfRow } from "@/lib/tags";
+import { FileMark } from "@/app/components/files/FileMark";
+import { summarySays } from "@/lib/fileLine";
 import { cn } from "@/lib/utils";
 import { PriorityPill } from "./PriorityPill";
 import { ProjectDot } from "./TableEditors";
@@ -264,6 +266,8 @@ function cellLabel(t: ITask, c: Col, ctx: TableCtx, me: string, lock: string | n
       return say(repeatCell(t, localToday(ctx)));
     case "comments":
       return say(t.comments ? commentCount(t.comments) : null);
+    case "files":
+      return say(t.files?.count ? summarySays(t.files) : null);
     case "description":
       return say(t.description ? `${descriptionSays(t.description)}: ${descriptionStart(t.description)}` : null);
   }
@@ -344,6 +348,8 @@ function CellValue({ task, col, ctx, me, colors }: { task: ITask; col: TableColu
           <span className={cn("truncate tabular-nums", task.comments.unread ? "font-bold" : "text-secondary")}>{commentCount(task.comments)}</span>
         </>
       ) : null;
+    case "files":
+      return <FileMark files={task.files} />;
     case "description":
       return task.description ? (
         <FileText aria-hidden="true" strokeWidth={2} className="size-4 shrink-0 text-secondary" />

@@ -5,6 +5,7 @@ import {
   $createTextNode,
   $getNearestNodeFromDOMNode,
   $getNodeByKey,
+  $getRoot,
   $getSelection,
   $insertNodes,
   $isElementNode,
@@ -24,9 +25,12 @@ import {
   INDENT_CONTENT_COMMAND,
   INSERT_LINE_BREAK_COMMAND,
   INSERT_PARAGRAPH_COMMAND,
+  KEY_ARROW_DOWN_COMMAND,
+  KEY_ARROW_UP_COMMAND,
   KEY_BACKSPACE_COMMAND,
   KEY_DELETE_COMMAND,
   KEY_DOWN_COMMAND,
+  KEY_ENTER_COMMAND,
   KEY_ESCAPE_COMMAND,
   KEY_TAB_COMMAND,
   OUTDENT_CONTENT_COMMAND,
@@ -62,7 +66,7 @@ import { $setBlocksType } from "@lexical/selection";
 import { hasFormats, htmlToRich, type HtmlNode } from "@/lib/htmlToRich";
 import { isUrl, parseRich, safeHref, writeRich, type Block } from "@/lib/richText";
 import { formatOfKey, lineShortcut, type FormatId } from "./formats";
-import { $blockNodes, $createDividerNode, $isDividerNode, $load, $placeCaret, $readBlocks, $readText, HEADING_TAGS, LIST_DEPTH_MAX, RICH_NODES } from "./lexicalDoc";
+import { $blockNodes, $createDividerNode, $createFileNode, $isDividerNode, $isFileNode, FileNode, type FileInText, $load, $placeCaret, $readBlocks, $readText, HEADING_TAGS, LIST_DEPTH_MAX, RICH_NODES } from "./lexicalDoc";
 
 const NAMESPACE = "gid-description";
 
@@ -77,6 +81,13 @@ export interface SelectionState {
 }
 export const NO_SELECTION: SelectionState = { selected: false, formats: new Set(), link: null, checks: 0 };
 
+/** FEAT-31: a file's block in the text, for React to draw in. */
+export interface FileSpot {
+  key: NodeKey;
+  file: FileInText;
+  el: HTMLElement;
+}
+
 export interface RichHost {
   /** The text after a change, as it is saved. */
   onText: (text: string) => void;
@@ -86,9 +97,24 @@ export interface RichHost {
   /** `/` at the start of a line. */
   onSlash: () => void;
   onFocusBubble: () => void;
-  /** Pasted with formats (they can be taken back), or a picture was refused. */
+  /** Pasted with formats (they can be taken back), or a web page's picture was left out. */
   onPasted: (what: "formats" | "image") => void;
   onLimit: () => void;
+  /** FEAT-31: pasted, or dropped after the block `at`. */
+  onFiles: (files: File[], at: number | null) => void;
+  /** Files are held over the text: they would go after the block `at`, `top` px from its top. */
+  onDropLine: (at: { top: number; count: number } | null) => void;
+  /** The files in the text now, by their nodes' keys, and the one that is selected. */
+  onFileNodes: (nodes: FileSpot[]) => void;
+  onPicked: (key: NodeKey | null) => void;
+  /** ⌘⇧U */
+  onAddFile: () => void;
+  /** Enter on a selected file. */
+  onOpenFile: (id: string) => void;
+  /** Backspace on a selected file. */
+  onRemoveFile: (id: string) => void;
+  /** Is it a file of this task? One pasted from another task is not. */
+  knows: (id: string) => boolean;
 }
 
 export interface RichEditorCore {
@@ -104,6 +130,13 @@ export interface RichEditorCore {
   pastePlain: () => void;
   /** The text now, and the lines of it that the selected checklist items are. */
   selectedChecks: () => { text: string; lines: number[] };
+  /** FEAT-31: after the block `at`, or at the caret. */
+  insertFiles: (files: readonly { id: string; name: string }[], at?: number | null) => void;
+  setFile: (key: NodeKey, by: Partial<FileInText>) => void;
+  /** Takes a file's block out; the answer puts it back where it was. */
+  takeOut: (id: string) => () => void;
+  /** Selects a file's block. */
+  pick: (id: string) => void;
   destroy: () => void;
 }
 
@@ -229,11 +262,68 @@ function $apply(editor: LexicalEditor, id: FormatId): void {
     );
 }
 
+/** The block of the text a node is in. */
+function $topOf(node: LexicalNode): LexicalNode {
+  let top = node;
+  while (top.getParent()?.getParent()) top = top.getParentOrThrow();
+  return top;
+}
+
+function $pick(node: LexicalNode): void {
+  const s = $createNodeSelection();
+  s.add(node.getKey());
+  $setSelection(s);
+}
+
+/** The one block that is selected as a whole. */
+function $picked(): LexicalNode | null {
+  const s = $getSelection();
+  const nodes = $isNodeSelection(s) ? s.getNodes() : [];
+  return nodes.length === 1 && ($isFileNode(nodes[0]) || $isDividerNode(nodes[0])) ? nodes[0] : null;
+}
+
+/** To the block before or after: into its words, or onto it. There is always a line to stand on. */
+function $step(from: LexicalNode, by: 1 | -1): void {
+  let to = by > 0 ? from.getNextSibling() : from.getPreviousSibling();
+  if (!to) {
+    to = $createParagraphNode();
+    if (by > 0) from.insertAfter(to);
+    else from.insertBefore(to);
+  }
+  if (!$isElementNode(to)) $pick(to);
+  else if (by > 0) to.selectStart();
+  else to.selectEnd();
+}
+
+/** FEAT-31: where files go: after the line the caret is on (in its place when it is empty), or after the block `at`. */
+function $putFiles(files: readonly { id: string; name: string }[], at: number | null): void {
+  const nodes = files.map((f) => $createFileNode({ id: f.id, alt: f.name, small: false }));
+  if (!nodes.length) return;
+  const root = $getRoot();
+  const s = $getSelection();
+  const on = at !== null ? null : $isRangeSelection(s) ? $topOf(s.anchor.getNode()) : ($picked() ?? root.getLastChild());
+  let after: LexicalNode | null = at !== null ? (at < 0 ? null : root.getChildAtIndex(Math.min(at, root.getChildrenSize() - 1))) : on;
+  const instead = on && $isElementNode(on) && on.getType() === "paragraph" && on.getTextContent().trim() === "" ? on : null;
+  for (const n of nodes) {
+    if (after) after.insertAfter(n);
+    else if (root.getFirstChild()) root.getFirstChildOrThrow().insertBefore(n);
+    else root.append(n);
+    after = n;
+  }
+  const last = nodes[nodes.length - 1];
+  let next = last.getNextSibling();
+  if (!next || !$isElementNode(next)) {
+    next = $createParagraphNode();
+    last.insertAfter(next);
+  }
+  instead?.remove();
+  (next as ElementNode).selectStart();
+}
+
 /** After the line, or in its place when it is empty; the caret goes to the line under it. */
 function $putDivider(block: ElementNode | null): void {
   if (!block) return;
-  let top: LexicalNode = block;
-  while (top.getParent()?.getParent()) top = top.getParentOrThrow();
+  const top = $topOf(block);
   const divider = $createDividerNode();
   if (block.getTextContent().trim() === "" && top.is(block)) top.replace(divider);
   else top.insertAfter(divider);
@@ -287,13 +377,34 @@ const onlyWords = (text: string): Block[] =>
 function $insertBlocks(blocks: readonly Block[]): void {
   const s = $getSelection();
   if ($isRangeSelection(s) && $inCode()) {
-    s.insertRawText(blocks.map((b) => (b.type === "code" ? b.text : b.type === "hr" ? "---" : b.runs.map((r) => r.text).join(""))).join("\n"));
+    s.insertRawText(blocks.map((b) => (b.type === "code" ? b.text : b.type === "hr" ? "---" : b.type === "file" ? b.alt : b.runs.map((r) => r.text).join(""))).join("\n"));
     return;
   }
   const { nodes } = $blockNodes(blocks);
   // One line goes into the line the caret is on.
   if (nodes.length === 1 && blocks[0].type === "p" && $isElementNode(nodes[0])) $insertNodes(nodes[0].getChildren());
   else $insertNodes(nodes);
+}
+
+/** The gap between two blocks nearest to `y`: after which block (-1: before all), and how far down the text it is. */
+function gapAt(root: HTMLElement, y: number): { at: number; top: number } {
+  const from = root.getBoundingClientRect().top;
+  const boxes = [...root.children].map((el) => el.getBoundingClientRect());
+  const at = boxes.filter((b) => y > b.top + b.height / 2).length - 1;
+  const above = boxes[at];
+  const below = boxes[at + 1];
+  return { at, top: (above && below ? (above.bottom + below.top) / 2 : above ? above.bottom + 2 : below ? below.top - 3 : from) - from };
+}
+
+/** Is the caret on the last (or first) line of its block? */
+function onEdgeLine(block: HTMLElement | null, by: 1 | -1): boolean {
+  const s = window.getSelection();
+  if (!block || !s?.rangeCount) return false;
+  const caret = s.getRangeAt(0).getClientRects()[0];
+  // An empty line has no box of its own.
+  if (!caret) return true;
+  const box = block.getBoundingClientRect();
+  return by > 0 ? box.bottom - caret.bottom < caret.height : caret.top - box.top < caret.height;
 }
 
 export function createRichEditor(
@@ -345,6 +456,8 @@ export function createRichEditor(
         // A divider is picked as a whole.
         root.querySelectorAll(".rt-hr.rt-picked").forEach((el) => el.classList.remove("rt-picked"));
         if ($isNodeSelection(s)) s.getNodes().forEach((n) => $isDividerNode(n) && editor.getElementByKey(n.getKey())?.classList.add("rt-picked"));
+        const one = $picked();
+        host().onPicked($isFileNode(one) ? one.getKey() : null);
         host().onSelection($state());
       });
       // One more character at the caret, and it is a space: the line may just have become something.
@@ -358,6 +471,19 @@ export function createRichEditor(
       });
       const before = typed && prevEditorState.read(() => $getNodeByKey(typed.key)?.getTextContentSize());
       if (typed && before === typed.size - 1 && typed.offset <= 7) typedShortcut(editor, typed.key, typed.offset);
+    }),
+
+    // FEAT-31: React draws what is in a file's block.
+    editor.registerDecoratorListener<FileInText | null>((all) =>
+      host().onFileNodes(
+        Object.entries(all).flatMap(([key, file]) => {
+          const el = file && editor.getElementByKey(key);
+          return el ? [{ key, file, el }] : [];
+        })
+      )
+    ),
+    editor.registerNodeTransform(FileNode, (n) => {
+      if (!host().knows(n.getFile().id)) n.remove();
     }),
 
     registerHistory(editor, createEmptyHistoryState(), 400),
@@ -382,7 +508,10 @@ export function createRichEditor(
         if (id === "link") host().onLink();
         else if (id) $apply(editor, id);
         if (id) return stopIt();
-        if (mod && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "u") return stopIt();
+        if (mod && !e.altKey && e.key.toLowerCase() === "u") {
+          if (e.shiftKey) host().onAddFile();
+          return stopIt();
+        }
         if (e.altKey && e.key === "F10") {
           host().onFocusBubble();
           return stopIt();
@@ -438,12 +567,11 @@ export function createRichEditor(
     editor.registerCommand(
       CLICK_COMMAND,
       (e) => {
-        if (!(e.target instanceof HTMLHRElement)) return false;
-        const node = $getNearestNodeFromDOMNode(e.target);
+        const file = e.target instanceof Element ? e.target.closest(".rt-file") : null;
+        const el = file ?? (e.target instanceof HTMLHRElement ? e.target : null);
+        const node = el && $getNearestNodeFromDOMNode(el);
         if (!node) return false;
-        const s = $createNodeSelection();
-        s.add(node.getKey());
-        $setSelection(s);
+        $pick(node);
         return true;
       },
       COMMAND_PRIORITY_HIGH
@@ -453,7 +581,25 @@ export function createRichEditor(
         command,
         (e) => {
           const s = $getSelection();
-          if (!$isNodeSelection(s)) return false;
+          if (!$isNodeSelection(s)) {
+            // Next to a file, the first press selects it: it is never gone by accident.
+            if (!$isRangeSelection(s) || !s.isCollapsed()) return false;
+            const block = $blockOf(s.anchor.getNode());
+            const by = command === KEY_BACKSPACE_COMMAND ? -1 : 1;
+            if (!block || !$isElementNode($topOf(block)) || !$topOf(block).is(block)) return false;
+            const edge = by < 0 ? $atLineStart(s) : block.getTextContentSize() === 0 || (s.anchor.offset === s.anchor.getNode().getTextContentSize() && block.getLastDescendant()?.is(s.anchor.getNode()) === true);
+            const near = by < 0 ? block.getPreviousSibling() : block.getNextSibling();
+            if (!edge || !$isFileNode(near)) return false;
+            e.preventDefault();
+            $pick(near);
+            return true;
+          }
+          const file = $picked();
+          if ($isFileNode(file)) {
+            e.preventDefault();
+            host().onRemoveFile(file.getFile().id);
+            return true;
+          }
           const picked = s.getNodes().filter($isDividerNode);
           if (!picked.length) return false;
           e.preventDefault();
@@ -468,6 +614,43 @@ export function createRichEditor(
       )
     ),
 
+    // ----------------------------------------------------- onto a file and off it
+    ...([[KEY_ARROW_DOWN_COMMAND, 1], [KEY_ARROW_UP_COMMAND, -1]] as const).map(([command, by]) =>
+      editor.registerCommand(
+        command,
+        (e) => {
+          if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return false;
+          const on = $picked();
+          if (!on) {
+            const s = $getSelection();
+            if (!$isRangeSelection(s) || !s.isCollapsed()) return false;
+            const top = $topOf(s.anchor.getNode());
+            const near = by > 0 ? top.getNextSibling() : top.getPreviousSibling();
+            if (!$isFileNode(near) || !onEdgeLine(editor.getElementByKey(top.getKey()), by)) return false;
+            e.preventDefault();
+            $pick(near);
+            return true;
+          }
+          e.preventDefault();
+          $step(on, by);
+          return true;
+        },
+        COMMAND_PRIORITY_HIGH
+      )
+    ),
+    editor.registerCommand(
+      KEY_ENTER_COMMAND,
+      (e) => {
+        const on = $picked();
+        if (!on || e?.ctrlKey || e?.metaKey) return false;
+        e?.preventDefault();
+        if ($isFileNode(on)) host().onOpenFile(on.getFile().id);
+        else $step(on, 1);
+        return true;
+      },
+      COMMAND_PRIORITY_HIGH
+    ),
+
     // --------------------------------------------------------------- pasting
     editor.registerCommand(
       PASTE_COMMAND,
@@ -478,12 +661,13 @@ export function createRichEditor(
         plainPaste = false;
         const words = data.getData("text/plain");
         const html = data.getData("text/html");
-        if (!words && !html) {
-          if (!data.files.length) return false;
+        // A picture copied from a page also brings its address as HTML.
+        if (data.files.length && !words) {
           e.preventDefault();
-          host().onPasted("image");
+          host().onFiles([...data.files], null);
           return true;
         }
+        if (!words && !html) return false;
         const s = $getSelection();
         if (!plain && isUrl(words) && $isRangeSelection(s) && !s.isCollapsed() && !$inCode()) {
           e.preventDefault();
@@ -511,6 +695,9 @@ export function createRichEditor(
       (e) => {
         if (!has(e, "Files")) return false;
         e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "copy";
+        const { top } = gapAt(root, e.clientY);
+        host().onDropLine({ top, count: [...(e.dataTransfer?.items ?? [])].filter((i) => i.kind === "file").length || 1 });
         return true;
       },
       COMMAND_PRIORITY_HIGH
@@ -520,7 +707,8 @@ export function createRichEditor(
       (e) => {
         if (!has(e, "Files")) return false;
         e.preventDefault();
-        host().onPasted("image");
+        host().onDropLine(null);
+        host().onFiles([...(e.dataTransfer?.files ?? [])], gapAt(root, e.clientY).at);
         return true;
       },
       COMMAND_PRIORITY_HIGH
@@ -587,6 +775,55 @@ export function createRichEditor(
         const lines = parseRich(now).flatMap((b, i) => (picked.has(keys[i]) && b.type === "li" && b.kind === "check" ? [b.line!] : []));
         return { text: now, lines };
       }),
+    insertFiles: (files, at = null) => {
+      run(() => {
+        back();
+        $putFiles(files, at);
+      });
+      editor.focus();
+    },
+    setFile: (key, by) =>
+      run(() => {
+        const n = $getNodeByKey(key);
+        if ($isFileNode(n)) n.setFile(by);
+      }),
+    takeOut: (id) => {
+      const taken: { file: FileInText; before: NodeKey | null }[] = [];
+      run(() => {
+        for (const n of $getRoot().getChildren()) {
+          if (!$isFileNode(n) || n.getFile().id !== id) continue;
+          taken.push({ file: n.getFile(), before: n.getPreviousSibling()?.getKey() ?? null });
+          const on = n.getNextSibling() ?? n.getPreviousSibling();
+          const selected = n.isSelected();
+          n.remove();
+          if (selected && $isElementNode(on)) on.selectStart();
+          else if (selected && on) $pick(on);
+        }
+        if (!$isElementNode($getRoot().getLastChild())) $getRoot().append($createParagraphNode());
+        if (!$getSelection()) $getRoot().selectEnd();
+      });
+      return () =>
+        run(() => {
+          for (const { file, before } of taken) {
+            const prev = before && $getNodeByKey(before);
+            const node = $createFileNode(file);
+            const first = $getRoot().getFirstChild();
+            if (prev && prev.isAttached()) prev.insertAfter(node);
+            else if (first) first.insertBefore(node);
+            else $getRoot().append(node);
+          }
+        });
+    },
+    pick: (id) => {
+      editor.update(
+        () => {
+          const n = $getRoot().getChildren().find((c) => $isFileNode(c) && c.getFile().id === id);
+          if (n) $pick(n);
+        },
+        { discrete: true, tag: HISTORY_MERGE_TAG }
+      );
+      root.focus({ preventScroll: true });
+    },
     destroy: () => {
       stop();
       editor.setRootElement(null);

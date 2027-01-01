@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { Folder, ListChecks, Repeat, Trash2 } from "lucide-react";
+import { Folder, ListChecks, Paperclip, Repeat, Trash2 } from "lucide-react";
 import LoadError, { useRecoveryFocus } from "@/app/components/LoadError";
 import LoadingPage from "@/app/components/loader";
 import { PAGE_IN_CLASS } from "@/app/components/loaderClasses";
@@ -23,6 +23,7 @@ const ICON: Record<TrashKind, React.ReactNode> = {
   task: <ListChecks strokeWidth={2} />,
   series: <Repeat strokeWidth={2} />,
   project: <Folder strokeWidth={2} />,
+  file: <Paperclip strokeWidth={2} />,
 };
 
 /**

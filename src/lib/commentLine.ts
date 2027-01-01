@@ -67,6 +67,9 @@ export const oneLine = (body: string, mentions: readonly CommentMention[], me: s
     .replace(/\s+/g, " ")
     .trim();
 
+/** What a comment with only files says on one line. */
+export const filesAdded = (n: number): string => (n === 1 ? "Added a file" : n > 1 ? `Added ${n} files` : "");
+
 // ------------------------------------------------------------------ the line under a task
 
 export interface CommentLineText {
@@ -84,7 +87,7 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n ==
 
 export function commentLine(c: CommentSummary, me: string, title: string): CommentLineText {
   const name = c.last.user_id === me ? "You" : c.last.username;
-  const text = oneLine(c.last.body, c.last.mentions, me);
+  const text = oneLine(c.last.body, c.last.mentions, me) || filesAdded(c.last.files);
   const more = Math.max(0, c.unread - 1);
   return {
     name,
