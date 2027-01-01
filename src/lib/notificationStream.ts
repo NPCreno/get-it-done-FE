@@ -59,7 +59,10 @@ export const CHAT_SSE_EVENT = "chat";
 /** FEAT-09: someone else changed a task in a shared project. Data: `{"project_id": "..."}`. */
 export const TASKS_SSE_EVENT = "tasks";
 
-/** Pure. The project id of a `tasks` frame, or null for anything malformed (ignored). */
+/** FEAT-29: someone else's comment on a task of a shared project. Data: `{"project_id", "task_id", "template_id"}`. */
+export const COMMENTS_SSE_EVENT = "task-comments";
+
+/** Pure. The project id of a `tasks` or `task-comments` frame, or null for anything malformed (ignored). */
 export function parseTasksEvent(data: string): string | null {
   try {
     const parsed: unknown = JSON.parse(data);
@@ -93,6 +96,8 @@ export interface StreamHandlers {
   onChat?: () => void;
   /** FEAT-09: a `tasks` event for one shared project. It carries no task data. */
   onTasks?: (projectId: string) => void;
+  /** FEAT-29: a `task-comments` event for one shared project. It carries no text. */
+  onComments?: (projectId: string) => void;
 }
 
 export interface StreamDeps {
@@ -180,6 +185,9 @@ export function createNotificationStream(deps: StreamDeps): NotificationStream {
           else if (m.event === TASKS_SSE_EVENT) {
             const projectId = parseTasksEvent(m.data);
             if (projectId) subscribers.forEach((h) => h.onTasks?.(projectId));
+          } else if (m.event === COMMENTS_SSE_EVENT) {
+            const projectId = parseTasksEvent(m.data);
+            if (projectId) subscribers.forEach((h) => h.onComments?.(projectId));
           }
         }
       }

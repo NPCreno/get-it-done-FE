@@ -69,8 +69,10 @@ describe("FEAT-27 columns", () => {
       { id: "title", width: 300, hidden: true },
     ]);
     expect(cols.map((c) => c.id).slice(0, 3)).toEqual([...FROZEN]);
-    expect(cols).toHaveLength(10);
-    expect(new Set(cols.map((c) => c.id)).size).toBe(10);
+    expect(cols).toHaveLength(11);
+    expect(new Set(cols.map((c) => c.id)).size).toBe(11);
+    // FEAT-29: a view saved before the column existed doesn't get it on screen.
+    expect(cols.find((c) => c.id === "comments")?.hidden).toBe(true);
     expect(cols.findIndex((c) => c.id === "tags")).toBeLessThan(cols.findIndex((c) => c.id === "priority"));
     expect(cols.find((c) => c.id === "title")).toEqual({ id: "title", width: 300, hidden: false });
     expect(cols.find((c) => c.id === "priority")?.hidden).toBe(true);
@@ -108,7 +110,9 @@ describe("FEAT-27 columns", () => {
   it("a saved view is completed, an unsaved table starts with its defaults", () => {
     expect(fullView(undefined, ALL_TABLE).group).toBe("project");
     expect(fullView(undefined, projectTable("p1")).group).toBe("none");
-    expect(fullView({ ...view(), columns: [] }, ALL_TABLE).columns).toHaveLength(10);
+    expect(fullView({ ...view(), columns: [] }, ALL_TABLE).columns).toHaveLength(11);
+    expect(defaultView(ALL_TABLE).columns.filter((c) => c.hidden).map((c) => c.id)).toEqual(["comments"]);
+    expect(withHidden(view(), "comments", false).columns.find((c) => c.id === "comments")?.hidden).toBe(false);
   });
 });
 

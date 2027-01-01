@@ -61,6 +61,17 @@ export const taskSortsPath = () => "/tasks/sorts";
 // FEAT-27: how I left each table (GET all, PUT one).
 export const tableViewsPath = () => "/table-views";
 
+// FEAT-29: the comments and history of a task, one comment, and my "All / Comments only".
+export const taskCommentsPath = (taskId: string) => apiPath`/task-comments/task/${taskId}`;
+
+export const taskCommentsReadPath = (taskId: string) => apiPath`/task-comments/task/${taskId}/read`;
+
+export const taskCommentPath = (id: string) => apiPath`/task-comments/${id}`;
+
+export const taskCommentRestorePath = (id: string) => apiPath`/task-comments/${id}/restore`;
+
+export const commentFilterPath = () => "/task-comments/filter";
+
 // FEAT-26: my tags on a task, my tags and their list filters, and one tag.
 export const taskTagsPath = (taskId: string) => apiPath`/tasks/${taskId}/tags`;
 

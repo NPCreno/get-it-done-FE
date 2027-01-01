@@ -174,6 +174,21 @@ export function useTaskEditor(toast: ToastController) {
   const plan = planRepeat(values.repeat, due, today, saved);
   const change = session.mode === "update" && repeatState === "ready" && saved ? repeatChange(plan, saved, due !== repeatPart.due) : null;
 
+  /** FEAT-29: editing, whether anything here differs from the task as it was opened. */
+  const was = session.task;
+  const dirty =
+    session.mode === "update" &&
+    !!was &&
+    (values.title !== (was.title || "") ||
+      values.description !== (was.description || "") ||
+      values.priority !== (was.priority || "") ||
+      values.status !== (was.status || "") ||
+      values.due_date !== (was.due_date || null) ||
+      values.assignee_id !== (was.assignee_id ?? UNASSIGNED) ||
+      !sameTags(session.tags, values.tags ?? []) ||
+      change !== null);
+  const afterSave = useRef<(() => void) | null>(null);
+
   /** Saves; with something still to fix, resolves to the fields that need it. */
   const submit = async (): Promise<Partial<Record<string, unknown>> | void> => {
     if (!userData) {
@@ -211,7 +226,10 @@ export function useTaskEditor(toast: ToastController) {
         const tagged = result.ok && !sameTags(session.tags, picked) ? await settled(setTags.mutateAsync({ taskId, tags: picked })) : null;
         const outcome = outcomeOfUpdate(result, { assignee: assigned, repeat: repeated, tags: tagged });
         showToast(toast, outcome.toast);
-        if (outcome.close) close();
+        if (outcome.close) {
+          close();
+          afterSave.current?.();
+        }
         return;
       }
       result = await settled(createTask.mutateAsync(toCreateTaskRequest(values, { projectId: session.projectId, repeat: plan })));
@@ -224,6 +242,13 @@ export function useTaskEditor(toast: ToastController) {
       setIsLoading(false);
       setSubmitting(false);
     }
+  };
+
+  /** Saves, and goes on with `then` only when that worked. */
+  const saveThen = async (then: () => void): Promise<void> => {
+    afterSave.current = then;
+    await submit();
+    afterSave.current = null;
   };
 
   // UX-08: the Project field is fixed when the dialog was opened from a project, and when editing (the task's
@@ -259,6 +284,8 @@ export function useTaskEditor(toast: ToastController) {
     open,
     close,
     submit,
+    saveThen,
+    dirty,
   };
 }
 

@@ -8,6 +8,8 @@ import { Button } from "@/app/components/ui/button";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { CommentLine } from "@/app/components/comments/CommentLine";
+import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
@@ -91,6 +93,7 @@ export function OpenTaskRow({
           <TaskTags task={task} />
           {shared ? <AssigneeChip task={task} /> : null}
         </div>
+        <CommentLine task={task} onOpenTask={() => actions.onEdit(task)} />
       </div>
       {select.note}
       <Menu
@@ -102,6 +105,7 @@ export function OpenTaskRow({
       >
         {select.menu}
         <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
+        <CommentsMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
         <MenuItem onSelect={() => actions.onFocus(task)}>Focus on this task</MenuItem>
         {actions.onAssign ? <MenuItem onSelect={() => actions.onAssign?.(task)}>Assign</MenuItem> : null}
         {sortRow.move && (sortRow.move.up || sortRow.move.down) ? (
@@ -138,7 +142,7 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
   const star = useTaskStar(task);
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
-    <li className={TASK_ROW} onKeyDown={star.onKeyDown}>
+    <li className={TASK_ROW} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
       <DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={done.toggle} />
       <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
       <div className="min-w-0 flex-1 py-1">
@@ -149,6 +153,7 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
           {ended ? <span>finished {progressText(ended)}</span> : null}
           <TaskTags task={task} />
         </div>
+        <CommentLine task={task} />
       </div>
     </li>
   );

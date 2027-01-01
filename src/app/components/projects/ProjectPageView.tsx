@@ -459,7 +459,8 @@ function ProjectBody(p: BodyProps) {
       ) : (
       <>
       <div className="-mt-2">{layoutTabs}</div>
-      <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_280px] desk:items-start desk:gap-12">
+      {/* FEAT-29: one column while the comments are open beside it, unless the screen has room for three. */}
+      <div className="grid gap-8 desk:grid-cols-[minmax(0,1fr)_280px] desk:items-start desk:gap-12 max-[1699px]:group-has-[[data-comments-panel]]/page:grid-cols-[minmax(0,1fr)]">
         <SelectScope api={bulk}>
         <div className="flex min-w-0 flex-col gap-8">
           <SelectBar api={bulk} />

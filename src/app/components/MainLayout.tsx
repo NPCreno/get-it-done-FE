@@ -10,6 +10,7 @@ import { useNotificationStream } from "@/lib/useNotificationStream";
 import { useFocusQueueFlush } from "@/lib/useFocusQueueFlush";
 import ServerWakeBanner from "./ServerWakeBanner";
 import EmailVerifyBanner from "./verify/EmailVerifyBanner";
+import CommentsHost from "./comments/CommentsHost";
 import QuickAddProvider from "./quickAdd/QuickAddProvider";
 import AppShell from "./shell/AppShell";
 import ShellPomodoro from "./shell/ShellPomodoro";
@@ -81,6 +82,7 @@ export default function MainLayout({ children, wide = false }: { children: React
           <EmailVerifyBanner email={userData?.email} />
         </>
       }
+      aside={<CommentsHost />}
       onLogout={logOutAndLeave}
       wide={wide}
     >

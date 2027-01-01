@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { API_TOKEN_RULES, ApiDate, Count, DateOnly, NullableText, OptionalText } from "./common";
 import {
+  COMMENT_FILTERS,
   API_TOKEN_STATUSES,
   BOARD_ASSIGNEE_FILTERS,
   BOARD_DUE_FILTERS,
@@ -61,7 +62,79 @@ const sharedTaskFields = {
   starredAt: ApiDate.nullable().default(null),
   /** FEAT-26: the ids of my own tags on it (a repeating task's are its series'). Defaulted for an older backend. */
   tags: z.array(z.string()).default([]),
+  /** FEAT-29: how many comments, how many new to me, and the one to show (the newest, or a new one that mentions me). */
+  comments: z.lazy(() => CommentSummarySchema).nullable().default(null),
 };
+
+/** FEAT-29 comments on a task. */
+export const CommentMentionSchema = z.object({ user_id: z.string(), username: z.string() });
+export type CommentMention = z.infer<typeof CommentMentionSchema>;
+
+export const CommentSummarySchema = z.object({
+  count: z.number().int(),
+  unread: z.number().int(),
+  last: z.object({
+    id: z.string(),
+    user_id: z.string(),
+    username: z.string(),
+    /** Its first 200 characters. */
+    body: z.string(),
+    mentions: z.array(CommentMentionSchema),
+    created_at: ApiDate,
+  }),
+});
+export type CommentSummary = z.infer<typeof CommentSummarySchema>;
+
+export const TaskCommentSchema = z.object({
+  id: z.string(),
+  user_id: z.string(),
+  username: z.string(),
+  body: z.string(),
+  mentions: z.array(CommentMentionSchema),
+  created_at: ApiDate,
+  edited_at: ApiDate.nullable(),
+  previous_body: z.string().nullable(),
+  /** On one day of a repeating task only. */
+  day_only: z.boolean(),
+  /** Written while nobody else was on the project: only I ever see it. */
+  private: z.boolean(),
+  unread: z.boolean(),
+});
+export type TaskComment = z.infer<typeof TaskCommentSchema>;
+
+/** One change to the task. `kind` is open: a kind this page doesn't know is left out of the timeline. */
+export const TaskActivitySchema = z.object({
+  id: z.string(),
+  kind: z.string(),
+  user_id: z.string().nullable(),
+  username: z.string().nullable(),
+  from: z.unknown(),
+  to: z.unknown(),
+  created_at: ApiDate,
+});
+export type TaskActivity = z.infer<typeof TaskActivitySchema>;
+
+export const CommentPersonSchema = z.object({ user_id: z.string(), username: z.string(), role: z.enum(PROJECT_ROLES) });
+export type CommentPerson = z.infer<typeof CommentPersonSchema>;
+
+/** `GET /task-comments/task/:task_id`: the newest comments (oldest first) and, on the first page, the task's history. */
+export const TaskTimelineSchema = z.object({
+  task: z.object({
+    task_id: z.string(),
+    title: z.string(),
+    project_id: z.string().nullable(),
+    project_title: z.string().nullable(),
+    template_id: z.string().nullable(),
+    occurrence_date: z.string().nullable(),
+    people: z.array(CommentPersonSchema),
+  }),
+  filter: z.enum(COMMENT_FILTERS).catch("all"),
+  total: z.number().int(),
+  earlier: z.number().int(),
+  comments: z.array(TaskCommentSchema),
+  activity: z.array(TaskActivitySchema),
+});
+export type TaskTimeline = z.infer<typeof TaskTimelineSchema>;
 
 /** getTasksByUser (envelope). project_id is null for tasks without a project. */
 export const TaskListItemSchema = z.object({

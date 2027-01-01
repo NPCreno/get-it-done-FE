@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { Check, CircleAlert, Lock, Maximize2, Repeat, RotateCcw } from "lucide-react";
+import { Check, CircleAlert, Lock, Maximize2, MessageSquare, Repeat, RotateCcw } from "lucide-react";
 import { BoxMark } from "@/app/components/bulk/SelectParts";
 import type { RowNote } from "@/app/components/bulk/useBulkSelect";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
@@ -12,6 +12,7 @@ import { Avatar } from "@/app/components/ui/display";
 import type { TableColumn } from "@/app/contracts/enums";
 import type { ITask } from "@/app/interface/ITask";
 import { localToday } from "@/lib/boards";
+import { commentCount } from "@/lib/commentLine";
 import { BULK_COPY } from "@/lib/bulkSelect";
 import { TABLE_COPY, assigneeName, dueText, repeatCell, subtaskCount, type Col, type TableCtx } from "@/lib/tableView";
 import { tagsOfRow } from "@/lib/tags";
@@ -228,6 +229,8 @@ function cellLabel(t: ITask, c: Col, ctx: TableCtx, me: string, lock: string | n
     }
     case "repeat":
       return say(repeatCell(t, localToday(ctx)));
+    case "comments":
+      return say(t.comments ? commentCount(t.comments) : null);
   }
 }
 
@@ -299,6 +302,13 @@ function CellValue({ task, col, ctx, me, colors }: { task: ITask; col: TableColu
         </>
       ) : null;
     }
+    case "comments":
+      return task.comments ? (
+        <>
+          <MessageSquare aria-hidden="true" strokeWidth={2} className={cn("size-3.5 shrink-0", task.comments.unread ? "fill-current" : "text-secondary")} />
+          <span className={cn("truncate tabular-nums", task.comments.unread ? "font-bold" : "text-secondary")}>{commentCount(task.comments)}</span>
+        </>
+      ) : null;
     default:
       return null;
   }

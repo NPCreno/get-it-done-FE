@@ -3,6 +3,8 @@ import { useState } from "react";
 import { ChevronDown, Ellipsis } from "lucide-react";
 import { useSelectRow } from "@/app/components/bulk/SelectParts";
 import { useSelect } from "@/app/components/bulk/useBulkSelect";
+import { CommentCount } from "@/app/components/comments/CommentLine";
+import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
@@ -180,6 +182,7 @@ function BoardRepeatRow({
             </>
           ) : null}
           <TaskTags task={task} small />
+          <CommentCount task={task} onOpenTask={actions.onEdit} />
         </div>
       </div>
       {select.note}
@@ -195,6 +198,7 @@ function BoardRepeatRow({
       >
         {select.menu}
         <MenuItem onSelect={actions.onEdit}>Edit</MenuItem>
+        <CommentsMenuItem task={task} onOpenTask={actions.onEdit} />
         {canDeleteTask(task) ? (
           <>
             <MenuSeparator />

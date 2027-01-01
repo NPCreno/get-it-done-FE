@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import TaskModal, { type SharedProjectOption } from "@/app/components/modals/taskModal";
 import { EditorStar, EditorStarNote } from "@/app/components/stars/EditorStar";
+import { EditorComments } from "@/app/components/comments/EditorComments";
 import { useSharedProjects } from "@/lib/query/chat";
 import { useProjectsOverview } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
@@ -83,6 +84,7 @@ export default function TaskEditorForm({
         ) : null
       }
       repeatField={editor.repeat ? <RepeatField {...editor.repeat} onChange={(d) => setFieldValue("repeat", d)} /> : null}
+      comments={sharingEnabled && editor.task ? <EditorComments editor={editor} /> : null}
       preselectedProject={preselectedProject}
       projectLocked={editor.projectLocked}
       isUpdate={editor.mode === "update"}

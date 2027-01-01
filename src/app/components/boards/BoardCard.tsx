@@ -11,6 +11,8 @@ import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Avatar } from "@/app/components/ui/display";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { CommentCount } from "@/app/components/comments/CommentLine";
+import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
@@ -40,6 +42,8 @@ export const CardFace = forwardRef<
     ctx: BoardCtx;
     shared: boolean;
     done: boolean;
+    /** FEAT-29: "Open task" in the comments. */
+    onOpenTask?: () => void;
     check: React.ReactNode;
     /** FEAT-22: top right, before the options. */
     star?: React.ReactNode;
@@ -49,7 +53,7 @@ export const CardFace = forwardRef<
     className?: string;
     style?: React.CSSProperties;
   } & Omit<React.HTMLAttributes<HTMLLIElement>, "style">
->(({ task, ctx, shared, done, check, star, menu, note, className, style, ...rest }, ref) => {
+>(({ task, ctx, shared, done, onOpenTask, check, star, menu, note, className, style, ...rest }, ref) => {
   const due = cardDueText(task, ctx);
   const late = isOverdue(task, ctx.now);
   const subs = subtaskText(task);
@@ -82,6 +86,7 @@ export const CardFace = forwardRef<
             </span>
           ) : null}
           <TaskTags task={task} small />
+          <CommentCount task={task} onOpenTask={onOpenTask} />
           {note}
           {shared && task.assignee_id ? (
             <Avatar
@@ -102,7 +107,7 @@ CardFace.displayName = "CardFace";
 /**
  * A board card (handover): check, title, priority, due ("Overdue · Mon", "Today", "Fri"), subtasks "1/4" and the
  * assignee's initial. Pointer drag moves it (dnd-kit). Focused, it takes Alt ↑ / Alt ↓ (move), M (move to
- * board), E (edit), S (star) and Delete; the options menu has the same.
+ * board), E (edit), S (star), C (comments) and Delete; the options menu has the same.
  */
 export function BoardCard({
   task,
@@ -170,6 +175,7 @@ export function BoardCard({
       ctx={ctx}
       shared={shared}
       done={done.done}
+      onOpenTask={actions.onEdit}
       style={style}
       tabIndex={0}
       aria-label={task.title}
@@ -217,6 +223,7 @@ export function BoardCard({
             <span className="flex-1">{BOARD_COPY.edit}</span>
             <kbd className="text-xs text-secondary">E</kbd>
           </MenuItem>
+          <CommentsMenuItem task={task} onOpenTask={actions.onEdit} hint="C" />
           {canDelete ? (
             <>
               <MenuSeparator />

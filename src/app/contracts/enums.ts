@@ -38,6 +38,9 @@ export const NOTIFICATION_TYPES = [
   "focusFinished",
   "dailySummary",
   "projectProgress",
+  // FEAT-29: "Sam commented on <task>", "Ana mentioned you on <task>".
+  "comment",
+  "mention",
   "info",
 ] as const;
 /** R4: `GET /notifications?filter=`. */
@@ -92,11 +95,21 @@ export const TAGS_PER_TASK = 10;
 export type TagColor = (typeof TAG_COLORS)[number];
 export type TagMatch = (typeof TAG_MATCHES)[number];
 
+/** FEAT-29 comments on a task: contract `comments`. */
+export const COMMENT_FILTERS = ["all", "comments"] as const;
+export const COMMENT_SCOPES = ["series", "day"] as const;
+export const COMMENT_MAX = 2000;
+export const COMMENT_PAGE = 20;
+export const COMMENT_PAGE_MAX = 100;
+export type CommentFilter = (typeof COMMENT_FILTERS)[number];
+export type CommentScope = (typeof COMMENT_SCOPES)[number];
+
 /** FEAT-27 the table: contract `tableViews`. `TABLE_COLUMNS` is the usual order. */
 export const TABLE_STATUSES = ["open", "done", "all"] as const;
 export const TABLE_DUES = ["overdue", "today", "week", "none"] as const;
 export const TABLE_GROUPS = ["none", "project", "priority", "due"] as const;
-export const TABLE_COLUMNS = ["done", "star", "title", "project", "priority", "due", "tags", "assignee", "subtasks", "repeat"] as const;
+export const TABLE_COLUMNS = ["done", "star", "title", "project", "priority", "due", "tags", "assignee", "subtasks", "repeat", "comments"] as const;
+export const TABLE_HIDDEN_BY_DEFAULT = ["comments"] as const;
 export const TABLE_ALWAYS_SHOWN = ["done", "title"] as const;
 export const TABLE_SORT_FIELDS = ["title", "project", "priority", "due", "tags", "assignee", "subtasks", "repeat"] as const;
 export const TABLE_PROJECTS_MAX = 200;

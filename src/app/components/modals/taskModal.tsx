@@ -45,6 +45,8 @@ interface taskModalProps {
   starNote?: React.ReactNode;
   /** FEAT-25: the Repeat part, last in the form. */
   repeatField?: React.ReactNode;
+  /** FEAT-29: the way to the task's comments, above the buttons. */
+  comments?: React.ReactNode;
   preselectedProject?: IProject | null;
   /** UX-08: opened from a project or editing: the Project field shows that project and can't change. */
   projectLocked?: boolean;
@@ -94,6 +96,7 @@ export default function TaskModal({
   star,
   starNote,
   repeatField,
+  comments,
   preselectedProject,
   projectLocked = false,
   isUpdate,
@@ -290,6 +293,7 @@ export default function TaskModal({
           {repeatField}
         </form>
 
+        {comments ? <div className="shrink-0 border-t border-border px-4 md:px-6">{comments}</div> : null}
         <div className={C.footer}>
           <DialogClose asChild>
             <Button variant="secondary" className={C.footerButton}>

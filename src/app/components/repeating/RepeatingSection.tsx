@@ -9,6 +9,8 @@ import { Button } from "@/app/components/ui/button";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { NOT_DUE_CHECK, doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { CommentLine } from "@/app/components/comments/CommentLine";
+import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { PinGap } from "@/app/components/stars/PinnedList";
 import { useStarSlide } from "@/app/components/stars/useStarSlide";
@@ -223,6 +225,7 @@ export function RepeatTaskRow({
             ) : null}
             <TaskTags task={task} />
           </div>
+          <CommentLine task={task} onOpenTask={() => actions.onEdit(task)} />
         </div>
         {select.note}
         <MissedChip task={task} toast={toast} />
@@ -235,6 +238,7 @@ export function RepeatTaskRow({
         >
           {select.menu}
           <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
+          <CommentsMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
           <MenuItem onSelect={() => setOpen((o) => !o)}>{open ? "Hide subtasks" : "Subtasks"}</MenuItem>
           <MenuItem onSelect={() => actions.onFocus(task)}>Focus on this task</MenuItem>
           {canDeleteTask(task) ? (

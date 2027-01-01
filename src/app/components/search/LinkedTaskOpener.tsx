@@ -34,7 +34,8 @@ export default function LinkedTaskOpener({ rows, allMine = false, onOpen, toast 
   const router = useRouter();
   const pathname = usePathname();
   const id = useSessionUserId();
-  const taskId = params?.get("task") ?? null;
+  // FEAT-29: a link to a comment opens the comments, not the task (`CommentsHost`).
+  const taskId = params?.get("comment") ? null : (params?.get("task") ?? null);
   const seriesId = params?.get("series") ?? null;
   const mine = useQuery({
     ...upcomingSpec(id ?? "", ALL_TIME_WINDOW),

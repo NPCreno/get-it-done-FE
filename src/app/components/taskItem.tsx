@@ -12,6 +12,7 @@ import { canDeleteTask } from './tasks/assignee';
 import { useTaskDone } from './tasks/useTaskDone';
 import { DoneCheck } from './ui/DoneCheck';
 import { doneTitleClasses } from './ui/doneMoment';
+import { CommentLine } from './comments/CommentLine';
 import { StarButton } from './stars/StarButton';
 import { useTaskStar } from './stars/useTaskStar';
 import { TaskTags } from './tags/TaskTags';
@@ -157,6 +158,7 @@ export function TaskItem({
                 </p>
               )}
               <AssigneeChip task={task} />
+              <CommentLine task={task} onOpenTask={handleUpdateTask} className="!text-xs" />
             </div>
             {selecting ? null : (
             <div className="relative flex shrink-0 flex-row items-center gap-2 self-stretch">

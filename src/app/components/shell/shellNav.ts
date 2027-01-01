@@ -56,7 +56,9 @@ export const SHELL_CLASSES = {
     "hidden md:flex w-[76px] shrink-0 flex-col items-center gap-1 border-r border-border bg-surface-raised p-3 desk:w-[248px] desk:items-stretch desk:px-4 desk:pb-5 desk:pt-3",
   main: "flex min-w-0 flex-1 flex-col",
   topBar: "flex min-h-16 shrink-0 items-center gap-1 border-b border-border bg-surface-raised px-2 md:gap-2 md:px-6",
-  scroll: "relative flex-1 overflow-y-auto overflow-x-hidden",
+  /** The page, and what may sit beside it (FEAT-29 comments). */
+  body: "group/page relative flex min-h-0 flex-1",
+  scroll: "relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden",
   content: "px-4 pb-12 pt-6 md:p-8 desk:px-12 desk:py-10",
   wrap: "mx-auto flex w-full max-w-[1040px] flex-col gap-6",
   /** FEAT-16f: the Bulletin dashboard's canvas fills the screen. */

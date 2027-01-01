@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useContext, type KeyboardEvent } from "react";
+import { openComments } from "@/lib/commentsPanel";
+import { useSharingEnabled } from "@/lib/sharing";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import type { ITask } from "@/app/interface/ITask";
 import { isUserFacing } from "@/lib/apiClient";
@@ -20,7 +22,8 @@ export const starFocus: { el: HTMLElement | null } = { el: null };
 export function useTaskStar(task: StarTask, shown: boolean = !!task.starred) {
   const toast = useContext(TaskToastContext);
   const { mutateAsync } = useSetTaskStar(task.task_id);
-  const { task_id, status } = task;
+  const { task_id, status, title } = task;
+  const comments = useSharingEnabled();
   const templateId = seriesOf(task);
 
   const run = useCallback(
@@ -54,17 +57,19 @@ export function useTaskStar(task: StarTask, shown: boolean = !!task.starred) {
 
   const toggle = useCallback(() => run(!shown), [run, shown]);
 
-  /** `S` anywhere on the row, except while typing or inside an open menu. */
+  /** `S` (star) and `C` (FEAT-29 comments) anywhere on the row, except while typing or inside an open menu. */
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLElement>) => {
-      if (e.key.toLowerCase() !== "s" || e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return;
+      const key = e.key.toLowerCase();
+      if ((key !== "s" && !(key === "c" && comments)) || e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return;
       const target = e.target as HTMLElement;
       if (!e.currentTarget.contains(target)) return; // a menu or dialog drawn elsewhere on the page
       if (target.closest("input, textarea, select, [contenteditable=true]")) return;
       e.preventDefault();
-      toggle();
+      if (key === "c") openComments({ taskId: task_id, title });
+      else toggle();
     },
-    [toggle]
+    [toggle, comments, task_id, title]
   );
 
   return { starred: shown, toggle, onKeyDown };

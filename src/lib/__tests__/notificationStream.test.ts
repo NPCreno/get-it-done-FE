@@ -258,7 +258,7 @@ describe("F5: tasks events on the same stream (FEAT-09)", () => {
     const h = harness();
     const live = liveResponse();
     h.fetchMock.mockResolvedValueOnce(live.response);
-    const handlers = { ...h.handlers, onChat: vi.fn(), onTasks: vi.fn() };
+    const handlers = { ...h.handlers, onChat: vi.fn(), onTasks: vi.fn(), onComments: vi.fn() };
     const off = createNotificationStream(h.deps).subscribe(handlers);
     await tick();
     return { live, handlers, off };
@@ -277,6 +277,16 @@ describe("F5: tasks events on the same stream (FEAT-09)", () => {
     expect(handlers.onTasks).toHaveBeenCalledWith("PRJ-1");
     expect(handlers.onNotification).not.toHaveBeenCalled();
     expect(handlers.onChat).not.toHaveBeenCalled();
+    off();
+  });
+
+  it("FEAT-29: a task-comments frame calls onComments with its project id, and nothing else", async () => {
+    const { live, handlers, off } = await connected();
+    live.send(frame("task-comments", '{"project_id":"PRJ-1","task_id":"t1","template_id":null}'));
+    await tick();
+    expect(handlers.onComments).toHaveBeenCalledWith("PRJ-1");
+    expect(handlers.onTasks).not.toHaveBeenCalled();
+    expect(handlers.onNotification).not.toHaveBeenCalled();
     off();
   });
 

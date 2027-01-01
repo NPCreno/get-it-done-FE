@@ -4,6 +4,8 @@ import { API_TOKEN_RULES, ApiDate, LIMITS, PATTERNS } from "./common";
 import {
   API_TOKEN_EXPIRY_DAYS,
   BOOLEAN_STRINGS,
+  COMMENT_MAX,
+  COMMENT_SCOPES,
   NEW_TASK_STATUSES,
   POMODORO_STYLES,
   PROJECT_STATUSES,
@@ -353,3 +355,19 @@ export const OAuthDecisionRequestSchema = z.object({
   decision: z.enum(OAUTH_DECISIONS),
 });
 export type OAuthDecisionRequest = z.infer<typeof OAuthDecisionRequestSchema>;
+
+// ------------------------------------------------------------ FEAT-29 comments
+
+/** `PATCH /task-comments/:id`. `mentions` are user ids; the server keeps those on the project and in the text. */
+export const EditCommentRequestSchema = z.object({
+  body: z.string().trim().min(1).max(COMMENT_MAX),
+  mentions: z.array(z.string()).max(20),
+});
+export type EditCommentRequest = z.infer<typeof EditCommentRequestSchema>;
+
+/** `POST /task-comments/task/:task_id`. `id` is made here, so a retry can't post twice. */
+export const AddCommentRequestSchema = EditCommentRequestSchema.extend({
+  id: z.string().uuid(),
+  scope: z.enum(COMMENT_SCOPES).optional(),
+});
+export type AddCommentRequest = z.infer<typeof AddCommentRequestSchema>;

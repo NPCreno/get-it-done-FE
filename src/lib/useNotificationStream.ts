@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { getAccessToken } from "@/app/utils/utils";
 import { refreshSession } from "./clientSession";
 import { createNotificationStream, type NotificationStream } from "./notificationStream";
-import { invalidateUnlessMutating, tasksInvalidationsFor } from "./query/invalidation";
+import { commentsInvalidationsFor, invalidateUnlessMutating, tasksInvalidationsFor } from "./query/invalidation";
 import { qk } from "./query/keys";
 import { TASK_DATA_KEY } from "./query/mutations";
 import { useSessionUserId } from "./query/queries";
@@ -41,7 +41,7 @@ function stream(): NotificationStream {
 /**
  * Mount once (MainLayout). A `notification` event refetches the notifications list; a `chat`
  * event refetches the unread chat counts (FEAT-08); a `tasks` event refetches that project's tasks,
- * my task board and the dashboard (FEAT-09), unless a task mutation of mine is in flight. A
+ * my task board and the dashboard (FEAT-09), a `task-comments` event the comments on its rows and in an open panel (FEAT-29), unless a task mutation of mine is in flight. A
  * reconnect refetches the lists and counts, and the task data too (events may have been missed);
  * the first connect after mounting does not, since the page has just loaded it.
  */
@@ -58,6 +58,7 @@ export function useNotificationStream(): void {
       onNotification: refetch,
       onChat: refetchChat,
       onTasks: (projectId) => void invalidateUnlessMutating(qc, TASK_DATA_KEY, tasksInvalidationsFor(userId, projectId)),
+      onComments: (projectId) => void invalidateUnlessMutating(qc, TASK_DATA_KEY, commentsInvalidationsFor(userId, projectId)),
       onConnected: () => {
         refetch();
         refetchChat();

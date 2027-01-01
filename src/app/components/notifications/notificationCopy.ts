@@ -1,4 +1,4 @@
-import { Award, Bell, Clock, Folder, ListChecks, Timer, UserPlus, type LucideIcon } from "lucide-react";
+import { AtSign, Award, Bell, Clock, Folder, ListChecks, MessageSquare, Timer, UserPlus, type LucideIcon } from "lucide-react";
 import { NOTIFICATION_FILTERS, type NotificationFilter, type NotificationType } from "@/app/contracts/enums";
 import type { Notification } from "@/app/contracts/responses";
 import { notificationGroup, notificationTime } from "@/lib/whenLabel";
@@ -43,6 +43,8 @@ export const NOTIFICATION_ICONS: Record<NotificationType, LucideIcon> = {
   focusFinished: Timer,
   dailySummary: ListChecks,
   projectProgress: Folder,
+  comment: MessageSquare,
+  mention: AtSign,
   info: Bell,
   assignment: UserPlus,
   achievement: Award,

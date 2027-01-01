@@ -234,6 +234,7 @@ describe("refresh", () => {
       ["u", U, "tasks", "project", P],
       ["u", U, "tasks", "upcoming"],
       ["u", U, "tasks", "starred"], // FEAT-22
+      ["u", U, "tasks", "comments"], // FEAT-29: an open timeline adds the change
       qk.analytics(U),
     ]);
   });
@@ -249,7 +250,7 @@ describe("refresh", () => {
     const qc = testClient();
     const spy = vi.spyOn(qc, "invalidateQueries");
     await invalidateUnlessMutating(qc, TASK_DATA_KEY, tasksInvalidationsFor(U, P));
-    expect(spy).toHaveBeenCalledTimes(4);
+    expect(spy).toHaveBeenCalledTimes(5);
 
     spy.mockClear();
     const d = deferred<ReturnType<typeof okResult>>();
@@ -272,6 +273,6 @@ describe("refresh", () => {
     const m = new MutationObserver(qc, setTaskAssigneeOptions(qc, U));
     await m.mutate({ taskId: "t1", projectId: P, assigneeId: null }).catch(() => undefined);
     expect(taskApi.setTaskAssignee).toHaveBeenCalledWith("t1", null);
-    expect(spy).toHaveBeenCalledTimes(4);
+    expect(spy).toHaveBeenCalledTimes(5);
   });
 });

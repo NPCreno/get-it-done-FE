@@ -51,6 +51,8 @@ export interface AppShellProps {
   banner?: React.ReactNode;
   /** Below the top bar, full width (the demo notice). */
   notice?: React.ReactNode;
+  /** FEAT-29: a column beside the page (a task's comments), under the top bar. */
+  aside?: React.ReactNode;
   onLogout?: () => void;
   /** Where the logo goes (the demo keeps visitors on /demo). */
   logoHref?: string;
@@ -169,6 +171,7 @@ export default function AppShell({
   topBarActions,
   banner,
   notice,
+  aside,
   onLogout,
   logoHref = LOGO_HREF,
   pathname: pathnameOverride,
@@ -215,13 +218,16 @@ export default function AppShell({
         </header>
         {notice}
         {/* `relative` (BUG-06): absolute children (sr-only captions, the loader overlay) stay inside. */}
-        <div className={SHELL_CLASSES.scroll}>
-          <main className={SHELL_CLASSES.content}>
-            <div className={wide ? SHELL_CLASSES.wrapWide : SHELL_CLASSES.wrap}>
-              {banner}
-              {children}
-            </div>
-          </main>
+        <div className={SHELL_CLASSES.body}>
+          <div className={SHELL_CLASSES.scroll}>
+            <main className={SHELL_CLASSES.content}>
+              <div className={wide ? SHELL_CLASSES.wrapWide : SHELL_CLASSES.wrap}>
+                {banner}
+                {children}
+              </div>
+            </main>
+          </div>
+          {aside}
         </div>
       </div>
 
