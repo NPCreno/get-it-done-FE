@@ -1,7 +1,7 @@
 import { clearQueryCache } from "@/lib/query/client";
 
-/** What this device remembers of an account's lists so they open at once: tag names, orders, table filters. */
-const LIST_CACHES = ["gid:tags:", "gid:sorts:", "gid:table-views:"];
+/** What this device remembers of an account: its lists, so they open at once, and descriptions not saved yet. */
+const LIST_CACHES = ["gid:tags:", "gid:sorts:", "gid:table-views:", "gid:desc-draft:"];
 
 export function clearListCaches(): void {
   try {

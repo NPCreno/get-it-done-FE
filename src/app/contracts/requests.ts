@@ -223,6 +223,13 @@ export const StarTaskRequestSchema = z.object({
 });
 export type StarTaskRequest = z.infer<typeof StarTaskRequestSchema>;
 
+/** FEAT-30 `PUT /tasks|projects/:id/description`: `base` is the text the edit started from. */
+export const SaveDescriptionRequestSchema = z.object({
+  description: description.nullable(),
+  base: z.string().nullable(),
+});
+export type SaveDescriptionRequest = z.infer<typeof SaveDescriptionRequestSchema>;
+
 /** FEAT-26 `PUT /tasks/:task_id/tags`: replaces my tags on the task, by name. */
 export const SetTaskTagsRequestSchema = z.object({
   tags: z.array(z.string().min(1).max(TAG_NAME_MAX)).max(TAGS_PER_TASK),

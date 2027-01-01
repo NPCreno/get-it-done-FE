@@ -1,6 +1,7 @@
 "use client";
-import type { ReactNode } from "react";
-import { Check, CircleAlert, Lock, Maximize2, Repeat, RotateCcw } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Check, CircleAlert, FileText, Lock, Maximize2, Repeat, RotateCcw } from "lucide-react";
 import { BoxMark } from "@/app/components/bulk/SelectParts";
 import type { RowNote } from "@/app/components/bulk/useBulkSelect";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
@@ -8,11 +9,13 @@ import { StarButton } from "@/app/components/stars/StarButton";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import { TagDot } from "@/app/components/tags/TaskTags";
 import { useTaskDone } from "@/app/components/tasks/useTaskDone";
+import { LAYER } from "@/app/components/ui/layers";
 import { Avatar } from "@/app/components/ui/display";
 import type { TableColumn } from "@/app/contracts/enums";
 import type { ITask } from "@/app/interface/ITask";
 import { localToday } from "@/lib/boards";
 import { BULK_COPY } from "@/lib/bulkSelect";
+import { descriptionSays, descriptionStart } from "@/lib/descriptionMark";
 import { TABLE_COPY, assigneeName, dueText, repeatCell, subtaskCount, type Col, type TableCtx } from "@/lib/tableView";
 import { tagsOfRow } from "@/lib/tags";
 import { cn } from "@/lib/utils";
@@ -64,6 +67,7 @@ export interface RowProps {
 
 export function TableRow(p: RowProps) {
   const { task } = p;
+  const [hint, setHint] = useState<DOMRect | null>(null);
   const done = useTaskDone(task);
   const star = useTaskStar(task);
   const complete = task.status === "Complete";
@@ -117,10 +121,19 @@ export function TableRow(p: RowProps) {
             data-cell=""
             tabIndex={p.active === c.id ? 0 : -1}
             aria-label={cellLabel(task, c, p.ctx, p.me, lock, edit)}
+            {...(c.id === "description" && task.description
+              ? {
+                  onMouseEnter: (e: React.MouseEvent) => setHint(e.currentTarget.getBoundingClientRect()),
+                  onMouseLeave: () => setHint(null),
+                  onFocus: (e: React.FocusEvent) => setHint(e.currentTarget.getBoundingClientRect()),
+                  onBlur: () => setHint(null),
+                }
+              : {})}
             aria-readonly={lock || c.id === "subtasks" ? true : undefined}
             style={{ width: c.width, left }}
             className={cn(
               CELL,
+              c.id === "description" && "cursor-pointer",
               left !== undefined && "sticky z-[2] bg-inherit",
               (c.id === "done" || c.id === "star") && "justify-center border-r-0 px-0",
               c.id === "title" && p.edge && "shadow-[6px_0_8px_-6px_rgb(0_0_0/.25)]",
@@ -186,7 +199,27 @@ export function TableRow(p: RowProps) {
           </div>
         );
       })}
+      {hint && task.description ? <DescriptionHint at={hint} text={descriptionStart(task.description)} onGone={() => setHint(null)} /> : null}
     </div>
+  );
+}
+
+/** FEAT-30: the first words of a description, by its cell (a screen reader has them in the cell's name). */
+function DescriptionHint({ at, text, onGone }: { at: DOMRect; text: string; onGone: () => void }) {
+  useEffect(() => {
+    window.addEventListener("scroll", onGone, true);
+    return () => window.removeEventListener("scroll", onGone, true);
+  });
+  const above = at.bottom + 120 > window.innerHeight;
+  return createPortal(
+    <div
+      aria-hidden="true"
+      style={{ left: Math.max(8, Math.min(at.left, window.innerWidth - 288)), ...(above ? { bottom: window.innerHeight - at.top + 4 } : { top: at.bottom + 4 }) }}
+      className={`pointer-events-none fixed ${LAYER.popover} w-[280px] max-w-[calc(100vw-16px)] break-words rounded-control border border-border bg-surface-raised px-3 py-2 text-[13px] leading-5 text-primary shadow-raised`}
+    >
+      {text}
+    </div>,
+    document.body
   );
 }
 
@@ -228,6 +261,8 @@ function cellLabel(t: ITask, c: Col, ctx: TableCtx, me: string, lock: string | n
     }
     case "repeat":
       return say(repeatCell(t, localToday(ctx)));
+    case "description":
+      return say(t.description ? `${descriptionSays(t.description)}: ${descriptionStart(t.description)}` : null);
   }
 }
 
@@ -299,6 +334,14 @@ function CellValue({ task, col, ctx, me, colors }: { task: ITask; col: TableColu
         </>
       ) : null;
     }
+    case "description":
+      return task.description ? (
+        <FileText aria-hidden="true" strokeWidth={2} className="size-4 shrink-0 text-secondary" />
+      ) : (
+        <span aria-hidden="true" className="text-secondary">
+          —
+        </span>
+      );
     default:
       return null;
   }

@@ -6,7 +6,7 @@ export const TASK_MESSAGES = {
   titleRequired: "Give the task a title.",
   titleMin: "Use at least 2 characters.",
   titleMax: `Use ${LIMITS.titleMax} characters or fewer.`,
-  descriptionMin: "Use at least 2 characters.",
+  descriptionMax: `Use ${LIMITS.descriptionMax.toLocaleString("en-US")} characters or fewer.`,
   priority: "Pick a priority.",
   status: "Pick a status.",
 } as const;
@@ -20,7 +20,7 @@ export const createTaskSchema = yup.object().shape({
 
   description: yup
     .string()
-    .min(2, TASK_MESSAGES.descriptionMin)
+    .max(LIMITS.descriptionMax, TASK_MESSAGES.descriptionMax)
     .optional(),
 
   priority: yup

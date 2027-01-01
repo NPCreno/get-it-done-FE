@@ -2,6 +2,7 @@ import type { ZodType, output } from "zod";
 import {
   CreateSubTaskRequestSchema,
   CreateTaskRequestSchema,
+  SaveDescriptionRequestSchema,
   SaveSortRequestSchema,
   SaveTagFilterRequestSchema,
   SetTaskTagsRequestSchema,
@@ -12,7 +13,7 @@ import {
 import type { TaskStatus } from "@/app/contracts/enums";
 import { withSort } from "@/lib/taskSort";
 import { nextTagColor, tagKey, withFilter } from "@/lib/tags";
-import type { ListSort, TagFilter, Tags, TaskRepeat } from "@/app/contracts/responses";
+import type { ListSort, SavedDescription, TagFilter, Tags, TaskRepeat } from "@/app/contracts/responses";
 import { parseRule, repeatDates } from "@/lib/repeatRule";
 import { localDate } from "@/lib/repeating";
 import { DAY_MS, iso, utcDay, type Clock } from "./clock";
@@ -264,6 +265,21 @@ export function updateTask(store: DemoStore, clock: Clock, taskId: string, body:
   if (v.status !== undefined) setStatus(row, v.status, now);
   row.updatedAt = now;
   return good(taskView(store, row), "Task updated successfully");
+}
+
+/** FEAT-30: over the text the edit started from, and no other. */
+export function saveDescription(store: DemoStore, clock: Clock, taskId: string, body: unknown): Out<SavedDescription> {
+  if (store.retired) return RETIRED;
+  const p = parse(SaveDescriptionRequestSchema, body);
+  if (!("value" in p)) return p;
+  const row = findTask(store, taskId);
+  if (!row) return NO_TASK;
+  const saved = (row.description ?? "") === (p.value.base ?? "");
+  if (saved) {
+    row.description = p.value.description || null;
+    row.updatedAt = clock.now();
+  }
+  return good({ saved, description: row.description ?? "", by: null }, "Description saved successfully");
 }
 
 export function deleteTask(store: DemoStore, taskId: string): Out<null> {

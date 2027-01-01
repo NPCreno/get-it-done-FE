@@ -1,9 +1,13 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import InputBox from "@/app/components/inputBox";
 import TaskModal from "@/app/components/modals/taskModal";
+import { DescriptionField } from "@/app/components/richText/DescriptionField";
+import type { DescriptionHandle } from "@/app/components/richText/useDescription";
 import { CalendarTodayContext } from "@/app/components/datePicker";
 import { Switch } from "@/app/components/ui/controls";
+import { fieldLabelClasses } from "@/app/components/ui/field";
+import { TASK_FIELD_COPY as F } from "@/app/components/fields/taskDialog";
 import { FIELD_LABEL } from "@/app/components/fields/fieldRules";
 import { RepeatField } from "@/app/components/repeating/RepeatField";
 import { newDraft, planRepeat } from "@/lib/repeatDraft";
@@ -135,6 +139,7 @@ function DialogFrame({ page }: { page: Exclude<Page, "kit"> }) {
   const [errors, setErrors] = useState<Record<string, string>>(
     page === "errors" ? { title: "Give the task a title.", priority: "Pick a priority.", status: "Pick a status." } : {}
   );
+  const description = useRef<DescriptionHandle>(null);
   const today = "2026-11-16";
   const due = values.due_date ? localDate(new Date(values.due_date)) : null;
   return (
@@ -159,6 +164,19 @@ function DialogFrame({ page }: { page: Exclude<Page, "kit"> }) {
         />
       }
       project={BOARD_PROJECTS}
+      description={description}
+      descriptionField={
+        <DescriptionField
+          ref={description}
+          label="Description"
+          heading={<span className={fieldLabelClasses}>Description</span>}
+          empty={F.description.empty}
+          placeholder={F.description.placeholder}
+          fold={4}
+          text={values.description}
+          onChange={(t) => setValues((s) => ({ ...s, description: t }))}
+        />
+      }
     />
   );
 }

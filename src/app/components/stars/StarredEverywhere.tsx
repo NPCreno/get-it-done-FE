@@ -4,6 +4,7 @@ import { Clock } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { SelectBar, SelectButton, SelectGroup, SelectScope, PICKED_CORNERS, useSelectRow } from "@/app/components/bulk/SelectParts";
 import { useBulkSelect, useSelect } from "@/app/components/bulk/useBulkSelect";
+import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { RepeatBadge, RepeatProgress } from "@/app/components/repeating/RepeatingParts";
 import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
 import { SortControl } from "@/app/components/sort/SortControl";
@@ -218,6 +219,7 @@ export function StarredRow({
           {task.title}
         </button>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 text-secondary">
+          <DescriptionMark text={task.description} />
           <TaskTags task={task} />
           <span className={cn(task.priority === "High" && "font-bold text-primary")}>{task.priority}</span>
           {repeat ? (

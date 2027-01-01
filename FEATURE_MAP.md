@@ -38,6 +38,12 @@ Request chains per feature. Backend paths are shown without the `/api` prefix, b
 - Done moment: a task row's check (`DoneCheck`) → `useTaskDone` → `PATCH` task status Complete → toast "Done. That's N today." (N from `GET` completion trend) with Undo (status back to Pending).
 - Toasts: kit toast, bottom-right / bottom-centre, 5 s, pause on hover, Undo / Retry.
 
+## Rich descriptions (FEAT-30)
+- Text: Markdown in the existing `description` (`lib/richText.ts` reads and writes it; 13 formats, one newline is a new line). `components/richText/DescriptionField` reads first (`RichReader`, folded) and edits on click with a lazy Lexical editor (`RichEditor` + `richEditorCore.ts`, `formats.ts` for names and keys). `useDescription.ts` holds the saves, drafts (`lib/descriptionDraft.ts`, `gid:desc-draft:`), ticks, conflicts and "Turn into subtasks".
+- Task dialog: `tasks/EditorDescription` → `PUT /tasks/:id/description` `{description, base}`; `{saved: false}` means someone else's text is there (Compare / Keep mine / Use theirs). A new task writes into its form. The plain task update no longer sends the description. Project page: `ProjectAbout` → `PUT /projects/:id/description` (owner only).
+- Who is writing: `POST /tasks/:id/description/editing` → SSE `description-editing` → `lib/descriptionPresence.ts` ("Ana is editing").
+- Lists: `richText/DescriptionMark` (rows; on a card with the checklist's "1/3") and the Table's Description column (hidden until shown) use the light `lib/descriptionMark.ts`.
+
 ## Global search (FEAT-20, BE FEAT-20a)
 - Every signed-in page: the top bar's Search button (`MainLayout` → `components/search/GlobalSearch`, before the Pomodoro mini; label and shortcut hint from 1200 px), Ctrl/Cmd+K anywhere, or "/" outside a field. The dead search box on Today is gone. Not in `/demo` (no `MainLayout`)
 - Palette (Radix dialog, `LAYER.dialog`): a combobox input with a listbox of Pages (matched on the device: `SEARCH_PAGES` labels and keywords), Projects and Tasks (`GET /search?q=&limit=6`, `useGlobalSearch`: 200 ms pause, from 2 characters, last answer kept while the next loads). Empty input lists every page. Arrows move (wrap), Enter opens, Esc closes, hover highlights

@@ -8,6 +8,8 @@ import {
   streakPath,
   subTaskStatusPath,
   taskAssigneePath,
+  taskDescriptionEditingPath,
+  taskDescriptionPath,
   taskPositionPath,
   taskStarPath,
   taskRepeatPath,
@@ -31,6 +33,7 @@ import {
   MovedTaskSchema,
   ProjectTaskSchema,
   ReviewMonthSchema,
+  SavedDescriptionSchema,
   StarredTaskSchema,
   StarResultSchema,
   ListSortSchema,
@@ -50,6 +53,8 @@ import {
   CreateSubTaskRequestSchema,
   CreateTaskRequestSchema,
   SetTaskAssigneeRequestSchema,
+  SaveDescriptionRequestSchema,
+  type SaveDescriptionRequest,
   StarTaskRequestSchema,
   SaveSortRequestSchema,
   type SaveSortRequest,
@@ -367,6 +372,25 @@ export const setTaskAssignee = (taskId: string, assigneeId: string | null) =>
     requestSchema: SetTaskAssigneeRequestSchema,
     expect: "none",
     fallbackError: "Failed to change the assignee",
+  });
+
+/** FEAT-30: saves the description unless someone changed it since `base`; then it answers with their text. */
+export const saveTaskDescription = (taskId: string, body: SaveDescriptionRequest) =>
+  apiClient(taskDescriptionPath(taskId), {
+    method: "PUT",
+    body,
+    requestSchema: SaveDescriptionRequestSchema,
+    schema: SavedDescriptionSchema,
+    fallbackError: "Failed to save the description",
+  });
+
+/** FEAT-30: tells the others on the project that I am editing the description, or stopped. */
+export const sendDescriptionEditing = (taskId: string, editing: boolean) =>
+  apiClient(taskDescriptionEditingPath(taskId), {
+    method: "POST",
+    body: { editing },
+    expect: "none",
+    fallbackError: "Failed to say you are editing",
   });
 
 /** FEAT-25: the task's repeat rule and how far it is; an older backend answers 404. */

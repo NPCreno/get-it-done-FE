@@ -21,7 +21,7 @@ export function taskDialogCopy(isUpdate: boolean): TaskDialogCopy {
 
 export const TASK_FIELD_COPY = {
   title: { label: "Task title", placeholder: "Enter task title" },
-  description: { label: "Description (optional)", placeholder: "Add any details you'll want later" },
+  description: { label: "Description (optional)", placeholder: "Write, or type / for more", empty: "Add details, a link or a checklist…" },
   priority: { label: "Priority", placeholder: "Select priority" },
   project: { label: "Project (optional)", placeholder: "Select project" },
   status: { label: "Status", placeholder: "Select status" },

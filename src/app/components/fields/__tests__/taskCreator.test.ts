@@ -140,7 +140,7 @@ describe("validation messages", () => {
   it("title length, description length", async () => {
     expect((await errorsOf(createTaskSchema, { ...empty, title: "W" })).title).toBe("Use at least 2 characters.");
     expect((await errorsOf(createTaskSchema, { ...empty, title: "x".repeat(101) })).title).toBe("Use 100 characters or fewer.");
-    expect((await errorsOf(createTaskSchema, { ...empty, title: "Ok", description: "a" })).description).toBe("Use at least 2 characters.");
+    expect((await errorsOf(createTaskSchema, { ...empty, title: "Ok", description: "a".repeat(10_001) })).description).toBe("Use 10,000 characters or fewer.");
   });
   it("subtask voice", async () => {
     const sub = async (title: string) => {
@@ -161,7 +161,7 @@ describe("the dialog", () => {
   it("create copy (board) and edit copy (proposed)", () => {
     expect(taskDialogCopy(false)).toEqual({ title: "Add new task", description: "Create a new task to track your work.", submit: "Create task" });
     expect(taskDialogCopy(true)).toEqual({ title: "Edit task", description: "Change the details, then save.", submit: "Save changes" });
-    expect(TASK_FIELD_COPY.description).toEqual({ label: "Description (optional)", placeholder: "Add any details you'll want later" });
+    expect(TASK_FIELD_COPY.description).toEqual({ label: "Description (optional)", placeholder: "Write, or type / for more", empty: "Add details, a link or a checklist…" });
     expect(TASK_FIELD_COPY.due.placeholder).toBe("Select date and time");
   });
   it("focuses the first invalid field in form order", () => {

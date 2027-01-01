@@ -16,7 +16,8 @@ export interface Run {
 }
 export type ListKind = "ul" | "ol" | "check";
 export type Block = (
-  | { type: "p" | "quote"; runs: Run[] }
+  | { type: "p"; runs: Run[] }
+  | { type: "quote"; runs: Run[] }
   | { type: "h"; level: 1 | 2; runs: Run[] }
   | { type: "li"; kind: ListKind; depth: number; checked: boolean; start: number; runs: Run[] }
   | { type: "code"; text: string }
@@ -216,7 +217,8 @@ function tidy(runs: readonly Run[]): Run[] {
 
 const STARS = (bits: number) => "*".repeat((bits & ITALIC ? 1 : 0) + (bits & BOLD ? 2 : 0));
 
-function write(runs: readonly Run[], escape: boolean): string {
+/** `tight`: a mark that starts inside a link also ends inside it. */
+function write(runs: readonly Run[], escape: boolean, tight = true): string {
   let out = "";
   let marks = 0;
   const turn = (to: number) => {
@@ -240,6 +242,7 @@ function write(runs: readonly Run[], escape: boolean): string {
       turn(runs[i].marks & ~CODE);
       out += "[";
     }
+    const around = marks;
     for (; i < end; i++) {
       const r = runs[i];
       turn(r.marks & ~CODE);
@@ -250,7 +253,10 @@ function write(runs: readonly Run[], escape: boolean): string {
         out += fence + pad + r.text + pad + fence;
       } else out += bare ? r.text : literal(r.text, i + 1 < runs.length || marks !== 0 || href !== undefined);
     }
-    if (href !== undefined && !bare) out += `](${href})`;
+    if (href !== undefined && !bare) {
+      if (tight) turn(marks & around);
+      out += `](${href})`;
+    }
   }
   turn(0);
   return out;
@@ -281,10 +287,11 @@ function urlParts(r: Run): Run[] {
 export function writeInline(given: readonly Run[]): string {
   const runs = tidy(given);
   const want = key(runs);
-  for (const escape of [false, true]) {
-    const s = write(runs, escape);
-    if (key(parseInline(s)) === want) return s;
-  }
+  for (const escape of [false, true])
+    for (const tight of [true, false]) {
+      const s = write(runs, escape, tight);
+      if (key(parseInline(s)) === want) return s;
+    }
   // Formatting that can't be written down is dropped; the words never are.
   return write([{ text: runs.map((r) => r.text).join(""), marks: 0 }], true);
 }

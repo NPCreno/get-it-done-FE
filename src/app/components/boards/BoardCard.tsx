@@ -11,6 +11,7 @@ import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Avatar } from "@/app/components/ui/display";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
@@ -81,6 +82,7 @@ export const CardFace = forwardRef<
               {subs}
             </span>
           ) : null}
+          <DescriptionMark text={task.description} count />
           <TaskTags task={task} small />
           {note}
           {shared && task.assignee_id ? (

@@ -505,7 +505,7 @@ export function TaskTable(p: TaskTableProps) {
       anchor.current = cellEl(pos);
       setActive(pos);
       setEdit({ ...pos, initial });
-    } else if (pos.col === "subtasks" || pos.col === "repeat") p.onOpen(task);
+    } else if (pos.col === "subtasks" || pos.col === "repeat" || pos.col === "description") p.onOpen(task);
     else cellEl(pos)?.querySelector("button")?.click();
   };
 

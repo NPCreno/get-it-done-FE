@@ -2,6 +2,7 @@ import type { CreateTaskDraft } from "@/app/contracts/mappers";
 import {
   TABLE_ALWAYS_SHOWN,
   TABLE_COLUMNS,
+  TABLE_HIDDEN_BY_DEFAULT,
   TABLE_WIDTH_MAX,
   TABLE_WIDTH_MIN,
   type TableColumn,
@@ -88,6 +89,7 @@ export const COLUMN_INFO: Record<TableColumn, { label: string; width: number }> 
   assignee: { label: "Assignee", width: 130 },
   subtasks: { label: "Subtasks", width: 86 },
   repeat: { label: "Repeat", width: 140 },
+  description: { label: "Description", width: 110 },
 };
 /** These stay in front while the rest scrolls sideways, so they keep their places. */
 export const FROZEN: readonly TableColumn[] = ["done", "star", "title"];
@@ -95,7 +97,7 @@ export const GUTTER = 28;
 /** The phone's one frozen column: the check and the title. */
 export const PHONE_TITLE = 190;
 export const isAlwaysShown = (id: TableColumn) => (TABLE_ALWAYS_SHOWN as readonly string[]).includes(id);
-export const canSort = (id: TableColumn): id is TableSortField => id !== "done" && id !== "star";
+export const canSort = (id: TableColumn): id is TableSortField => id !== "done" && id !== "star" && id !== "description";
 export const clampWidth = (w: number) => Math.round(Math.min(TABLE_WIDTH_MAX, Math.max(TABLE_WIDTH_MIN, w)));
 
 type ColumnPref = TableView["columns"][number];
@@ -104,7 +106,8 @@ type ColumnPref = TableView["columns"][number];
 export function fullColumns(saved: readonly ColumnPref[]): ColumnPref[] {
   const pref = (id: TableColumn): ColumnPref => {
     const p = saved.find((c) => c.id === id);
-    return { id, width: p?.width ?? null, hidden: !!p?.hidden && !isAlwaysShown(id) };
+    const hidden = p ? p.hidden : (TABLE_HIDDEN_BY_DEFAULT as readonly string[]).includes(id);
+    return { id, width: p?.width ?? null, hidden: hidden && !isAlwaysShown(id) };
   };
   const order = saved.map((c) => c.id).filter((id, i, all) => !FROZEN.includes(id) && all.indexOf(id) === i);
   TABLE_COLUMNS.forEach((id, i) => {

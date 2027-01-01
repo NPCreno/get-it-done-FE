@@ -1,0 +1,234 @@
+/*
+ * FEAT-30: a description's formats, the same while reading and while editing. Theme colours only. `.rt` is the text;
+ * the editor's classes are given to Lexical in RichEditor.tsx.
+ */
+.rt {
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+.rt > :last-child {
+  margin-bottom: 0;
+}
+.rt-p,
+.rt-quote,
+.rt-code,
+.rt-list {
+  margin: 0 0 6px;
+}
+/* Lines of plain text stay as close as they were typed; a blank line is the gap between them. */
+.rt-p {
+  min-height: 1.55em;
+  white-space: pre-wrap;
+}
+.rt-p + .rt-p {
+  margin-top: -6px;
+}
+.rt-h1,
+.rt-h2 {
+  margin: 10px 0 4px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: pre-wrap;
+}
+.rt > .rt-h1:first-child,
+.rt > .rt-h2:first-child {
+  margin-top: 0;
+}
+.rt-h1 {
+  font-size: 18px;
+}
+.rt-h2 {
+  font-size: 15px;
+}
+.rt-quote {
+  padding-left: 12px;
+  border-left: 3px solid var(--border-strong);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+.rt-code {
+  display: block;
+  padding: 8px 12px;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  tab-size: 2;
+}
+.rt-inline-code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-sunken);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+}
+.rt-hr {
+  height: 1px;
+  margin: 10px 0;
+  border: 0;
+  background: var(--border-strong);
+}
+.rt-hr.rt-picked {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+.rt-b {
+  font-weight: 700;
+}
+.rt-i {
+  font-style: italic;
+}
+.rt-s {
+  text-decoration: line-through;
+}
+.rt-link {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rt-link .rt-s {
+  text-decoration: line-through underline;
+}
+
+/* ------------------------------------------------------------- lists */
+.rt-list .rt-list {
+  margin: 0;
+}
+.rt-ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+.rt-ul .rt-ul {
+  list-style: circle;
+}
+.rt-ol {
+  padding-left: 22px;
+  list-style: decimal;
+}
+.rt-check {
+  padding-left: 0;
+  list-style: none;
+}
+.rt-list > li {
+  white-space: pre-wrap;
+}
+/* An item that only holds the next level (how the editor nests): no mark of its own. */
+.rt-list > li.rt-nested {
+  list-style: none;
+}
+.rt-check > li.rt-nested,
+.rt-check > li > .rt-list {
+  padding-left: 28px;
+}
+.rt-ul .rt-check,
+.rt-ol .rt-check {
+  padding-left: 0;
+}
+.rt-item {
+  position: relative;
+  min-height: 32px;
+  padding: 5px 0 5px 28px;
+}
+.rt-item.rt-done {
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+/* The box: 18 px drawn, 28 px to click, 44 px on a touch screen. */
+.rt-box {
+  position: absolute;
+  top: 2px;
+  left: -5px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  place-items: center;
+}
+.rt-box::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+@media (hover: none) {
+  .rt-box::before {
+    inset: -2px -8px;
+  }
+}
+.rt-box input {
+  position: absolute;
+  inset: 5px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: inherit;
+  opacity: 0;
+}
+.rt-mark,
+.rt-editor .rt-item::before {
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border-strong);
+  border-radius: 5px;
+  background: var(--surface-raised);
+}
+.rt-box input:checked + .rt-mark,
+.rt-editor .rt-item.rt-done::before {
+  border-color: var(--text-primary);
+  background: var(--text-primary);
+}
+.rt-mark svg {
+  display: none;
+  width: 14px;
+  height: 14px;
+  color: var(--surface-raised);
+}
+.rt-box input:checked + .rt-mark svg {
+  display: block;
+}
+.rt-box input:focus-visible + .rt-mark {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.rt-box input:disabled {
+  cursor: default;
+}
+
+/* ------------------------------------------------------------ editing */
+.rt-editor {
+  min-height: 88px;
+  outline: none;
+  white-space: pre-wrap;
+}
+.rt-editor .rt-item {
+  outline: none;
+}
+.rt-editor .rt-item::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 0;
+  cursor: pointer;
+}
+.rt-editor .rt-item.rt-done::after {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 6px;
+  width: 6px;
+  height: 10px;
+  border: solid var(--surface-raised);
+  border-width: 0 2px 2px 0;
+  pointer-events: none;
+  transform: rotate(45deg);
+}
+.rt-editor .rt-item:focus-visible::before {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

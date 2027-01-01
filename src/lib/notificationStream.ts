@@ -70,6 +70,27 @@ export function parseTasksEvent(data: string): string | null {
   }
 }
 
+/** FEAT-30: someone on a shared project started or stopped editing a task's description. */
+export const EDITING_SSE_EVENT = "description-editing";
+
+export interface DescriptionEditing {
+  task_id: string;
+  username: string;
+  editing: boolean;
+}
+
+/** Pure. Null for anything malformed (ignored). */
+export function parseEditingEvent(data: string): DescriptionEditing | null {
+  try {
+    const p = JSON.parse(data) as Partial<DescriptionEditing> | null;
+    return p && typeof p.task_id === "string" && typeof p.username === "string" && typeof p.editing === "boolean"
+      ? { task_id: p.task_id, username: p.username, editing: p.editing }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 // ------------------------------------------------------------------- backoff
 
 export const BACKOFF_BASE_MS = 1_000;
@@ -93,6 +114,8 @@ export interface StreamHandlers {
   onChat?: () => void;
   /** FEAT-09: a `tasks` event for one shared project. It carries no task data. */
   onTasks?: (projectId: string) => void;
+  /** FEAT-30: who is editing a description now. */
+  onEditing?: (event: DescriptionEditing) => void;
 }
 
 export interface StreamDeps {
@@ -180,6 +203,9 @@ export function createNotificationStream(deps: StreamDeps): NotificationStream {
           else if (m.event === TASKS_SSE_EVENT) {
             const projectId = parseTasksEvent(m.data);
             if (projectId) subscribers.forEach((h) => h.onTasks?.(projectId));
+          } else if (m.event === EDITING_SSE_EVENT) {
+            const editing = parseEditingEvent(m.data);
+            if (editing) subscribers.forEach((h) => h.onEditing?.(editing));
           }
         }
       }

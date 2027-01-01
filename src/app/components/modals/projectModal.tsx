@@ -2,9 +2,9 @@
 import React, { useId } from "react";
 import { Dialog } from "@/app/components/ui/overlay";
 import { Button } from "@/app/components/ui/button";
-import { FieldHint, Input, TextField, controlClasses, fieldLabelClasses } from "@/app/components/ui/field";
+import { FieldHint, Input, TextField, fieldLabelClasses } from "@/app/components/ui/field";
+import { DescriptionField } from "@/app/components/richText/DescriptionField";
 import { ColorTiles } from "@/app/components/projects/ColorTiles";
-import { cn } from "@/lib/utils";
 import { toIso } from "@/app/contracts/mappers";
 
 interface ProjectModalProps {
@@ -57,8 +57,6 @@ function isoFromInput(value: string): string | null {
  * kept). Used for "New project" on the list and "Edit details" on the project page.
  */
 export default function ProjectModal({ isOpen, onClose, formik, errors, submitForm, isEdit }: ProjectModalProps) {
-  const descriptionId = useId();
-  const descriptionHint = `${descriptionId}-hint`;
   const dueId = useId();
   const dueHint = `${dueId}-hint`;
   if (!isOpen) return null;
@@ -96,26 +94,16 @@ export default function ProjectModal({ isOpen, onClose, formik, errors, submitFo
           onChange={(e) => formik.setFieldValue("title", e.target.value)}
           error={errors.title}
         />
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={descriptionId} className={fieldLabelClasses}>
-            Description
-          </label>
-          <textarea
-            id={descriptionId}
-            rows={3}
-            placeholder="Enter description (optional)"
-            value={formik.values.description}
-            onChange={(e) => formik.setFieldValue("description", e.target.value)}
-            aria-invalid={errors.description ? true : undefined}
-            aria-describedby={errors.description ? descriptionHint : undefined}
-            className={cn(controlClasses(Boolean(errors.description)), "py-2.5")}
-          />
-          {errors.description ? (
-            <FieldHint tone="error" id={descriptionHint}>
-              {errors.description}
-            </FieldHint>
-          ) : null}
-        </div>
+        <DescriptionField
+          label="Description"
+          heading={<span className={fieldLabelClasses}>Description</span>}
+          empty="Add details, a link or a checklist…"
+          placeholder="Write, or type / for more"
+          fold={4}
+          text={formik.values.description}
+          onChange={(t) => formik.setFieldValue("description", t)}
+          error={errors.description}
+        />
         <ColorTiles
           value={formik.values.colorLabel}
           onPick={(picked) => {

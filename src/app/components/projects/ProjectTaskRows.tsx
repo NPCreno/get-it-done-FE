@@ -8,6 +8,7 @@ import { Button } from "@/app/components/ui/button";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
+import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
@@ -83,6 +84,7 @@ export function OpenTaskRow({
       <div className="min-w-0 flex-1 py-1">
         <p data-row-title="" className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
         <div className={META}>
+          <DescriptionMark text={task.description} />
           <span className="inline-flex items-center gap-1">
             {when.late ? <Clock aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" /> : null}
             {when.text}
@@ -144,6 +146,7 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
       <div className="min-w-0 flex-1 py-1">
         <p className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
         <div className={META}>
+          <DescriptionMark text={task.description} />
           <span className="inline-flex items-center gap-1">{doneLabel(task.completedAt, now)}</span>
           {/* FEAT-25: a repeat that ended after N times. */}
           {ended ? <span>finished {progressText(ended)}</span> : null}

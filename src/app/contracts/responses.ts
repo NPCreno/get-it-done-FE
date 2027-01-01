@@ -161,6 +161,14 @@ export const StarResultSchema = z.object({
   starredAt: ApiDate.nullable(),
 });
 
+/** FEAT-30: `saved` false means someone else's text is there now: nothing was written, and this is that text. */
+export const SavedDescriptionSchema = z.object({
+  saved: z.boolean(),
+  description: NullableText,
+  by: z.string().nullable(),
+});
+export type SavedDescription = z.infer<typeof SavedDescriptionSchema>;
+
 /** FEAT-23 `GET /tasks/sorts`: one list's sort and my manual order of it (top first). */
 export const ListSortSchema = z.object({
   list: z.string(),

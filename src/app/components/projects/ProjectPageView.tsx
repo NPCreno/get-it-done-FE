@@ -585,6 +585,7 @@ function ProjectBody(p: BodyProps) {
           isOwner={isOwner}
           people={sharing ? people : null}
           unread={unread}
+          toast={toast}
           onEdit={p.onEditProject}
           onManageMembers={() => setDialog("members")}
           onOpenChat={sharing ? () => setDialog("chat") : null}

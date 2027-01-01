@@ -19,7 +19,10 @@ import {
   oauthAuthorizePath,
   oauthGrantPath,
   oauthGrantsPath,
+  projectDescriptionPath,
   taskAssigneePath,
+  taskDescriptionEditingPath,
+  taskDescriptionPath,
   taskPositionPath,
   taskStarPath,
   tasksStarredPath,
@@ -128,6 +131,10 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   oauthGrantRevoke: { build: () => oauthGrantPath(ID), values: { id: ID } },
   // FEAT-09 shared tasks
   taskAssignee: { build: () => taskAssigneePath(ID), values: { task_id: ID } },
+  // FEAT-30 rich descriptions
+  taskDescription: { build: () => taskDescriptionPath(ID), values: { task_id: ID } },
+  taskDescriptionEditing: { build: () => taskDescriptionEditingPath(ID), values: { task_id: ID } },
+  projectDescription: { build: () => projectDescriptionPath(ID), values: { project_id: ID } },
   // FEAT-15 boards
   taskRepeat: { build: () => taskRepeatPath(ID), values: { task_id: ID } },
   taskPosition: { build: () => taskPositionPath(ID), values: { task_id: ID } },

@@ -90,7 +90,7 @@ export function buildSeed(clock: Clock): Seed {
     // Upcoming: inside the rolling 24h window.
     task({
       title: "Review the launch checklist",
-      description: "Walk through every item before the release.",
+      description: "Walk through **every item** before the release.\n- [x] Pricing page\n- [ ] New screenshots\n- [ ] Link in the newsletter",
       priority: "High",
       due: now + 2 * HOUR_MS,
       projectIndex: 0,

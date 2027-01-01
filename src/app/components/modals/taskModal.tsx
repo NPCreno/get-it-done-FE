@@ -1,10 +1,11 @@
 import { ArrowLeft, Loader2, X } from "lucide-react";
-import React, { useId, useRef } from "react";
+import React, { useId, useRef, type RefObject } from "react";
 import InputBox from "../inputBox";
 import { IProject } from "@/app/interface/IProject";
 import type { ITaskFormValues as FormValues } from "@/app/interface/forms/ITaskFormValues";
 import type { ITaskFormErrors as FormErrors } from "@/app/interface/forms/ITaskFormErrors";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/app/components/shadcn/dialog";
+import type { DescriptionHandle } from "@/app/components/richText/useDescription";
 import { Button } from "@/app/components/ui/button";
 import { assigneeAfterProjectChange } from "@/app/components/tasks/assignee";
 import { projectFieldValue, showProjectField } from "@/app/components/tasks/projectFieldRules";
@@ -38,6 +39,9 @@ interface taskModalProps {
   sharedProjects?: SharedProjectOption[];
   /** FEAT-09: the Assignee field (it loads the project's members itself). */
   assigneeField?: React.ReactNode;
+  /** FEAT-30: the description, and the way to end its edit before the dialog goes. */
+  descriptionField: React.ReactNode;
+  description: RefObject<DescriptionHandle | null>;
   /** FEAT-26: my tags on the task, after Project. */
   tagsField?: React.ReactNode;
   /** FEAT-22 (editing only): the star at the end of the title line, and the line under it. */
@@ -90,6 +94,8 @@ export default function TaskModal({
   project,
   sharedProjects = [],
   assigneeField,
+  descriptionField,
+  description,
   tagsField,
   star,
   starNote,
@@ -128,8 +134,15 @@ export default function TaskModal({
     projectId: formik.values.project_id,
   });
 
+  /** What is being written in the description is saved first; someone else's text in its way keeps the dialog open. */
+  const described = async () => (await description.current?.flush()) ?? true;
+  const leave = async (go: () => void) => {
+    if (await described()) go();
+  };
+
   // A refused save shows every error at once, then focuses the first invalid field in form order.
   const submit = async () => {
+    if (!(await described())) return;
     const invalid = await (isUpdate ? handleUpdateTask() : handleCreateTask());
     const field = invalid && firstInvalidField(invalid);
     if (!field) return;
@@ -142,9 +155,7 @@ export default function TaskModal({
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open) {
-          onClose();
-        }
+        if (!open) void leave(onClose);
       }}
     >
       <DialogContent
@@ -152,6 +163,13 @@ export default function TaskModal({
         className={cn(C.content, onBack && C.grown)}
         onEscapeKeyDown={(e) => {
           if (escapesTagList(e)) e.preventDefault();
+        }}
+        onKeyDown={(e) => {
+          // FEAT-30: E edits the description, outside the fields.
+          const field = (e.target as Element).closest("input, textarea, select, [contenteditable], [role=listbox], [role=option], [role=menu], [role=combobox], [aria-haspopup]");
+          if (e.key.toLowerCase() !== "e" || e.ctrlKey || e.metaKey || e.altKey || field || e.defaultPrevented) return;
+          e.preventDefault();
+          description.current?.edit();
         }}
         onOpenAutoFocus={(e) => {
           // From quick add the way back comes first in the form; start at the title instead.
@@ -165,7 +183,7 @@ export default function TaskModal({
           <div className="flex flex-col gap-0.5">
             {/* A repeating task doesn't fit in one line, so there is no way back from one. */}
             {onBack && formik.values.repeat.choice === "never" ? (
-              <Button variant="text" className="self-start" disabled={busy} onClick={onBack}>
+              <Button variant="text" className="self-start" disabled={busy} onClick={() => void leave(onBack)}>
                 <ArrowLeft aria-hidden="true" strokeWidth={2} />
                 {QUICK_COPY.back}
               </Button>
@@ -207,16 +225,7 @@ export default function TaskModal({
             {starNote}
           </div>
 
-          <div data-field="description">
-            <InputBox
-              type="textarea"
-              label={F.description.label}
-              placeholder={F.description.placeholder}
-              value={{ name: formik.values.description }}
-              onChange={(e) => formik.setFieldValue("description", e.target.value)}
-              error={formik.errors.description}
-            />
-          </div>
+          <div data-field="description">{descriptionField}</div>
 
           <div className={hasProjectField ? C.two : undefined}>
             <div data-field="priority" className="min-w-0">
