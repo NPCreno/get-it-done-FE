@@ -7,8 +7,8 @@ import { Dialog } from "@/app/components/ui/overlay";
 import { commentCount } from "@/lib/commentLine";
 import { openComments } from "@/lib/commentsPanel";
 
-/** FEAT-29, at the foot of the task dialog: "Comments and activity · 4 · 2 new →". Changes not saved are asked about first. */
-export function EditorComments({ editor }: { editor: TaskEditor }) {
+/** FEAT-29, at the foot of the task dialog: "Comments and activity · 4 · 2 new →". Changes not saved are asked about first; the description saves itself (`described`, FEAT-30). */
+export function EditorComments({ editor, described }: { editor: TaskEditor; described: () => Promise<boolean> }) {
   const [asking, setAsking] = useState(false);
   const { task, open, close, saveThen, dirty, isLoading } = editor;
   if (!task) return null;
@@ -19,12 +19,17 @@ export function EditorComments({ editor }: { editor: TaskEditor }) {
     close();
     show();
   };
+  const press = async () => {
+    if (!(await described())) return;
+    if (dirty) setAsking(true);
+    else leave();
+  };
   return (
     <>
       <button
         type="button"
         disabled={isLoading}
-        onClick={() => (dirty ? setAsking(true) : leave())}
+        onClick={() => void press()}
         className="flex min-h-11 w-full items-center gap-2 rounded-control text-left text-sm font-bold leading-5 text-secondary hover:text-primary focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring disabled:opacity-45"
       >
         <MessageSquare aria-hidden="true" strokeWidth={2} className={task.comments?.unread ? "size-4 shrink-0 fill-current" : "size-4 shrink-0"} />

@@ -130,8 +130,10 @@ describe("toCreateTaskRequest", () => {
 
 describe("update mappers turn '' back into null so values can be cleared", () => {
   it("task", () => {
-    const u = toUpdateTaskRequest({ title: "Hello", description: "", priority: "Low", status: "Overdue", due_date: null });
-    expect(u).toMatchObject({ description: null, due_date: null, status: "Overdue" });
+    const u = toUpdateTaskRequest({ title: "Hello", priority: "Low", status: "Overdue", due_date: null });
+    expect(u).toMatchObject({ due_date: null, status: "Overdue" });
+    // FEAT-30: the description has its own save, so this one must not write over it.
+    expect(u).not.toHaveProperty("description");
     expect(UpdateTaskRequestSchema.safeParse(u).success).toBe(true);
   });
 
@@ -142,8 +144,8 @@ describe("update mappers turn '' back into null so values can be cleared", () =>
   });
 
   it("values that are set are kept", () => {
-    const u = toUpdateTaskRequest({ title: "Hello", description: "text", priority: "High", status: "Pending", due_date: START });
-    expect(u).toMatchObject({ description: "text", due_date: START });
+    const u = toUpdateTaskRequest({ title: "Hello", priority: "High", status: "Pending", due_date: START });
+    expect(u).toMatchObject({ title: "Hello", due_date: START });
   });
 });
 

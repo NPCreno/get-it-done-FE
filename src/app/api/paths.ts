@@ -50,6 +50,13 @@ export const oauthGrantPath = (grantId: string) => apiPath`/oauth/grants/${grant
 // FEAT-09 shared tasks: set or clear a task's assignee.
 export const taskAssigneePath = (taskId: string) => apiPath`/tasks/${taskId}/assignee`;
 
+// FEAT-30 rich descriptions: saved with a check, and who is editing one.
+export const taskDescriptionPath = (taskId: string) => apiPath`/tasks/${taskId}/description`;
+
+export const taskDescriptionEditingPath = (taskId: string) => apiPath`/tasks/${taskId}/description/editing`;
+
+export const projectDescriptionPath = (projectId: string) => apiPath`/projects/${projectId}/description`;
+
 // FEAT-22 stars: my star on a task, and every unfinished task I starred (`?tz=`).
 export const taskStarPath = (taskId: string) => apiPath`/tasks/${taskId}/star`;
 

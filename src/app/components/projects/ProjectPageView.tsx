@@ -22,9 +22,8 @@ import { SortControl } from "@/app/components/sort/SortControl";
 import { SortDnd } from "@/app/components/sort/SortDnd";
 import { useListSort } from "@/app/components/sort/useListSort";
 import { SORT_COPY, upNextList } from "@/lib/taskSort";
-import { pinnedGroups } from "@/lib/stars";
+import { isStarredOpen, pinnedGroups } from "@/lib/stars";
 import { StarEmpty, StarPanel, StarTabs, useStarView } from "@/app/components/stars/StarTabs";
-import { StarredEverywhere, isStarredOpen } from "@/app/components/stars/StarredEverywhere";
 import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/app/components/tags/TagFilter";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import { useTaskDelete } from "@/app/components/tasks/useTaskDelete";
@@ -78,6 +77,8 @@ import { useProjectEditor } from "./useProjectEditor";
 // PERF-03: shown only when asked for, so each is a chunk of its own.
 const loadTable = () => import("@/app/components/table/ProjectTable").then((m) => m.ProjectTable);
 const ProjectTable = dynamic(loadTable, { ssr: false, loading: TableLoading });
+const loadStarred = () => import("@/app/components/stars/StarredEverywhere").then((m) => m.StarredEverywhere);
+const StarredEverywhere = dynamic(loadStarred, { ssr: false });
 const ReorderPanel = dynamic(() => import("@/app/components/sort/ReorderPanel").then((m) => m.ReorderPanel), { ssr: false });
 const ChatPanel = dynamic(() => import("@/app/components/chat/ChatPanel"), { ssr: false });
 const MembersDialog = dynamic(() => import("@/app/components/chat/MembersDialog"), { ssr: false });
@@ -94,6 +95,7 @@ const never = () => false;
  */
 export default function ProjectPageView({ projectId }: { projectId: string }) {
   useWarm(loadTable);
+  useWarm(loadStarred);
   const toast = useToastController();
   const router = useRouter();
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -586,6 +588,7 @@ function ProjectBody(p: BodyProps) {
           isOwner={isOwner}
           people={sharing ? people : null}
           unread={unread}
+          toast={toast}
           onEdit={p.onEditProject}
           onManageMembers={() => setDialog("members")}
           onOpenChat={sharing ? () => setDialog("chat") : null}

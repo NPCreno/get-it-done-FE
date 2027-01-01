@@ -64,6 +64,9 @@ const ALLOW: Record<string, string> = {
   revokeApiToken: "account settings are not in the demo",
   // FEAT-09 shared tasks (taskRequests.ts)
   setTaskAssignee: "assignment needs a shared project; not in the demo",
+  // FEAT-30 rich descriptions
+  sendDescriptionEditing: "who is editing is for shared projects; not in the demo",
+  saveProjectDescription: "project CRUD is on the projects page, not the dashboard",
   // FEAT-26 managing tags
   updateTag: "managing tags is in Settings, which the demo has no route to",
   mergeTag: "managing tags is in Settings, which the demo has no route to",
@@ -137,6 +140,7 @@ const ARGS: Record<string, (ids: Ids) => unknown[]> = {
   getTaskRepeat: (i) => [i.task],
   setTaskRepeat: (i) => [i.task, { rrule: "FREQ=DAILY", start: "2026-11-16" }],
   updateTaskApi: (i) => [i.task, { title: "Renamed by D8" }],
+  saveTaskDescription: (i) => [i.task, { description: "- [ ] From D8", base: null }],
   deleteTaskApi: (i) => [i.other],
   deleteSubTaskApi: (i) => [i.sub2],
   renameSubTaskApi: (i) => [i.sub2, "Renamed by D8"],

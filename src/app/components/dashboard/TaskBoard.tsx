@@ -11,19 +11,21 @@ import { SortControl } from "@/app/components/sort/SortControl";
 import { SortDnd, useSortRow } from "@/app/components/sort/SortDnd";
 import { useListSort } from "@/app/components/sort/useListSort";
 import { StarEmpty, StarPanel, StarTabs, useStarView } from "@/app/components/stars/StarTabs";
-import { StarredEverywhere, isStarredOpen } from "@/app/components/stars/StarredEverywhere";
 import { TagFilterBar, TagFilterButton, TagFilterEmpty, useListTags } from "@/app/components/tags/TagFilter";
 import type { ITask } from "@/app/interface/ITask";
 import { DONE_SETTLE_MS, splitOpenDone } from "@/app/components/tasks/doneSettle";
 import { useStarredTasks } from "@/lib/query/stars";
 import { dueSections } from "@/lib/bulkSelect";
-import { pinnedGroups } from "@/lib/stars";
+import { useWarm } from "@/hooks/useWarm";
+import { isStarredOpen, pinnedGroups } from "@/lib/stars";
 import { SORT_COPY, TODAY_LIST } from "@/lib/taskSort";
 import { cn } from "@/lib/utils";
 import { DASH_COPY } from "./dashboardCopy";
 import { DASH_BTN, DASH_CARD, DASH_SUB } from "./dashClasses";
 import type { DashboardData } from "./useDashboardData";
 
+const loadStarred = () => import("@/app/components/stars/StarredEverywhere").then((m) => m.StarredEverywhere);
+const StarredEverywhere = dynamic(loadStarred, { ssr: false });
 const ReorderPanel = dynamic(() => import("@/app/components/sort/ReorderPanel").then((m) => m.ReorderPanel), { ssr: false });
 
 interface TaskBoardProps {
@@ -56,6 +58,7 @@ export default function TaskBoard({
   notify,
 }: TaskBoardProps) {
   const { tasks, upcoming, upcomingState } = data;
+  useWarm(loadStarred);
   const [showCompletedTasks, setShowCompletedTasks] = useState(false);
   const [expandedTaskIds, setExpandedTaskIds] = useState<Set<string>>(new Set());
 

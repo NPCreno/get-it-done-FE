@@ -1,3 +1,4 @@
+import { descriptionStart } from "./descriptionMark";
 import type { CommentFilter, ProjectRole } from "@/app/contracts/enums";
 import type { CommentPerson, CommentSummary, TaskActivity, TaskComment } from "@/app/contracts/responses";
 import { plural, textParts } from "./commentLine";
@@ -178,6 +179,13 @@ export function activityWords(a: TaskActivity, me: string, now: Date, tz?: strin
       if (a.to == null) return say("stopped the repeat");
       const words = ruleText(a.to, today);
       return words ? to(a.from == null ? "set this to repeat" : "changed the repeat to", words) : say("changed the repeat");
+    }
+    case "description":
+      return say("edited the description");
+    case "check": {
+      // FEAT-30: the line as it was ticked, without its Markdown.
+      const line = isObj(a.to) ? descriptionStart(str(a.to.text) ?? "") : "";
+      return to(isObj(a.to) && a.to.checked === true ? "checked" : "unchecked", line || "a line");
     }
     case "commentDeleted":
       return say("deleted a comment");

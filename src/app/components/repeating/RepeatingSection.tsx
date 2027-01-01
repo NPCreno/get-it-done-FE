@@ -11,6 +11,7 @@ import { NOT_DUE_CHECK, doneTitleClasses } from "@/app/components/ui/doneMoment"
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { CommentLine } from "@/app/components/comments/CommentLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
+import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { PinGap } from "@/app/components/stars/PinnedList";
 import { useStarSlide } from "@/app/components/stars/useStarSlide";
@@ -197,6 +198,7 @@ export function RepeatTaskRow({
         <div className="min-w-0 flex-1 py-1">
           <p data-row-title="" className={cn("break-words", doneTitleClasses(isDone))}>{task.title}</p>
           <div className={META}>
+            <DescriptionMark text={task.description} />
             <RepeatBadge task={task} />
             <RepeatProgress task={task} />
             <span aria-hidden="true" className="max-sm:hidden">·</span>

@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import TaskModal, { type SharedProjectOption } from "@/app/components/modals/taskModal";
 import { EditorStar, EditorStarNote } from "@/app/components/stars/EditorStar";
 import { EditorComments } from "@/app/components/comments/EditorComments";
@@ -8,8 +8,10 @@ import { useProjectsOverview } from "@/lib/query/queries";
 import { useSharingEnabled } from "@/lib/sharing";
 import { RepeatField } from "@/app/components/repeating/RepeatField";
 import { TagsField } from "@/app/components/tags/TagsField";
+import type { DescriptionHandle } from "@/app/components/richText/useDescription";
 import AssigneeSelect from "./AssigneeSelect";
 import { selectableProjects } from "./assignee";
+import { EditorDescription } from "./EditorDescription";
 import type { TaskEditorDialogProps } from "./TaskEditorDialog";
 
 /**
@@ -53,11 +55,14 @@ export default function TaskEditorForm({
   const ownProjects = useMemo(() => selectableProjects(projects, archived, keepId), [projects, archived, keepId]);
 
   const { values, setFieldValue } = editor.formik;
+  const description = useRef<DescriptionHandle>(null);
   return (
     <TaskModal
       onClose={fromQuickAdd?.onCancel ?? editor.close}
       onBack={fromQuickAdd?.onBack}
       formik={editor.formik}
+      description={description}
+      descriptionField={<EditorDescription editor={editor} ref={description} />}
       handleCreateTask={editor.submit}
       handleUpdateTask={editor.submit}
       project={ownProjects}
@@ -84,7 +89,7 @@ export default function TaskEditorForm({
         ) : null
       }
       repeatField={editor.repeat ? <RepeatField {...editor.repeat} onChange={(d) => setFieldValue("repeat", d)} /> : null}
-      comments={sharingEnabled && editor.task ? <EditorComments editor={editor} /> : null}
+      comments={sharingEnabled && editor.task ? <EditorComments editor={editor} described={async () => (await description.current?.flush()) ?? true} /> : null}
       preselectedProject={preselectedProject}
       projectLocked={editor.projectLocked}
       isUpdate={editor.mode === "update"}

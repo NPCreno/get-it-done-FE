@@ -127,7 +127,7 @@ export function useTaskEditor(toast: ToastController) {
           ? {
               ...initialValues(),
               title: edited.title || "",
-              description: edited.description || "",
+              // FEAT-30: the description saves on its own (EditorDescription), so it isn't in this form.
               priority: edited.priority || "",
               status: edited.status || "",
               due_date: edited.due_date || null,
@@ -180,7 +180,6 @@ export function useTaskEditor(toast: ToastController) {
     session.mode === "update" &&
     !!was &&
     (values.title !== (was.title || "") ||
-      values.description !== (was.description || "") ||
       values.priority !== (was.priority || "") ||
       values.status !== (was.status || "") ||
       values.due_date !== (was.due_date || null) ||
@@ -261,6 +260,7 @@ export function useTaskEditor(toast: ToastController) {
 
   return {
     isOpen: session.open,
+    toast,
     mode: session.mode,
     /** The task being edited, as it was when the editor opened; null while creating. */
     task: session.task,

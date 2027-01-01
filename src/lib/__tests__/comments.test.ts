@@ -113,6 +113,9 @@ describe("FEAT-29 text", () => {
     expect(words({ kind: "assignee", to: { user_id: "sam", username: "Sam" } })).toBe("Sam took this on");
     expect(words({ kind: "project", to: { project_id: null, title: null } })).toBe("Sam moved this to another project");
     expect(words({ kind: "repeat", from: null, to: "FREQ=DAILY" })).toBe("Sam set this to repeat every day");
+    expect(words({ kind: "description", to: {} })).toBe("Sam edited the description");
+    expect(words({ kind: "check", user_id: ME, from: { text: "New **shots**", checked: false }, to: { text: "New **shots**", checked: true } })).toBe("You checked New shots");
+    expect(words({ kind: "check", to: { text: "Link", checked: false } })).toBe("Sam unchecked Link");
     expect(words({ kind: "created", user_id: null, username: null })).toBe("Someone created this");
   });
 });

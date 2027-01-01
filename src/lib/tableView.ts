@@ -90,6 +90,7 @@ export const COLUMN_INFO: Record<TableColumn, { label: string; width: number }> 
   subtasks: { label: "Subtasks", width: 86 },
   repeat: { label: "Repeat", width: 140 },
   comments: { label: "Comments", width: 110 },
+  description: { label: "Description", width: 110 },
 };
 /** These stay in front while the rest scrolls sideways, so they keep their places. */
 export const FROZEN: readonly TableColumn[] = ["done", "star", "title"];
@@ -97,7 +98,7 @@ export const GUTTER = 28;
 /** The phone's one frozen column: the check and the title. */
 export const PHONE_TITLE = 190;
 export const isAlwaysShown = (id: TableColumn) => (TABLE_ALWAYS_SHOWN as readonly string[]).includes(id);
-export const canSort = (id: TableColumn): id is TableSortField => id !== "done" && id !== "star" && id !== "comments";
+export const canSort = (id: TableColumn): id is TableSortField => id !== "done" && id !== "star" && id !== "comments" && id !== "description";
 export const clampWidth = (w: number) => Math.round(Math.min(TABLE_WIDTH_MAX, Math.max(TABLE_WIDTH_MIN, w)));
 
 type ColumnPref = TableView["columns"][number];

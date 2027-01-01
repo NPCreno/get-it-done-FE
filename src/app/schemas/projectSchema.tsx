@@ -1,4 +1,5 @@
 import * as yup from "yup";
+import { LIMITS } from "../contracts/common";
 
 export const projectSchema = yup.object().shape({
   title: yup
@@ -8,7 +9,7 @@ export const projectSchema = yup.object().shape({
 
   description: yup
     .string()
-    .min(2, "Description must be at least 2 characters long")
+    .max(LIMITS.descriptionMax, `Use ${LIMITS.descriptionMax.toLocaleString("en-US")} characters or fewer.`)
     .optional(),
 
   color: yup.string().required("Color is required"),

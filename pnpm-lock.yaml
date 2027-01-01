@@ -22,6 +22,30 @@ importers:
       '@dnd-kit/utilities':
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.1)
+      '@lexical/code-core':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
+      '@lexical/history':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
+      '@lexical/link':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
+      '@lexical/list':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
+      '@lexical/markdown':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
+      '@lexical/rich-text':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
+      '@lexical/selection':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
+      '@lexical/utils':
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
       '@lottiefiles/dotlottie-web':
         specifier: ^0.46.0
         version: 0.46.0
@@ -73,6 +97,9 @@ importers:
       jose:
         specifier: ^4.15.9
         version: 4.15.9
+      lexical:
+        specifier: 0.50.0
+        version: 0.50.0(typescript@5.9.3)
       lucide-react:
         specifier: ^0.479.0
         version: 0.479.0(react@19.3.1)

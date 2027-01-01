@@ -5,16 +5,19 @@ import {
   ProjectSchema,
   ProjectsOverviewSchema,
   ProjectSummarySchema,
+  SavedDescriptionSchema,
 } from "../contracts/responses";
 import {
   CreateProjectRequestSchema,
   PutBoardFiltersRequestSchema,
+  SaveDescriptionRequestSchema,
+  type SaveDescriptionRequest,
   SetProjectStatusRequestSchema,
   UpdateProjectRequestSchema,
   type PutBoardFiltersRequest,
 } from "../contracts/requests";
 import type { ProjectStatus } from "../contracts/enums";
-import { boardFiltersPath, projectPath, projectSummaryPath, projectsOverviewPath } from "./paths";
+import { boardFiltersPath, projectDescriptionPath, projectPath, projectSummaryPath, projectsOverviewPath } from "./paths";
 import type { CreateProjectDraft, UpdateProjectDraft } from "../contracts/mappers";
 
 // The owner comes from the token; nothing here takes a user id for writes.
@@ -46,6 +49,16 @@ export const updateProject = (projectId: string, payload: UpdateProjectDraft) =>
     body: payload,
     requestSchema: UpdateProjectRequestSchema,
     fallbackError: "Failed to update project",
+  });
+
+/** FEAT-30: the description alone, saved with a check (the owner only). */
+export const saveProjectDescription = (projectId: string, body: SaveDescriptionRequest) =>
+  apiClient(projectDescriptionPath(projectId), {
+    method: "PUT",
+    body,
+    requestSchema: SaveDescriptionRequestSchema,
+    schema: SavedDescriptionSchema,
+    fallbackError: "Failed to save the description",
   });
 
 export const deleteProjectById = (projectId: string) =>

@@ -1,8 +1,12 @@
 "use client";
+import { DescriptionField } from "@/app/components/richText/DescriptionField";
 import UnreadBadge from "@/app/components/chat/UnreadBadge";
 import { Button } from "@/app/components/ui/button";
+import { fieldLabelClasses } from "@/app/components/ui/field";
 import { Avatar } from "@/app/components/ui/display";
 import type { ChatMember, ProjectSummary } from "@/app/contracts/responses";
+import type { ToastController } from "@/hooks/toastController";
+import { useSaveProjectDescription } from "@/lib/query/description";
 import { lastWorkedLabel, shortDate } from "@/lib/whenLabel";
 import { HEADING } from "./ProjectRow";
 import { membersPreview } from "./projectPage";
@@ -14,6 +18,7 @@ export interface AboutProps {
   /** The owner and the members (FEAT-05), when sharing is on; null hides the row. */
   people: ChatMember[] | null;
   unread: number;
+  toast: ToastController;
   onEdit: () => void;
   onManageMembers: () => void;
   onOpenChat: (() => void) | null;
@@ -26,7 +31,8 @@ export interface AboutProps {
  * on; each hidden when it has nothing), then "Edit details" (owner). Not drawn, kept features under it: the
  * members (up to five avatars, "+n", "Manage" for the owner) and "Open chat" with the unread count.
  */
-export function ProjectAbout({ summary, now, isOwner, people, unread, onEdit, onManageMembers, onOpenChat, repeating = 0 }: AboutProps) {
+export function ProjectAbout({ summary, now, isOwner, people, unread, toast, onEdit, onManageMembers, onOpenChat, repeating = 0 }: AboutProps) {
+  const save = useSaveProjectDescription(summary.project_id);
   const rows: [string, string][] = [["Started", shortDate(summary.createdAt, now)]];
   if (summary.due_date) rows.push(["Aiming for", shortDate(summary.due_date, now)]);
   if (summary.sessions > 0) rows.push(["Sessions", `${summary.sessions} this project`]);
@@ -39,7 +45,21 @@ export function ProjectAbout({ summary, now, isOwner, people, unread, onEdit, on
       <h2 id="about-h" className={HEADING}>
         About this project
       </h2>
-      {summary.description ? <p className="max-w-[60ch] text-secondary">{summary.description}</p> : null}
+      {summary.description || isOwner ? (
+        <div className="max-w-[60ch]">
+          <DescriptionField
+            key={summary.project_id}
+            label="Description"
+            heading={<span className={fieldLabelClasses}>Description</span>}
+            empty="Add details, a link or a checklist…"
+            placeholder="Write, or type / for more"
+            fold={3}
+            text={summary.description ?? ""}
+            source={{ id: `project:${summary.project_id}`, save, toast }}
+            canEdit={isOwner}
+          />
+        </div>
+      ) : null}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-sm leading-5">
         {rows.map(([dt, dd]) => (
           <div key={dt} className="contents">

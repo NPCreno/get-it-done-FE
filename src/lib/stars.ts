@@ -41,6 +41,9 @@ export const STAR_COPY = {
   boardEdge: "Starred cards stay together at the top of the board.",
 } as const;
 
+/** Still starred and not finished (the server hides finished ones; this follows a change made here at once). */
+export const isStarredOpen = (t: { starred: boolean; status: string }) => t.starred && t.status !== "Complete";
+
 export const starLabel = (starred: boolean, title: string) => `${starred ? "Unstar" : "Star"} ${title}`;
 export const pinnedCountText = (n: number) => `${n} starred`;
 

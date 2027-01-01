@@ -15,6 +15,7 @@ import { doneTitleClasses } from './ui/doneMoment';
 import { CommentLine } from './comments/CommentLine';
 import { StarButton } from './stars/StarButton';
 import { useTaskStar } from './stars/useTaskStar';
+import { DescriptionMark } from './richText/DescriptionMark';
 import { TaskTags } from './tags/TaskTags';
 import { PILL_BASE, PILL_PRIORITY, ROW_PRIORITY_EDGE } from './dashboard/dashClasses';
 import { Clock, Repeat } from 'lucide-react';
@@ -136,6 +137,7 @@ export function TaskItem({
                 ? doneTitleClasses(true)
                 : `text-th-task ${doneTitleClasses(false)}`}`}>
                 {task.title}
+                <DescriptionMark text={task.description} className="ml-1.5 align-[-2px]" />
               </button>
               {priorityChipColor && (
                 <span className={`${PILL_BASE} ${priorityChipColor}`}>
@@ -152,11 +154,6 @@ export function TaskItem({
                 </p>
               )}
               <TaskTags task={task} className="mt-0.5" />
-              {task.description && (
-                <p className="max-w-full text-xs text-th-ink-faint truncate">
-                  {task.description}
-                </p>
-              )}
               <AssigneeChip task={task} />
               <CommentLine task={task} onOpenTask={handleUpdateTask} className="!text-xs" />
             </div>

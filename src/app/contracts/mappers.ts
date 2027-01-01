@@ -107,10 +107,10 @@ export function toCreateTaskRequest(
   };
 }
 
-export function toUpdateTaskRequest(v: Pick<TaskFormValues, "title" | "description" | "priority" | "status" | "due_date">): UpdateTaskDraft {
+/** Without the description: that one saves on its own (FEAT-30). */
+export function toUpdateTaskRequest(v: Pick<TaskFormValues, "title" | "priority" | "status" | "due_date">): UpdateTaskDraft {
   return {
     title: v.title,
-    description: emptyToNull(v.description),
     priority: narrow(TASK_PRIORITIES, v.priority),
     status: narrow(TASK_STATUSES, v.status),
     due_date: toIso(v.due_date) ?? null,

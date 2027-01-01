@@ -40,7 +40,7 @@ type DialogContentProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, overlayClassName, container, overlayProps, children, onCloseAutoFocus, onInteractOutside, onOpenAutoFocus, ...props }, ref) => {
+>(({ className, overlayClassName, container, overlayProps, children, onCloseAutoFocus, onInteractOutside, onOpenAutoFocus, onEscapeKeyDown, ...props }, ref) => {
   // These dialogs are controlled and have no <DialogTrigger>. Radix returns focus to the trigger on close,
   // which is null here, so remember the element that was focused when the dialog opened and restore it.
   const [initialOpener] = React.useState<HTMLElement | null>(() =>
@@ -65,6 +65,11 @@ const DialogContent = React.forwardRef<
           onOpenAutoFocus={(event) => {
             openerRef.current = document.activeElement as HTMLElement | null
             onOpenAutoFocus?.(event)
+          }}
+          onEscapeKeyDown={(event) => {
+            onEscapeKeyDown?.(event)
+            // FEAT-30: something inside is open (a description being written): Escape closes that first.
+            if (event.target instanceof Element && event.target.closest("[data-holds-escape]")) event.preventDefault()
           }}
           onInteractOutside={(event) => {
             onInteractOutside?.(event)

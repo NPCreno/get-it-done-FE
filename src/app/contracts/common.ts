@@ -9,7 +9,7 @@ export const LIMITS = {
   passwordMax: 20,
   titleMin: 2,
   titleMax: 100,
-  descriptionMax: 500,
+  descriptionMax: 10_000,
   colorLabelMax: 50,
   notificationsPageMax: 100,
   chatMessageMax: 2000,

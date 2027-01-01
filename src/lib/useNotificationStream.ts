@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { getAccessToken } from "@/app/utils/utils";
 import { refreshSession } from "./clientSession";
+import { heardEditing } from "./descriptionPresence";
 import { createNotificationStream, type NotificationStream } from "./notificationStream";
 import { commentsInvalidationsFor, invalidateUnlessMutating, tasksInvalidationsFor } from "./query/invalidation";
 import { qk } from "./query/keys";
@@ -59,6 +60,7 @@ export function useNotificationStream(): void {
       onChat: refetchChat,
       onTasks: (projectId) => void invalidateUnlessMutating(qc, TASK_DATA_KEY, tasksInvalidationsFor(userId, projectId)),
       onComments: (projectId) => void invalidateUnlessMutating(qc, TASK_DATA_KEY, commentsInvalidationsFor(userId, projectId)),
+      onEditing: heardEditing,
       onConnected: () => {
         refetch();
         refetchChat();

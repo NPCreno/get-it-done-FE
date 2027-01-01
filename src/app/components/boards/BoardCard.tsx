@@ -13,6 +13,7 @@ import { Avatar } from "@/app/components/ui/display";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { CommentCount } from "@/app/components/comments/CommentLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
+import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
@@ -85,6 +86,7 @@ export const CardFace = forwardRef<
               {subs}
             </span>
           ) : null}
+          <DescriptionMark text={task.description} count />
           <TaskTags task={task} small />
           <CommentCount task={task} onOpenTask={onOpenTask} />
           {note}

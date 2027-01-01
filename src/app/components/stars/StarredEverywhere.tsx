@@ -5,6 +5,7 @@ import LoadError from "@/app/components/LoadError";
 import { SelectBar, SelectButton, SelectGroup, SelectScope, PICKED_CORNERS, useSelectRow } from "@/app/components/bulk/SelectParts";
 import { useBulkSelect, useSelect } from "@/app/components/bulk/useBulkSelect";
 import { CommentLine } from "@/app/components/comments/CommentLine";
+import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { RepeatBadge, RepeatProgress } from "@/app/components/repeating/RepeatingParts";
 import { ReorderPanel } from "@/app/components/sort/ReorderPanel";
 import { SortControl } from "@/app/components/sort/SortControl";
@@ -22,7 +23,7 @@ import type { ITask } from "@/app/interface/ITask";
 import { loadStateOf } from "@/lib/query/loadState";
 import type { useStarredTasks } from "@/lib/query/stars";
 import { REPEAT_COPY, isRepeatRow, localDate, repeatMeta } from "@/lib/repeating";
-import { STAR_COPY, groupByProject } from "@/lib/stars";
+import { STAR_COPY, groupByProject, isStarredOpen } from "@/lib/stars";
 import { EVERYWHERE_LIST, SORT_COPY, undatedLabel, type SortGroup } from "@/lib/taskSort";
 import { cn } from "@/lib/utils";
 import { whenLabel } from "@/lib/whenLabel";
@@ -33,9 +34,6 @@ import { useTaskStar } from "./useTaskStar";
 
 const ROW = "flex min-h-[60px] items-center gap-0.5 border-t border-border py-1.5 pl-1.5 pr-3 first:border-t-0";
 const never = () => false;
-
-/** Still starred and not finished (the server hides finished ones; this follows a change made here at once). */
-export const isStarredOpen = (t: Pick<StarredTask, "starred" | "status">) => t.starred && t.status !== "Complete";
 
 /** A just-ticked row stays until the check's done moment has played. */
 export function useHeld(): [ReadonlySet<string>, (taskId: string) => void] {
@@ -219,6 +217,7 @@ export function StarredRow({
           {task.title}
         </button>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 text-secondary">
+          <DescriptionMark text={task.description} />
           <TaskTags task={task} />
           <span className={cn(task.priority === "High" && "font-bold text-primary")}>{task.priority}</span>
           {repeat ? (

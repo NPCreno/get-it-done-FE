@@ -4,6 +4,7 @@ import { qk } from "./keys";
 /** Every mutation names exactly what it invalidates, here and only here. */
 export type DataEvent =
   | "task" // created, updated, deleted, recurring deleted, status set
+  | "description" // FEAT-30: a task's description
   | "tags" // FEAT-26: my tags on a task
   | "subtask-structure" // created, renamed or deleted
   | "subtask-status"
@@ -26,6 +27,7 @@ export function invalidationsFor(event: DataEvent, userId: string): QueryKey[] {
     case "subtask-status":
       return [qk.tasks(userId), qk.analytics(userId), qk.projects(userId)];
     case "subtask-structure":
+    case "description":
     case "tags":
       return [qk.tasks(userId)];
     case "project-saved":
