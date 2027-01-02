@@ -197,5 +197,12 @@ export const analyticsRollupPath = () => "/internal/analytics/rollup";
 /** Marks one feedback read (server only, internal secret). */
 export const analyticsFeedbackReadPath = (id: string) => apiPath`/internal/analytics/feedback/${id}/read`;
 
+// FEAT-32: what comes after what. Each a POST.
+export const taskLinksPath = () => "/task-links";
+export const taskLinksRemovePath = () => "/task-links/remove";
+export const taskLinksRestorePath = () => "/task-links/restore";
+/** The tasks the picker offers, and which would make a circle. */
+export const taskLinkChoicesPath = () => "/task-links/choices";
+
 // FEAT-20 (BE FEAT-20a): global search over my tasks and projects (`?q=&limit=`).
 export const searchPath = () => "/search";

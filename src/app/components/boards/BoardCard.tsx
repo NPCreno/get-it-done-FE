@@ -1,5 +1,6 @@
 "use client";
 import { forwardRef } from "react";
+import dynamic from "next/dynamic";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { Clock, Ellipsis, ListChecks } from "lucide-react";
@@ -15,6 +16,7 @@ import type { ITask } from "@/app/interface/ITask";
 import { CommentCount } from "@/app/components/comments/CommentLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
+import { LinkMenuItems } from "@/app/components/links/LinkMenuItems";
 import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { StarButton } from "@/app/components/stars/StarButton";
@@ -22,7 +24,11 @@ import { TaskTags } from "@/app/components/tags/TaskTags";
 import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ProjectTask } from "@/app/contracts/responses";
 import { BOARD_COPY, cardDueText, isOverdue, subtaskText, type BoardCtx } from "@/lib/boards";
+import { cardName } from "@/lib/links";
 import { cn } from "@/lib/utils";
+
+/** FEAT-32: loaded with the first card that has a link. */
+const LinkTag = dynamic(() => import("@/app/components/links/LinkTag").then((m) => m.LinkTag), { ssr: false });
 
 export interface CardActions {
   /** Null when the card can't go that way (top or bottom, or a sort other than Manual). */
@@ -93,6 +99,7 @@ export const CardFace = forwardRef<
           <FileMark files={task.files} />
           <TaskTags task={task} small />
           <CommentCount task={task} onOpenTask={onOpenTask} />
+          {task.links ? <LinkTag task={task} now={ctx.now} /> : null}
           {note}
           {shared && task.assignee_id ? (
             <Avatar
@@ -113,7 +120,7 @@ CardFace.displayName = "CardFace";
 /**
  * A board card (handover): check, title, priority, due ("Overdue · Mon", "Today", "Fri"), subtasks "1/4" and the
  * assignee's initial. Pointer drag moves it (dnd-kit). Focused, it takes Alt ↑ / Alt ↓ (move), M (move to
- * board), E (edit), S (star), C (comments) and Delete; the options menu has the same.
+ * board), E (edit), S (star), C (comments), L (links) and Delete; the options menu has the same.
  */
 export function BoardCard({
   task,
@@ -184,7 +191,7 @@ export function BoardCard({
       onOpenTask={actions.onEdit}
       style={style}
       tabIndex={0}
-      aria-label={task.title}
+      aria-label={cardName(task)}
       aria-describedby={KEY_HINT_ID}
       data-task-id={task.task_id}
       onKeyDown={onKeyDown}
@@ -198,8 +205,7 @@ export function BoardCard({
           title={task.title}
           disabled={done.pending}
           onToggle={() => {
-            if (!done.done) onTicked(task.task_id, task.status);
-            done.toggle();
+            done.toggle(() => onTicked(task.task_id, task.status));
           }}
         />
       )}
@@ -230,6 +236,7 @@ export function BoardCard({
             <kbd className="text-xs text-secondary">E</kbd>
           </MenuItem>
           <CommentsMenuItem task={task} onOpenTask={actions.onEdit} hint="C" />
+          <LinkMenuItems task={task} hint="L" />
           <AddFileMenuItem task={task as ITask} onOpenTask={actions.onEdit} />
           {canDelete ? (
             <>
@@ -256,7 +263,8 @@ export function DoneCard({ task, ctx, shared, onStatusError }: { task: ProjectTa
       ctx={ctx}
       shared={shared}
       done={done.done}
-      check={<DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={done.toggle} />}
+      data-task-id={task.task_id}
+      check={<DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={() => done.toggle()} />}
       star={<StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />}
     />
   );

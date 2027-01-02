@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { CalendarDays, Check, Ellipsis, Flag, FolderInput, Star, Tag as TagIcon, Trash2, UserPlus, X, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, Ellipsis, Flag, FolderInput, Link2, Star, Tag as TagIcon, Trash2, UserPlus, X, type LucideIcon } from "lucide-react";
 import { Popover, PopoverAnchor, PopoverContent } from "@/app/components/shadcn/popover";
 import { rowsForTab } from "@/app/components/projects/projectCopy";
 import { SORT_PHONE_QUERY } from "@/app/components/sort/SortControl";
@@ -44,17 +44,18 @@ import { selectedText } from "@/lib/bulkSelect";
 import { tasksText } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import { AssignPanel, DuePanel, MovePanel, PriorityPanel, TagsPanel } from "./BulkPanels";
+import { orderChoices } from "./orderChoices";
 import { useBulkActions } from "./useBulkActions";
 import type { BulkApi } from "./useBulkSelect";
 
-const ICONS: Record<BulkAction, LucideIcon> = { done: Check, due: CalendarDays, priority: Flag, tags: TagIcon, star: Star, move: FolderInput, assign: UserPlus, delete: Trash2 };
+const ICONS: Record<BulkAction, LucideIcon> = { done: Check, due: CalendarDays, priority: Flag, tags: TagIcon, star: Star, move: FolderInput, assign: UserPlus, order: Link2, delete: Trash2 };
 /** Done, Star and Delete act at once (Delete asks first); the others open a panel. */
-type Panel = "due" | "priority" | "tags" | "move" | "assign" | "more";
+type Panel = "due" | "priority" | "tags" | "move" | "assign" | "order" | "more";
 const isPanel = (a: BulkAction): a is Exclude<Panel, "more"> => a !== "done" && a !== "star" && a !== "delete";
 
-/** How much fits: every action, the first three, or two and a second line. */
-type Tier = "full" | "mid" | "small";
-const IN_BAR: Record<Tier, readonly BulkAction[]> = { full: BULK_ACTIONS, mid: ["done", "due", "priority"], small: ["done", "due"] };
+/** How much fits: every action, all but two, the first three, or two and a second line. */
+type Tier = "full" | "wide" | "mid" | "small";
+const IN_BAR: Record<Tier, readonly BulkAction[]> = { full: BULK_ACTIONS, wide: BULK_ACTIONS.filter((a) => a !== "star" && a !== "order"), mid: ["done", "due", "priority"], small: ["done", "due"] };
 const PANEL = "max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-card border-border bg-surface-raised p-1.5 text-primary shadow-overlay";
 
 /** FEAT-28: the action bar in place of the list's header while tasks are being selected. */
@@ -75,7 +76,7 @@ export default function BulkBar({ api }: { api: BulkApi }) {
   useLayoutEffect(() => {
     const el = root.current;
     if (!el) return;
-    const read = () => setTier(el.clientWidth >= 940 ? "full" : el.clientWidth >= 560 ? "mid" : "small");
+    const read = () => setTier(el.clientWidth >= 1040 ? "full" : el.clientWidth >= 940 ? "wide" : el.clientWidth >= 560 ? "mid" : "small");
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
@@ -89,7 +90,7 @@ export default function BulkBar({ api }: { api: BulkApi }) {
 
   // ---------------------------------------------------------------- what can be done
 
-  const hidden: readonly BulkAction[] = [...(sharing ? [] : (["move", "assign"] as const)), ...(archived ? (["move"] as const) : []), ...(known ? [] : (["tags"] as const))];
+  const hidden: readonly BulkAction[] = [...(sharing ? [] : (["move", "assign", "order"] as const)), ...(archived ? (["move"] as const) : []), ...(known ? [] : (["tags"] as const))];
   const actions = BULK_ACTIONS.filter((a) => !hidden.includes(a));
   const inBar = actions.filter((a) => IN_BAR[tier].includes(a));
   const rest = actions.filter((a) => !inBar.includes(a));
@@ -240,6 +241,24 @@ export default function BulkBar({ api }: { api: BulkApi }) {
                 const todo = target.todo.filter((t) => (t.assignee_id ?? null) !== (who?.id ?? null));
                 void run({ items: todo.map((t) => assignItem(t, who)), said: (k) => assignedText(k, who && (who.id === me ? "you" : who.name)), why: target.why });
               }}
+            />
+          ),
+        };
+      case "order":
+        return {
+          title: `Order of ${tasksText(n)}`,
+          width: "w-[280px]",
+          body: (
+            <ChoiceList
+              label="Order"
+              title={titled ? `Order of ${tasksText(n)}` : null}
+              choices={orderChoices(picked).map((c) => ({
+                ...c,
+                onPick: () => {
+                  close();
+                  c.onPick();
+                },
+              }))}
             />
           ),
         };

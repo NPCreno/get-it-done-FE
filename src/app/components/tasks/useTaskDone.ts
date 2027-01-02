@@ -7,6 +7,9 @@ import { useSessionUserId } from "@/lib/query/queries";
 import { todaySpec } from "@/lib/query/specs";
 import { failureOf } from "@/lib/query/unwrap";
 import { browserTimeZone } from "@/lib/whenLabel";
+import type { LinkSummary } from "@/app/contracts/linkRows";
+import { waitsFor } from "@/lib/links";
+import { askDoneAnyway } from "@/lib/linksPanel";
 import { localDateIn } from "@/lib/localDay";
 import type { ToastController } from "@/hooks/toastController";
 import type { Today } from "@/app/contracts/responses";
@@ -61,8 +64,8 @@ export interface TaskDoneOptions {
   onError?: (message: string) => void;
 }
 
-/** Toggle a task between Pending and Complete with the done moment. */
-export function useTaskDone(task: { task_id: string; status: "Pending" | "Complete" | string }, opts: TaskDoneOptions = {}) {
+/** Toggle a task between Pending and Complete with the done moment. FEAT-32: one that still waits for another asks first. */
+export function useTaskDone(task: { task_id: string; status: "Pending" | "Complete" | string; links?: LinkSummary | null }, opts: TaskDoneOptions = {}) {
   const qc = useQueryClient();
   const userId = useSessionUserId() ?? "";
   const toast = useContext(TaskToastContext);
@@ -85,8 +88,9 @@ export function useTaskDone(task: { task_id: string; status: "Pending" | "Comple
     void setStatus.mutateAsync(undoVarsFor(task.task_id)).catch(fail);
   }, [setStatus, task.task_id, fail]);
 
-  const toggle = useCallback(() => {
+  const run = useCallback((before?: () => void) => {
     if (setStatus.isPending) return;
+    if (!done) before?.();
     const to = done ? "Pending" : "Complete";
     // mutateAsync, not mutate callbacks: on Today a done row moves to "Completed" and unmounts at once, and
     // TanStack drops a per-call onSuccess after unmount. The promise still settles, so the toast still shows.
@@ -101,6 +105,17 @@ export function useTaskDone(task: { task_id: string; status: "Pending" | "Comple
       })
       .catch(fail);
   }, [setStatus, done, task.task_id, toast, qc, userId, undo, fail]);
+
+  const { links } = task;
+  /** `before` runs as it is marked done (the row holds its place), not when the answer is "Not yet". */
+  const toggle = useCallback(
+    (before?: () => void) => {
+      const waits = done ? [] : waitsFor(links);
+      if (waits.length) askDoneAnyway(waits, () => run(before));
+      else run(before);
+    },
+    [done, links, run]
+  );
 
   return { done, toggle, undo, pending: setStatus.isPending };
 }

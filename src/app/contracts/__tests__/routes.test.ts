@@ -85,6 +85,10 @@ import {
   myFilesPath,
   taskFilePath,
   taskFilesPath,
+  taskLinkChoicesPath,
+  taskLinksPath,
+  taskLinksRemovePath,
+  taskLinksRestorePath,
   taskFileSourcePath,
   searchPath,
 } from "../../api/paths";
@@ -210,6 +214,11 @@ const builders: Record<string, { build: () => string; values: Record<string, str
   taskCommentDelete: { build: () => taskCommentPath(ID), values: { id: ID } },
   taskCommentRestore: { build: () => taskCommentRestorePath(ID), values: { id: ID } },
   commentFilter: { build: () => commentFilterPath(), values: {} },
+  // FEAT-32 links
+  taskLinksAdd: { build: () => taskLinksPath(), values: {} },
+  taskLinksRemove: { build: () => taskLinksRemovePath(), values: {} },
+  taskLinksRestore: { build: () => taskLinksRestorePath(), values: {} },
+  taskLinkChoices: { build: () => taskLinkChoicesPath(), values: {} },
   // FEAT-31 files
   taskFiles: { build: () => taskFilesPath(ID), values: { task_id: ID } },
   taskFileAdd: { build: () => myFilesPath(), values: {} },

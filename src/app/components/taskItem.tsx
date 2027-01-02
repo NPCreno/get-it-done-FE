@@ -12,7 +12,7 @@ import { canDeleteTask } from './tasks/assignee';
 import { useTaskDone } from './tasks/useTaskDone';
 import { DoneCheck } from './ui/DoneCheck';
 import { doneTitleClasses } from './ui/doneMoment';
-import { CommentLine } from './comments/CommentLine';
+import { TaskLine } from './links/TaskLine';
 import { StarButton } from './stars/StarButton';
 import { useTaskStar } from './stars/useTaskStar';
 import { FileMark } from './files/FileMark';
@@ -113,10 +113,12 @@ export function TaskItem({
         <span role="presentation" className="-ml-2.5 flex items-center justify-center" onClick={(e) => e.stopPropagation()}>
           <DoneCheck done={isComplete} title={task.title} disabled={isUpdating} onToggle={() => {
             if (isUpdating) return;
-            const audio = new Audio('/soundfx/3.mp3');
-            audio.play().catch(error => console.warn('Audio playback failed:', error));
-            if (!isComplete) onTicked?.(task.task_id);
-            taskDone.toggle();
+            const play = () => void new Audio('/soundfx/3.mp3').play().catch(error => console.warn('Audio playback failed:', error));
+            if (isComplete) play();
+            taskDone.toggle(() => {
+              play();
+              onTicked?.(task.task_id);
+            });
           }} />
         </span>
         <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} className="-mx-3" />
@@ -157,7 +159,7 @@ export function TaskItem({
               )}
               <TaskTags task={task} className="mt-0.5" />
               <AssigneeChip task={task} />
-              <CommentLine task={task} onOpenTask={handleUpdateTask} className="!text-xs" />
+              <TaskLine task={task} onOpenTask={handleUpdateTask} className="!text-xs" />
             </div>
             {selecting ? null : (
             <div className="relative flex shrink-0 flex-row items-center gap-2 self-stretch">

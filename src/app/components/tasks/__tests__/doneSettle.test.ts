@@ -27,6 +27,6 @@ describe("UX-09 Today keeps a just-ticked row while the ripple plays", () => {
     expect(board).toContain("onTicked={hold}");
     expect(board).toContain("splitOpenDone<ITask>(tasks, settling)");
     expect(board).not.toMatch(/key=\{`\$\{prefix\}-\$\{task\.task_id\}-\$\{task\.status\}`\}/);
-    expect(src("app/components/taskItem.tsx")).toContain("if (!isComplete) onTicked?.(task.task_id);");
+    expect(src("app/components/taskItem.tsx")).toMatch(/taskDone\.toggle\(\(\) => \{[^}]*onTicked\?\.\(task\.task_id\);/);
   });
 });

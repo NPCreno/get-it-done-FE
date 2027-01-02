@@ -21,6 +21,7 @@ import { TABLE_COPY, assigneeName, dueText, repeatCell, subtaskCount, type Col, 
 import { tagsOfRow } from "@/lib/tags";
 import { FileMark } from "@/app/components/files/FileMark";
 import { summarySays } from "@/lib/fileLine";
+import { titleOfLinked } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import { PriorityPill } from "./PriorityPill";
 import { ProjectDot } from "./TableEditors";
@@ -82,8 +83,7 @@ export function TableRow(p: RowProps) {
       disabled={!!p.lockOf(task, "done")}
       className={p.phone ? "-ml-2 [&_svg]:size-9" : CHECK_SMALL}
       onToggle={() => {
-        p.onHold(HOLD_DONE_MS);
-        done.toggle();
+        done.toggle(() => p.onHold(HOLD_DONE_MS));
       }}
     />
   );
@@ -268,6 +268,8 @@ function cellLabel(t: ITask, c: Col, ctx: TableCtx, me: string, lock: string | n
       return say(t.comments ? commentCount(t.comments) : null);
     case "files":
       return say(t.files?.count ? summarySays(t.files) : null);
+    case "after":
+      return say(t.links?.after.map(titleOfLinked).join(", "));
     case "description":
       return say(t.description ? `${descriptionSays(t.description)}: ${descriptionStart(t.description)}` : null);
   }
@@ -358,6 +360,21 @@ function CellValue({ task, col, ctx, me, colors }: { task: ITask; col: TableColu
           —
         </span>
       );
+    case "after": {
+      const [first, ...more] = task.links?.after ?? [];
+      return first ? (
+        <>
+          <span title={titleOfLinked(first)} className={cn("truncate", (first.done || first.trashed) && "text-secondary line-through")}>
+            {titleOfLinked(first)}
+          </span>
+          {more.length ? <span className="shrink-0 text-secondary">+{more.length}</span> : null}
+        </>
+      ) : (
+        <span aria-hidden="true" className="text-secondary">
+          —
+        </span>
+      );
+    }
     default:
       return null;
   }

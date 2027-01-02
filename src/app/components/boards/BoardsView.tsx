@@ -11,6 +11,7 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import dynamic from "next/dynamic";
 import { Plus, Search } from "lucide-react";
 import { SelectBar, SelectButton, SelectScope } from "@/app/components/bulk/SelectParts";
 import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
@@ -53,15 +54,24 @@ import { useTagFilters } from "@/lib/query/tags";
 import { boardTagList } from "@/lib/tags";
 import { STAR_COPY, pinStarred } from "@/lib/stars";
 import { browserTimeZone } from "@/lib/whenLabel";
+import { useSharingEnabled } from "@/lib/sharing";
 import { cn } from "@/lib/utils";
 import { BoardColumn, type BoardMeta } from "./BoardColumn";
 import { CardFace, KEY_HINT_ID } from "./BoardCard";
+
+/** FEAT-32: the lines between the cards, the + that draws one, and "Show links". */
+const BoardLinks = dynamic(() => import("./BoardLinks"), { ssr: false });
+const ShowLinksButton = dynamic(() => import("./BoardLinks").then((m) => m.ShowLinksButton), { ssr: false });
 
 type Toast = ReturnType<typeof useToastController>;
 
 /** Below this width the boards show one at a time, with a picker (handover "phone"). */
 export const PHONE_QUERY = "(max-width: 899px)";
 
+/** What BoardLinks marks: a linked card's chain, the others, and the card a line is being drawn to. */
+const CHAIN =
+  "[&_[data-task-id]]:transition-opacity [&_[data-chain=out]]:opacity-55 [&_[data-chain=in]]:[box-shadow:0_0_0_2px_var(--text-primary)] " +
+  "[&_[data-link-target]]:[outline-style:dashed] [&_[data-link-target]]:outline-2 [&_[data-link-target]]:outline-border-strong [&_[data-link-target=ok]]:bg-accent-subtle";
 const never = () => false;
 const titleOf = (t: string | null | undefined) => t?.trim() || "Untitled project";
 
@@ -101,6 +111,7 @@ export default function BoardsView({
   onNewBoard: () => void;
 }) {
   const me = useSessionUserId() ?? "";
+  const sharing = useSharingEnabled();
   const phone = useMediaQuery(PHONE_QUERY);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const editor = useTaskEditor(toast);
@@ -288,7 +299,7 @@ export default function BoardsView({
           Boards
         </h2>
         <p id={KEY_HINT_ID} className="sr-only">
-          Alt plus Up or Down moves the card. M moves it to another board. E edits it. S stars it. Delete deletes it.
+          Alt plus Up or Down moves the card. M moves it to another board. E edits it. S stars it. L links it to another task. Shift plus L shows or hides the links. Delete deletes it.
         </p>
         <div aria-live="polite" className="sr-only">
           {announce}
@@ -312,6 +323,7 @@ export default function BoardsView({
             />
           </div>
           <SelectButton api={bulk} className="md:ml-auto" />
+          {!phone && sharing ? <ShowLinksButton tasks={allTasks} /> : null}
           {phone && boards.length > 0 ? (
             <div className="basis-full">
               <label htmlFor="board-picker" className="sr-only">
@@ -337,7 +349,7 @@ export default function BoardsView({
           <p className="rounded-card border border-border bg-surface-raised p-4 text-secondary">{BOARD_COPY.noBoards}</p>
         ) : (
           <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragId(null)}>
-            <div className={cn("flex gap-4", !phone && "-mx-1 overflow-x-auto px-1 pb-3")}>
+            <div className={cn("flex gap-4", !phone && "relative -mx-1 overflow-x-auto px-1 pb-3", CHAIN)}>
               {shownColumns.map((c) => (
                 <BoardColumn
                   key={c.board.project_id}
@@ -361,6 +373,7 @@ export default function BoardsView({
                   toast={toast}
                 />
               ))}
+              {!phone && sharing ? <BoardLinks tasks={allTasks} canLink={!archived && !bulk.on} hidden={!!dragId} /> : null}
               {!phone && tab === "active" ? (
                 <div className="w-[300px] shrink-0">
                   <Button variant="secondary" className="w-full" onClick={onNewBoard}>

@@ -4,7 +4,7 @@ import { Clock } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { SelectBar, SelectButton, SelectGroup, SelectScope, PICKED_CORNERS, useSelectRow } from "@/app/components/bulk/SelectParts";
 import { useBulkSelect, useSelect } from "@/app/components/bulk/useBulkSelect";
-import { CommentLine } from "@/app/components/comments/CommentLine";
+import { TaskLine } from "@/app/components/links/TaskLine";
 import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { RepeatBadge, RepeatProgress } from "@/app/components/repeating/RepeatingParts";
@@ -189,8 +189,7 @@ export function StarredRow({
           title={task.title}
           disabled={done.pending}
           onToggle={() => {
-            if (!done.done) onTicked(task.task_id);
-            done.toggle();
+            done.toggle(() => onTicked(task.task_id));
           }}
         />
       ) : (
@@ -235,7 +234,7 @@ export function StarredRow({
             </span>
           )}
         </div>
-        <CommentLine task={task} onOpenTask={() => onEdit(task)} />
+        <TaskLine task={task} onOpenTask={() => onEdit(task)} />
       </div>
       {select.note}
     </li>

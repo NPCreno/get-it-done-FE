@@ -41,6 +41,8 @@ export const NOTIFICATION_TYPES = [
   // FEAT-29: "Sam commented on <task>", "Ana mentioned you on <task>".
   "comment",
   "mention",
+  // FEAT-32: "<task> is ready to start".
+  "ready",
   "info",
 ] as const;
 /** R4: `GET /notifications?filter=`. */
@@ -108,8 +110,8 @@ export type CommentScope = (typeof COMMENT_SCOPES)[number];
 export const TABLE_STATUSES = ["open", "done", "all"] as const;
 export const TABLE_DUES = ["overdue", "today", "week", "none"] as const;
 export const TABLE_GROUPS = ["none", "project", "priority", "due"] as const;
-export const TABLE_COLUMNS = ["done", "star", "title", "project", "priority", "due", "tags", "assignee", "subtasks", "repeat", "comments", "description", "files"] as const;
-export const TABLE_HIDDEN_BY_DEFAULT = ["comments", "description", "files"] as const;
+export const TABLE_COLUMNS = ["done", "star", "title", "project", "priority", "due", "tags", "assignee", "subtasks", "repeat", "comments", "description", "files", "after"] as const;
+export const TABLE_HIDDEN_BY_DEFAULT = ["comments", "description", "files", "after"] as const;
 export const TABLE_ALWAYS_SHOWN = ["done", "title"] as const;
 export const TABLE_SORT_FIELDS = ["title", "project", "priority", "due", "tags", "assignee", "subtasks", "repeat"] as const;
 export const TABLE_PROJECTS_MAX = 200;

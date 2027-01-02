@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CommentFileSchema, FileSummarySchema } from "./fileRows";
+import { LinkSummarySchema } from "./linkRows";
 import { API_TOKEN_RULES, ApiDate, Count, DateOnly, NullableText, OptionalText } from "./common";
 import {
   COMMENT_FILTERS,
@@ -67,6 +68,8 @@ const sharedTaskFields = {
   comments: z.lazy(() => CommentSummarySchema).nullable().default(null),
   /** FEAT-31: how many files, how many images, and the first image; null without any. */
   files: FileSummarySchema.nullable().default(null),
+  /** FEAT-32: what it comes after and before; null without links. */
+  links: LinkSummarySchema.nullable().default(null),
 };
 
 /** FEAT-29 comments on a task. */

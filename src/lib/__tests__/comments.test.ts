@@ -172,7 +172,7 @@ describe("FEAT-29 links", () => {
     const href = commentHref("PRJ-1", "t1", ID);
     expect(href).toBe(`/projects/PRJ-1?task=t1&comment=${ID}`);
     expect(notificationHref({ type: "mention", actionTarget: href })).toBe(href);
-    for (const bad of [`//evil.example?task=t1&comment=${ID}`, `/projects/PRJ-1?task=t1&comment=${ID}&x=1`, `/projects/../x?task=t1&comment=${ID}`, "/projects/PRJ-1?task=t1"])
+    for (const bad of [`//evil.example?task=t1&comment=${ID}`, `/projects/PRJ-1?task=t1&comment=${ID}&x=1`, `/projects/../x?task=t1&comment=${ID}`, "/projects/PRJ-1?task=t1&x=1"])
       expect(notificationHref({ type: "comment", actionTarget: bad }), bad).toBeNull();
   });
 

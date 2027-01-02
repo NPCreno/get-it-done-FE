@@ -4,7 +4,7 @@ import { dayOffset } from "@/lib/whenLabel";
 
 /** FEAT-28: what every list needs to select tasks. The rules of the actions are in `bulk.ts`, which loads with the bar. */
 
-export const BULK_ACTIONS = ["done", "due", "priority", "tags", "star", "move", "assign", "delete"] as const;
+export const BULK_ACTIONS = ["done", "due", "priority", "tags", "star", "move", "assign", "order", "delete"] as const;
 export type BulkAction = (typeof BULK_ACTIONS)[number];
 
 export const BULK_COPY = {
@@ -36,6 +36,7 @@ export const ACTION_LABELS: Record<BulkAction, string> = {
   star: "Star",
   move: "Move",
   assign: "Assign",
+  order: "Order",
   delete: "Delete",
 };
 /** The key of an action while tasks are being selected. */
