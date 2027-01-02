@@ -1,13 +1,30 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { Tabs } from "@/app/components/ui/controls";
 import type { ProjectsLayout } from "@/app/components/projects/projectCopy";
 import { BOARD_COPY } from "@/lib/boards";
+import { claim, isCovered, pressed } from "@/lib/shortcutStore";
 import { TABLE_COPY } from "@/lib/tableView";
 
 const TAB = "px-[14px] max-sm:px-2.5";
 
 /** FEAT-27 List | Boards | Table; inside one project also Timeline (FEAT-33). */
 export function ViewTabs<T extends ProjectsLayout | "timeline" = ProjectsLayout>({ value, onChange, timeline = false }: { value: T; onChange: (v: T) => void; timeline?: boolean }) {
+  const views = ["list", "boards", "table", ...(timeline ? ["timeline"] : [])] as T[];
+  const next = views[(views.indexOf(value) + 1) % views.length];
+  const latest = useRef(() => onChange(next));
+  useEffect(() => {
+    latest.current = () => onChange(next);
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || pressed(e) !== "view" || isCovered()) return;
+      claim(e, "view");
+      latest.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <Tabs
       label="Show projects as"

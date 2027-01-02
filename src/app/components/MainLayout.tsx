@@ -12,6 +12,7 @@ import ServerWakeBanner from "./ServerWakeBanner";
 import EmailVerifyBanner from "./verify/EmailVerifyBanner";
 import CommentsHost from "./comments/CommentsHost";
 import LinksHost from "./links/LinksHost";
+import ShortcutsHost from "./shortcuts/ShortcutsHost";
 import FilesHost from "./files/FilesHost";
 import QuickAddProvider from "./quickAdd/QuickAddProvider";
 import AppShell from "./shell/AppShell";
@@ -89,6 +90,7 @@ export default function MainLayout({ children, wide = false }: { children: React
           <CommentsHost />
           <FilesHost />
           <LinksHost />
+          <ShortcutsHost />
         </>
       }
       onLogout={logOutAndLeave}

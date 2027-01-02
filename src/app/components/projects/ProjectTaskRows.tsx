@@ -11,6 +11,7 @@ import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { TaskLine } from "@/app/components/links/TaskLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { LinkMenuItems } from "@/app/components/links/LinkMenuItems";
+import { TaskKeyItems } from "@/app/components/shortcuts/TaskKeyItems";
 import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
 import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
@@ -26,7 +27,7 @@ import { doneLabel, whenLabel } from "@/lib/whenLabel";
 import { sessionsText } from "./projectPage";
 
 /** Board 09 `.task`: at least 60 px, a 44 px check, the title and meta, the options button; a rule between rows. */
-export const TASK_ROW = "flex min-h-[60px] items-center gap-1.5 border-t border-border py-1.5 pl-1.5 pr-1 first:border-t-0";
+export const TASK_ROW = "flex min-h-[60px] items-center gap-1.5 border-t border-border py-1.5 pl-1.5 pr-1 first:border-t-0 focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring";
 const META = "flex flex-wrap gap-x-3 gap-y-1 text-sm leading-5 text-secondary";
 
 export interface OpenRowActions {
@@ -57,16 +58,17 @@ export function OpenTaskRow({
   onTicked: (taskId: string) => void;
 }) {
   const done = useTaskDone(task, { onError: onStatusError });
-  const star = useTaskStar(task);
+  const star = useTaskStar(task, undefined, () => actions.onEdit(task));
   const when = whenLabel(task.due_date, now);
   const sortRow = useSortRow(task.task_id);
   const toTop = useMoveToTop(task.task_id);
   const select = useSelectRow(task);
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys of a task work anywhere on its row
     <li
       {...sortRow.props}
       {...select.props}
+      tabIndex={-1}
       className={cn(TASK_ROW, sortRow.props.className, select.className, PICKED_CORNERS)}
       data-task-id={task.task_id}
       onKeyDown={(e) => {
@@ -110,6 +112,7 @@ export function OpenTaskRow({
       >
         {select.menu}
         <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
+        <TaskKeyItems task={task} />
         <CommentsMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
         <LinkMenuItems task={task} />
         <AddFileMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
@@ -132,7 +135,7 @@ export function OpenTaskRow({
         {canDeleteTask(task) ? (
           <>
             <MenuSeparator />
-            <MenuItem destructive onSelect={() => actions.onDelete(task)}>
+            <MenuItem destructive shortcut="trash" onSelect={() => actions.onDelete(task)}>
               Delete
             </MenuItem>
           </>
@@ -148,8 +151,8 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
   const done = useTaskDone(task, { onError: onStatusError });
   const star = useTaskStar(task);
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
-    <li className={TASK_ROW} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys of a task work anywhere on its row
+    <li className={TASK_ROW} tabIndex={-1} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
       <DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={() => done.toggle()} />
       <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
       <div className="min-w-0 flex-1 py-1">

@@ -9,6 +9,8 @@ import { NavItem, isActivePath, type NavItemMode } from "@/app/components/ui/con
 import { Sheet } from "@/app/components/ui/overlay";
 import ThemeWordmark from "@/app/components/brand/ThemeWordmark";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/app/components/shadcn/dropdown-menu";
+import { KeyHint } from "@/app/components/shortcuts/KeyHint";
+import { openSheet, useKeys } from "@/lib/shortcutStore";
 import { cn } from "@/lib/utils";
 import { feedbackHref } from "@/lib/feedback";
 import { LogoTile } from "./LogoTile";
@@ -116,6 +118,7 @@ function NavList({ mode, keys, counts, pathname, onNavigate, className, hrefs = 
 }
 
 function AccountMenu({ user, onLogout, pathname }: { user: ShellUser | null; onLogout?: () => void; pathname: string }) {
+  const { desk } = useKeys();
   const item =
     "flex min-h-11 cursor-pointer select-none items-center gap-3 rounded-control px-3 font-body text-base font-bold leading-6 text-secondary outline-none " +
     "focus:bg-surface-sunken focus:text-primary data-[highlighted]:bg-surface-sunken data-[highlighted]:text-primary";
@@ -138,6 +141,12 @@ function AccountMenu({ user, onLogout, pathname }: { user: ShellUser | null; onL
         <DropdownMenuItem asChild className={item}>
           <Link href="/profileSettings">Settings</Link>
         </DropdownMenuItem>
+        {desk ? (
+          <DropdownMenuItem className={item} onSelect={() => window.setTimeout(openSheet, 0)}>
+            <span className="flex-1">Shortcuts</span>
+            <KeyHint id="help" />
+          </DropdownMenuItem>
+        ) : null}
         {/* UPD-01 (handover §2): the public release history; no in-app version of the page. */}
         <DropdownMenuItem asChild className={item}>
           <Link href="/updates">What&apos;s new</Link>

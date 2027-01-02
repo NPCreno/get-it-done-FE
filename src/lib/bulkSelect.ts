@@ -1,5 +1,6 @@
 import type { ITask } from "@/app/interface/ITask";
 import { isLate, rowDue } from "@/lib/rowDue";
+import type { ShortcutId } from "@/lib/shortcuts";
 import { dayOffset } from "@/lib/whenLabel";
 
 /** FEAT-28: what every list needs to select tasks. The rules of the actions are in `bulk.ts`, which loads with the bar. */
@@ -39,8 +40,11 @@ export const ACTION_LABELS: Record<BulkAction, string> = {
   order: "Order",
   delete: "Delete",
 };
-/** The key of an action while tasks are being selected. */
-export const ACTION_KEYS: Partial<Record<string, BulkAction>> = { e: "done", d: "due", p: "priority", t: "tags" };
+/** FEAT-34: what my keys do while tasks are being selected. Priority and tags have their own, unless one of mine takes it. */
+export const BULK_KEYS: Partial<Record<ShortcutId, BulkAction>> = { done: "done", due: "due", star: "star", link: "order", trash: "delete" };
+export const MORE_BULK_KEYS: Partial<Record<string, BulkAction>> = { p: "priority", t: "tags" };
+/** The other way round, for the hints on the bar. */
+export const KEY_OF_BULK = Object.fromEntries(Object.entries(BULK_KEYS).map(([id, a]) => [a, id])) as Partial<Record<BulkAction, ShortcutId>>;
 
 export const selectAllText = (n: number) => `Select all ${n}`;
 export const unselectAllText = (n: number) => `Unselect all ${n}`;

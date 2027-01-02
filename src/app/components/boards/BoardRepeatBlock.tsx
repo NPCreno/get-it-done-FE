@@ -7,6 +7,7 @@ import { CommentCount } from "@/app/components/comments/CommentLine";
 import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
 import { FileMark } from "@/app/components/files/FileMark";
 import { LinkMenuItems } from "@/app/components/links/LinkMenuItems";
+import { TaskKeyItems } from "@/app/components/shortcuts/TaskKeyItems";
 import { LinkTag } from "@/app/components/links/LinkTag";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { StarButton } from "@/app/components/stars/StarButton";
@@ -144,7 +145,7 @@ function BoardRepeatRow({
   onTicked: (task: ProjectTask) => void;
 }) {
   const doneHook = useTaskDone(task as ITask, { onError: (m) => toast?.error("Something Went Wrong", m) });
-  const star = useTaskStar(task as ITask);
+  const star = useTaskStar(task as ITask, undefined, actions.onEdit);
   const select = useSelectRow(task);
   const due = task.repeat.due_today;
   const isDone = due && (doneHook.done || doneToday(task));
@@ -156,8 +157,8 @@ function BoardRepeatRow({
   };
   if (finished) return <RepeatFinished task={task} />;
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
-    <li {...select.props} className={cn("flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5", select.className, "data-[picked]:last:rounded-b-card")} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys of a task work anywhere on its row
+    <li {...select.props} tabIndex={-1} className={cn("flex min-h-[52px] items-center gap-1 border-t border-border py-1 pl-1 pr-0.5 focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring", select.className, "data-[picked]:last:rounded-b-card")} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
       {select.on ? (
         select.box
       ) : due ? (
@@ -203,13 +204,14 @@ function BoardRepeatRow({
       >
         {select.menu}
         <MenuItem onSelect={actions.onEdit}>Edit</MenuItem>
+        <TaskKeyItems task={task} />
         <CommentsMenuItem task={task} onOpenTask={actions.onEdit} />
         <LinkMenuItems task={task} />
         <AddFileMenuItem task={task as ITask} onOpenTask={actions.onEdit} />
         {canDeleteTask(task) ? (
           <>
             <MenuSeparator />
-            <MenuItem destructive onSelect={actions.onDelete}>
+            <MenuItem destructive shortcut="trash" onSelect={actions.onDelete}>
               Delete
             </MenuItem>
           </>

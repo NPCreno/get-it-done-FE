@@ -29,6 +29,7 @@ import {
   THEMES,
   WEEKDAYS,
 } from "./enums";
+import { ShortcutsSchema } from "./shortcuts";
 
 const title = z.string().min(LIMITS.titleMin).max(LIMITS.titleMax);
 const description = z.string().max(LIMITS.descriptionMax);
@@ -69,6 +70,8 @@ export const UpdatePreferencesRequestSchema = z.object({
   monthReviewSeen: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
   /** FEAT-15: the Legacy/Bulletin switch. Switching keeps the saved bulletin layout. */
   dashboardMode: z.enum(DASHBOARD_MODES).optional(),
+  /** FEAT-34: the whole set at once; null = the defaults. */
+  shortcuts: ShortcutsSchema.nullable().optional(),
 });
 export type UpdatePreferencesRequest = z.infer<typeof UpdatePreferencesRequestSchema>;
 

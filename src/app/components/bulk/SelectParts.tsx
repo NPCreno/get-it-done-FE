@@ -41,7 +41,8 @@ export function SelectButton({ api, className }: { api: BulkApi; className?: str
       variant="secondary"
       data-select-start=""
       disabled={!api.rows.length}
-      title="Select tasks (S)"
+      data-key="select"
+      data-key-text="Select tasks"
       onClick={() => api.start()}
       onPointerEnter={() => void loadBar().catch(() => undefined)}
       className={cn("h-11 shrink-0 gap-1.5 px-3 [&_svg]:size-4 sm:h-9 sm:min-h-9", className)}
@@ -104,7 +105,9 @@ export function useSelectRow(task: Pick<ITask, "task_id" | "title">): SelectRowP
       ...OFF,
       menu: (
         <>
-          <MenuItem onSelect={() => api.start(id)}>{BULK_COPY.select}</MenuItem>
+          <MenuItem shortcut="pick" onSelect={() => api.start(id)}>
+            {BULK_COPY.select}
+          </MenuItem>
           <MenuSeparator />
         </>
       ),

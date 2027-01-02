@@ -46,6 +46,8 @@ export function DoneCheck({ done, title, onToggle, disabled, className, tabIndex
       aria-label={doneCheckLabel(title)}
       disabled={disabled}
       tabIndex={tabIndex}
+      data-key="done"
+      data-key-text={done ? "Mark not done" : "Mark done"}
       data-state={done ? "on" : "off"}
       data-phase={shown}
       onClick={() => {

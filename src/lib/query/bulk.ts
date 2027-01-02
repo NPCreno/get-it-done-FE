@@ -161,6 +161,14 @@ export function datesItem(task: ITask, { due_date, start_date }: { due_date: str
   return item({ due_date, start_date, status: was.status === "Overdue" ? "Pending" : was.status }, was);
 }
 
+/** FEAT-34 */
+export const renameItem = (task: ITask, title: string): BulkItem => ({
+  task,
+  patch: { title },
+  send: () => updateTaskApi(task.task_id, { title }),
+  undo: () => renameItem({ ...task, title }, task.title),
+});
+
 export const priorityItem = (task: ITask, priority: TaskPriority): BulkItem => ({
   task,
   patch: { priority },

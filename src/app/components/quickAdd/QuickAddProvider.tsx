@@ -13,6 +13,7 @@ import { getActiveApiTransport } from "@/lib/apiTransport";
 import { invalidateAll, invalidationsFor } from "@/lib/query/invalidation";
 import { useSessionUserId } from "@/lib/query/queries";
 import { QUICK_COPY, flushedText, isQuickAddKey, placeOf, refusedText } from "@/lib/quickAdd";
+import { claim, isCovered } from "@/lib/shortcutStore";
 import { flushQuickQueue, readQuickQueue } from "@/lib/quickAddQueue";
 import { QuickAddContext } from "./quickAddContext";
 
@@ -21,9 +22,6 @@ const QuickAddHost = dynamic(loadHost, { ssr: false });
 
 /** "quick" is the pop-up, "details" the full form it grew into. */
 export type QuickMode = "closed" | "quick" | "details";
-
-/** Something is already open over the page: N belongs to it. */
-const OVERLAY = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"], [role="listbox"]';
 
 /**
  * FEAT-24: quick add on every signed-in page. Holds the light parts (the N key, the phone's round +, the toast and
@@ -49,8 +47,8 @@ export default function QuickAddProvider({ children }: { children: React.ReactNo
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isQuickAddKey(e) || document.querySelector(OVERLAY)) return;
-      e.preventDefault(); // or the "n" lands in the box
+      if (!isQuickAddKey(e) || isCovered()) return;
+      claim(e, "new"); // or the "n" lands in the box
       open();
     };
     document.addEventListener("keydown", onKey);

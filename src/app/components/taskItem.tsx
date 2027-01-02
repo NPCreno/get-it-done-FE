@@ -78,7 +78,7 @@ export function TaskItem({
     requestAnimationFrame(() => addToggleRef.current?.focus());
     return true;
   }, [progress, onToggleSubtasks, task.task_id]);
-  // FEAT-22: my own star; `S` on the row toggles it.
+  // FEAT-22: my own star; my key on the row toggles it.
   const star = useTaskStar(task);
   // FEAT-28: while tasks are being selected a click picks the row, so its other tools wait.
   const selecting = !!useSelect()?.on;
@@ -96,7 +96,9 @@ export function TaskItem({
       {/* The row is clickable for the mouse; the title button is the keyboard and screen-reader control. */}
       <div 
         role="presentation"
-        className={`flex flex-row w-full min-h-[46px] items-center rounded-[var(--dash-row-r)] ${selecting ? "" : "hover:bg-th-row-hover"}
+        tabIndex={-1}
+        data-row-focus=""
+        className={`focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring flex flex-row w-full min-h-[46px] items-center rounded-[var(--dash-row-r)] ${selecting ? "" : "hover:bg-th-row-hover"}
           cursor-pointer gap-3 pl-[var(--dash-row-pl)] pr-[var(--dash-row-pr)] py-[var(--dash-row-py)] border-solid [border-left-width:var(--dash-row-bl)] ${priorityColor}`}
         onClick={() => {
           handleUpdateTask();
@@ -181,7 +183,7 @@ export function TaskItem({
                     if (task.template_id) handleDeleteRecurringTasks(task.template_id, task.task_id, task.title);
                     else handleDeleteTask(task.task_id, task.title);
                   }}
-                  title="Delete task"
+                  data-key="trash"
                 >
                   <TrashIcon size={20} className="text-th-danger-t" />
                 </button>

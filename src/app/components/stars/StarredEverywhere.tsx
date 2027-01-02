@@ -170,11 +170,12 @@ export function StarredRow({
   const repeat = isRepeatRow(task) ? task : null;
   const tickable = !repeat || repeat.repeat.due_today;
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys of a task work anywhere on its row
     <li
       {...sortRow.props}
       {...select.props}
-      className={cn(ROW, sortRow.props.className, select.className, PICKED_CORNERS)}
+      tabIndex={-1}
+      className={cn(ROW, "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring", sortRow.props.className, select.className, PICKED_CORNERS)}
       data-task-id={task.task_id}
       onKeyDown={(e) => {
         star.onKeyDown(e);

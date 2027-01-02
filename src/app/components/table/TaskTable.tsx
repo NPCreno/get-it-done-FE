@@ -56,6 +56,9 @@ import {
   type TableCtx,
 } from "@/lib/tableView";
 import { countTags, sameTags, tagKey, tagsOfRow } from "@/lib/tags";
+import { runTaskKey } from "@/app/components/shortcuts/rowKeys";
+import { claim, keyText, pressed as shortcutOf } from "@/lib/shortcutStore";
+import type { ShortcutId } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { openComments } from "@/lib/commentsPanel";
 import { openLinkPicker } from "@/lib/linksPanel";
@@ -125,6 +128,9 @@ export interface TaskTableProps {
   /** The start of the toolbar: the view tabs and the scope switch. */
   lead: ReactNode;
 }
+
+/** FEAT-34: these keys act on a cell of the row, as a click there would. */
+const TABLE_KEYS: Partial<Record<ShortcutId, TableColumn>> = { done: "done", star: "star", rename: "title", due: "due" };
 
 /**
  * FEAT-27 the table: one row per task, each cell edited in place. One cell is the tab stop; the arrows move it. Only the
@@ -587,6 +593,22 @@ export function TaskTable(p: TaskTableProps) {
       else if (task && edits.editOf(task.task_id, ring.col)?.state === "failed") edits.dismiss(task.task_id, ring.col);
       return;
     }
+    // My keys; on a title or a date a letter is the start of an edit, and on a priority 1, 2 and 3 set it.
+    const typed = isAddRow(ring.row) || ring.col === "title" || ring.col === "due";
+    const id = selecting || !task ? null : shortcutOf(e.nativeEvent);
+    if (id && task && !(typed && e.key.length === 1 && !e.altKey && !e.ctrlKey && !e.metaKey)) {
+      const col = TABLE_KEYS[id];
+      if (col) {
+        claim(e, id);
+        open({ row: task.task_id, col });
+        return;
+      }
+      if (id === "pick" || runTaskKey(id, task, sharing)) {
+        claim(e, id);
+        if (id === "pick") pickRow(task.task_id);
+        return;
+      }
+    }
     if (e.altKey || e.ctrlKey || e.metaKey || ring.row === HEAD_ROW) return;
     if (selecting) {
       // Nothing is edited meanwhile.
@@ -606,12 +628,9 @@ export function TaskTable(p: TaskTableProps) {
       return;
     }
     if (e.key.length !== 1) return;
-    if (isAddRow(ring.row) || ring.col === "title" || ring.col === "due") {
+    if (typed) {
       e.preventDefault();
       open(ring, e.key);
-    } else if (task && e.key.toLowerCase() === "c") {
-      e.preventDefault();
-      showComments(task);
     } else if (ring.col === "priority" && task) {
       const priority = PRIORITY_ORDER[Number(e.key) - 1];
       if (priority) savePriority(task, priority);
@@ -813,12 +832,13 @@ export function TaskTable(p: TaskTableProps) {
       focusCell(ring);
       fn();
     };
+    const hint = (id: ShortcutId) => keyText(id) ?? undefined;
     return [
       { key: "open", label: "Open task", onPick: act(() => p.onOpen(t)) },
-      { key: "star", label: t.starred ? "Unstar" : "Star", onPick: act(() => starFromMenu(t)) },
-      { key: "select", label: TABLE_COPY.select, onPick: act(() => pickRow(t.task_id)) },
+      { key: "star", label: t.starred ? "Unstar" : "Star", hint: hint("star"), onPick: act(() => starFromMenu(t)) },
+      { key: "select", label: TABLE_COPY.select, hint: hint("pick"), onPick: act(() => pickRow(t.task_id)) },
       ...(!lockOf(t, "project") && p.targets.some((x) => x.project_id !== t.project_id) ? [{ key: "move", label: "Move to project…", onPick: act(() => setMoving(t)) }] : []),
-      ...(canDeleteTask(t) ? [{ key: "delete", label: "Delete", danger: true, onPick: act(() => p.onDelete(t)) }] : []),
+      ...(canDeleteTask(t) ? [{ key: "delete", label: "Delete", hint: hint("trash"), danger: true, onPick: act(() => p.onDelete(t)) }] : []),
     ];
   };
   const starFromMenu = (t: ITask) => {

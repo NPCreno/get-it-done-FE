@@ -8,6 +8,7 @@ import type { ITask } from "@/app/interface/ITask";
 import { setShowLinks, useShowLinks } from "@/lib/boardLinks";
 import { LINK_COPY, chainOf, dropVerdict, edgesOf, titleOfLinked, type LinkEdge } from "@/lib/links";
 import { openLinkPicker, runLinksJob } from "@/lib/linksPanel";
+import { claim, isCovered, pressed } from "@/lib/shortcutStore";
 import { cn } from "@/lib/utils";
 
 type Tasks = ReadonlyMap<string, Pick<ITask, "task_id" | "title" | "status" | "due_date" | "project_id" | "links">>;
@@ -17,22 +18,19 @@ interface Box {
   right: number;
   bottom: number;
 }
-const TYPING = "input, textarea, select, [contenteditable=true]";
-const OVERLAY = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"]';
 /** As many links on one side of a card are drawn as one line with their number. */
 const BUNDLE = 6;
 const PLUS = 28;
 
-/** "Show links" above the boards, and Shift+L. */
+/** "Show links" above the boards, and its key. */
 export function ShowLinksButton({ tasks }: { tasks: Tasks }) {
   const count = useMemo(() => edgesOf(tasks.values()).length, [tasks]);
   const on = useShowLinks(count);
   useEffect(() => {
     if (!count) return;
     const onKey = (e: KeyboardEvent) => {
-      const at = e.target as HTMLElement | null;
-      if (e.key.toLowerCase() !== "l" || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.repeat || at?.closest?.(TYPING) || document.querySelector(OVERLAY)) return;
-      e.preventDefault();
+      if (e.defaultPrevented || pressed(e) !== "links" || isCovered()) return;
+      claim(e, "links");
       setShowLinks(!on);
     };
     document.addEventListener("keydown", onKey);
@@ -40,7 +38,7 @@ export function ShowLinksButton({ tasks }: { tasks: Tasks }) {
   }, [on, count]);
   if (!count) return null;
   return (
-    <Button variant="secondary" size="sm" title="Shift+L" onClick={() => setShowLinks(!on)}>
+    <Button variant="secondary" size="sm" data-key="links" data-key-text={on ? LINK_COPY.hide : LINK_COPY.show} onClick={() => setShowLinks(!on)}>
       <Link2 aria-hidden="true" strokeWidth={2} />
       {on ? LINK_COPY.hide : LINK_COPY.show}
     </Button>

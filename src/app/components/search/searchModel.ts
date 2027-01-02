@@ -1,3 +1,4 @@
+import { pressed } from "@/lib/shortcutStore";
 import type { SearchProject, SearchResult, SearchTask, Tag } from "@/app/contracts/responses";
 import { matchTags, tagColorVar, tasksText } from "@/lib/tags";
 
@@ -160,20 +161,10 @@ interface ShortcutEvent {
   target: EventTarget | null;
 }
 
-/** Typing in a field: "/" types a slash there, never opens search. */
-function isEditable(target: EventTarget | null): boolean {
-  const el = target as { tagName?: string; isContentEditable?: boolean } | null;
-  if (!el) return false;
-  if (el.isContentEditable) return true;
-  const tag = (el.tagName ?? "").toUpperCase();
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-}
-
-/** Ctrl+K or Cmd+K anywhere, or "/" outside a field. */
+/** Ctrl+K or Cmd+K anywhere, or "/" (or the key it was changed to) outside a field. */
+export const isAlwaysSearch = (e: ShortcutEvent) => !e.altKey && (e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "k";
 export function isOpenShortcut(e: ShortcutEvent): boolean {
-  if (e.altKey) return false;
-  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "k") return true;
-  return e.key === "/" && !e.metaKey && !e.ctrlKey && !isEditable(e.target);
+  return isAlwaysSearch(e) || pressed(e) === "search";
 }
 
 /** "⌘K" on Apple devices, "Ctrl K" elsewhere. */

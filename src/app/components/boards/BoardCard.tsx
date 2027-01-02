@@ -17,6 +17,7 @@ import { CommentCount } from "@/app/components/comments/CommentLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
 import { LinkMenuItems } from "@/app/components/links/LinkMenuItems";
+import { TaskKeyItems } from "@/app/components/shortcuts/TaskKeyItems";
 import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
 import { StarButton } from "@/app/components/stars/StarButton";
@@ -25,6 +26,7 @@ import { useTaskStar } from "@/app/components/stars/useTaskStar";
 import type { ProjectTask } from "@/app/contracts/responses";
 import { BOARD_COPY, cardDueText, isOverdue, subtaskText, type BoardCtx } from "@/lib/boards";
 import { cardName } from "@/lib/links";
+import { claim, isCovered, pressed } from "@/lib/shortcutStore";
 import { cn } from "@/lib/utils";
 
 /** FEAT-32: loaded with the first card that has a link. */
@@ -119,8 +121,8 @@ CardFace.displayName = "CardFace";
 
 /**
  * A board card (handover): check, title, priority, due ("Overdue · Mon", "Today", "Fri"), subtasks "1/4" and the
- * assignee's initial. Pointer drag moves it (dnd-kit). Focused, it takes Alt ↑ / Alt ↓ (move), M (move to
- * board), E (edit), S (star), C (comments), L (links) and Delete; the options menu has the same.
+ * assignee's initial. Pointer drag moves it (dnd-kit). Focused, it takes Alt ↑ / Alt ↓ (move) and my
+ * keys for a task and for moving it to another board; the options menu shows them.
  */
 export function BoardCard({
   task,
@@ -143,7 +145,7 @@ export function BoardCard({
   onStatusError: (message: string) => void;
 }) {
   const done = useTaskDone(task, { onError: onStatusError });
-  const star = useTaskStar(task);
+  const star = useTaskStar(task, undefined, actions.onEdit);
   const sortable = useSortable({ id: task.task_id, data: { boardId }, disabled: !dragEnabled });
   const style: React.CSSProperties = {
     transform: CSS.Translate.toString(sortable.transform),
@@ -166,18 +168,9 @@ export function BoardCard({
       actions.onMoveDown();
       return;
     }
-    // Letter keys only on the card itself, never while a button inside it has focus.
-    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
-    const k = e.key.toLowerCase();
-    if (k === "m" && actions.onMoveTo) {
-      e.preventDefault();
+    if (actions.onMoveTo && e.currentTarget.contains(e.target as Node) && !isCovered() && pressed(e.nativeEvent) === "move") {
+      claim(e, "move");
       actions.onMoveTo();
-    } else if (k === "e") {
-      e.preventDefault();
-      actions.onEdit();
-    } else if ((e.key === "Delete" || e.key === "Backspace") && canDelete) {
-      e.preventDefault();
-      actions.onDelete();
     }
   };
 
@@ -227,23 +220,19 @@ export function BoardCard({
             <span className="flex-1">{BOARD_COPY.moveDown}</span>
             <kbd className="text-xs text-secondary">Alt ↓</kbd>
           </MenuItem>
-          <MenuItem disabled={!actions.onMoveTo} onSelect={() => actions.onMoveTo?.()}>
-            <span className="flex-1">{BOARD_COPY.moveTo}</span>
-            <kbd className="text-xs text-secondary">M</kbd>
+          <MenuItem shortcut="move" disabled={!actions.onMoveTo} onSelect={() => actions.onMoveTo?.()}>
+            {BOARD_COPY.moveTo}
           </MenuItem>
-          <MenuItem onSelect={actions.onEdit}>
-            <span className="flex-1">{BOARD_COPY.edit}</span>
-            <kbd className="text-xs text-secondary">E</kbd>
-          </MenuItem>
-          <CommentsMenuItem task={task} onOpenTask={actions.onEdit} hint="C" />
-          <LinkMenuItems task={task} hint="L" />
+          <MenuItem onSelect={actions.onEdit}>{BOARD_COPY.edit}</MenuItem>
+          <TaskKeyItems task={task} />
+          <CommentsMenuItem task={task} onOpenTask={actions.onEdit} />
+          <LinkMenuItems task={task} />
           <AddFileMenuItem task={task as ITask} onOpenTask={actions.onEdit} />
           {canDelete ? (
             <>
               <MenuSeparator />
-              <MenuItem destructive onSelect={actions.onDelete}>
-                <span className="flex-1">{BOARD_COPY.delete}</span>
-                <kbd className="text-xs">Del</kbd>
+              <MenuItem destructive shortcut="trash" onSelect={actions.onDelete}>
+                {BOARD_COPY.delete}
               </MenuItem>
             </>
           ) : null}

@@ -7,6 +7,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/app/components/shadcn/dropdown-menu";
+import { KeyHint } from "@/app/components/shortcuts/KeyHint";
+import type { ShortcutId } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import { LAYER } from "./layers";
 
@@ -91,18 +93,22 @@ export interface MenuItemProps {
   icon?: React.ReactNode;
   destructive?: boolean;
   disabled?: boolean;
+  /** FEAT-34: its key, at the end of the item. */
+  shortcut?: ShortcutId;
 }
 
-export function MenuItem({ onSelect, children, icon, destructive, disabled }: MenuItemProps) {
+export function MenuItem({ onSelect, children, icon, destructive, disabled, shortcut }: MenuItemProps) {
   const menu = React.useContext(MenuContext);
   return (
     <DropdownMenuItem
       disabled={disabled}
+      data-key={shortcut}
       onSelect={() => (menu ? menu.select(onSelect) : onSelect())}
       className={cn(MENU_ITEM_CLASSES, destructive && "text-error focus:text-error data-[highlighted]:text-error")}
     >
       {icon ? <span aria-hidden="true" className="contents">{icon}</span> : null}
-      {children}
+      {shortcut ? <span className="flex-1">{children}</span> : children}
+      {shortcut ? <KeyHint id={shortcut} className={destructive ? "text-inherit" : undefined} /> : null}
     </DropdownMenuItem>
   );
 }

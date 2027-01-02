@@ -19,6 +19,7 @@ import FeedbackSection from "./FeedbackSection";
 import { SETTINGS_COPY } from "./settingsCopy";
 
 const TagsSection = dynamic(() => import("./TagsSection"), { ssr: false });
+const ShortcutsSection = dynamic(() => import("./ShortcutsSection"), { ssr: false });
 const StorageSection = dynamic(() => import("./StorageSection"), { ssr: false });
 
 const TITLE = "font-head [font-weight:var(--w-head)] text-[28px] leading-[34px] tracking-[-.015em] md:text-[34px] md:leading-10";
@@ -49,6 +50,7 @@ export default function SettingsView() {
         <DashboardLayoutSection toast={toast} />
         <TagsSection toast={toast} />
         <StorageSection toast={toast} />
+        <ShortcutsSection toast={toast} />
         <NotificationPrefsSection toast={toast} />
         <PasswordSection toast={toast} />
         <RecoveryCodesSection toast={toast} />

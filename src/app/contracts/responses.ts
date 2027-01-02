@@ -26,6 +26,7 @@ import {
   TASK_PRIORITIES,
   TASK_STATUSES,
 } from "./enums";
+import { ShortcutsSchema } from "./shortcuts";
 
 /**
  * Response schemas, derived field by field from the backend entities and the
@@ -593,6 +594,8 @@ export const NotificationPreferencesSchema = z.object({
   monthReviewSeen: MonthKey.nullable().default(null),
   /** FEAT-15: "legacy" or "bulletin"; null = never chosen (Legacy). The bulletin layout is kept when switching back. */
   dashboardMode: z.enum(DASHBOARD_MODES).nullable().default(null),
+  /** Null = the default keys, everything on. */
+  shortcuts: ShortcutsSchema.nullable().default(null),
 });
 export type NotificationPreferences = z.infer<typeof NotificationPreferencesSchema>;
 
