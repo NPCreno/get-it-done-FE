@@ -27,6 +27,7 @@ const initialValues = (): ITaskFormValues => ({
   title: "",
   description: "",
   due_date: null,
+  start_date: null,
   project_id: "",
   project_title: "",
   project_color: "",
@@ -131,6 +132,7 @@ export function useTaskEditor(toast: ToastController) {
               priority: edited.priority || "",
               status: edited.status || "",
               due_date: edited.due_date || null,
+              start_date: edited.start_date ?? null,
               project_id: edited.project_id || "",
               assignee_id: edited.assignee_id ?? UNASSIGNED,
               tags,
@@ -183,6 +185,7 @@ export function useTaskEditor(toast: ToastController) {
       values.priority !== (was.priority || "") ||
       values.status !== (was.status || "") ||
       values.due_date !== (was.due_date || null) ||
+      values.start_date !== (was.start_date ?? null) ||
       values.assignee_id !== (was.assignee_id ?? UNASSIGNED) ||
       !sameTags(session.tags, values.tags ?? []) ||
       change !== null);
@@ -210,7 +213,10 @@ export function useTaskEditor(toast: ToastController) {
           console.error("No task id to update");
           return;
         }
-        const body = toUpdateTaskRequest(values);
+        // FEAT-33: only a start that was or is there is sent; one the due date passed, or of a repeating task, goes.
+        const starts = values.repeat.choice === "never" && values.start_date && values.due_date && Date.parse(values.start_date) <= Date.parse(values.due_date);
+        const start_date = starts ? values.start_date : was?.start_date ? null : undefined;
+        const body = toUpdateTaskRequest({ ...values, start_date });
         // A done copy stays on its day; the new due date is where the schedule goes on.
         if (saved?.rrule && change?.rrule && values.status === "Complete") delete body.due_date;
         result = await settled(updateTask.mutateAsync({ taskId, body }));

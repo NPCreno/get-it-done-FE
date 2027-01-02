@@ -101,6 +101,7 @@ export function toCreateTaskRequest(
     isRecurring: recurring,
     ...(plan ? { repeat: { rrule: formatRule(plan.rule!), start: plan.start }, ...oldRepeatFields(plan) } : {}),
     due_date: recurring ? undefined : toIso(v.due_date),
+    ...(!recurring && v.due_date && v.start_date ? { start_date: toIso(v.start_date) } : {}),
     // FEAT-09: only a non-recurring task in a project can start assigned.
     assignee_id: recurring ? undefined : emptyToUndefined(v.assignee_id),
     ...(v.tags?.length ? { tags: v.tags } : {}),
@@ -108,12 +109,14 @@ export function toCreateTaskRequest(
 }
 
 /** Without the description: that one saves on its own (FEAT-30). */
-export function toUpdateTaskRequest(v: Pick<TaskFormValues, "title" | "priority" | "status" | "due_date">): UpdateTaskDraft {
+export function toUpdateTaskRequest(v: Pick<TaskFormValues, "title" | "priority" | "status" | "due_date" | "start_date">): UpdateTaskDraft {
   return {
     title: v.title,
     priority: narrow(TASK_PRIORITIES, v.priority),
     status: narrow(TASK_STATUSES, v.status),
     due_date: toIso(v.due_date) ?? null,
+    // Left out where the form has none, so an older backend isn't sent a field it doesn't know.
+    ...(v.start_date !== undefined ? { start_date: v.due_date ? (toIso(v.start_date) ?? null) : null } : {}),
   };
 }
 

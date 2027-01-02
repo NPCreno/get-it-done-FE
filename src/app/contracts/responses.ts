@@ -70,6 +70,8 @@ const sharedTaskFields = {
   files: FileSummarySchema.nullable().default(null),
   /** FEAT-32: what it comes after and before; null without links. */
   links: LinkSummarySchema.nullable().default(null),
+  /** FEAT-33: its first day; null: one day, the due date. Defaulted for an older backend. */
+  start_date: ApiDate.nullable().default(null),
 };
 
 /** FEAT-29 comments on a task. */

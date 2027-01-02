@@ -7,6 +7,7 @@ import { trashIdOf } from "@/app/contracts/trash";
 import type { ITask } from "@/app/interface/ITask";
 import type { ApiFailure, ApiResult } from "@/lib/apiClient";
 import { seriesOf } from "@/lib/stars";
+import { dayOf, startOn } from "@/lib/timeline";
 import { tagKey, tagsOfRow } from "@/lib/tags";
 import { gatedInvalidate, invalidationsFor } from "./invalidation";
 import { qk } from "./keys";
@@ -131,18 +132,33 @@ const statusItem = (task: ITask, to: TaskStatus, back: TaskStatus): BulkItem => 
 /** As a single task's Undo: it goes back to Pending. */
 export const doneItem = (task: ITask) => statusItem(task, "Complete", "Pending");
 
+/** FEAT-33: a task keeps its length, so its start moves as many days as its due date. */
+function startFor(task: ITask, due: string | null): string | null {
+  if (!task.start_date || !task.due_date || !due) return null;
+  const by = dayOf(due) - dayOf(task.due_date);
+  return startOn(dayOf(task.start_date) + by);
+}
+
 /** Null when the date is that already. A task late only because of its old date isn't late any more. */
 export function dueItem(task: ITask, due_date: string | null): BulkItem | null {
-  const was = { due_date: task.due_date ?? null, status: task.status };
+  return datesItem(task, { due_date, start_date: startFor(task, due_date) });
+}
+
+/** FEAT-33: both days at once. Null when nothing changes. */
+export function datesItem(task: ITask, { due_date, start_date }: { due_date: string | null; start_date: string | null }): BulkItem | null {
+  const was = { due_date: task.due_date ?? null, start_date: task.start_date ?? null, status: task.status };
+  const startSame = start_date === was.start_date || (!!start_date && !!was.start_date && Date.parse(start_date) === Date.parse(was.start_date));
   const same = due_date === was.due_date || (!!due_date && !!was.due_date && Date.parse(due_date) === Date.parse(was.due_date));
-  if (same) return null;
+  if (same && startSame) return null;
+  // Without a start on either side the start isn't sent.
+  const starts = !!start_date || !!was.start_date;
   const item = (to: typeof was, back: typeof was): BulkItem => ({
     task,
-    patch: to,
-    send: () => updateTaskApi(task.task_id, { due_date: to.due_date, ...(was.status === "Overdue" ? { status: to.status } : {}) }),
+    patch: { due_date: to.due_date, status: to.status, ...(starts ? { start_date: to.start_date } : {}) },
+    send: () => updateTaskApi(task.task_id, { due_date: to.due_date, ...(starts ? { start_date: to.start_date } : {}), ...(was.status === "Overdue" ? { status: to.status } : {}) }),
     undo: () => item(back, to),
   });
-  return item({ due_date, status: was.status === "Overdue" ? "Pending" : was.status }, was);
+  return item({ due_date, start_date, status: was.status === "Overdue" ? "Pending" : was.status }, was);
 }
 
 export const priorityItem = (task: ITask, priority: TaskPriority): BulkItem => ({

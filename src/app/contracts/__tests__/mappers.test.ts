@@ -102,6 +102,17 @@ describe("toCreateTaskRequest", () => {
     }
   });
 
+  it("FEAT-33: a first day goes with a due date only, and an edit sends one only when the form has it", () => {
+    const first = "2026-02-01T00:00:00.000Z";
+    expect(toCreateTaskRequest(task({ due_date: START, start_date: first })).start_date).toBe(first);
+    expect(toCreateTaskRequest(task({ due_date: null, start_date: first })).start_date).toBeUndefined();
+    const edit = (over: object) => toUpdateTaskRequest({ title: "T", priority: "Low", status: "Pending", due_date: START, ...over });
+    expect(edit({})).not.toHaveProperty("start_date");
+    expect(edit({ start_date: first })).toMatchObject({ start_date: first, due_date: START });
+    expect(edit({ start_date: null }).start_date).toBeNull();
+    expect(edit({ start_date: first, due_date: null }).start_date).toBeNull();
+  });
+
   it("a task that never repeats carries its due date and no repeat", () => {
     const plain = toCreateTaskRequest(task({ due_date: START }), { repeat: planRepeat(newDraft("never", "2026-02-01"), null, "2026-02-01") });
     expect(plain).toMatchObject({ due_date: START, isRecurring: false });

@@ -77,6 +77,8 @@ import { useProjectEditor } from "./useProjectEditor";
 // PERF-03: shown only when asked for, so each is a chunk of its own.
 const loadTable = () => import("@/app/components/table/ProjectTable").then((m) => m.ProjectTable);
 const ProjectTable = dynamic(loadTable, { ssr: false, loading: TableLoading });
+const loadTimeline = () => import("@/app/components/timeline/Timeline").then((m) => m.Timeline);
+const Timeline = dynamic(loadTimeline, { ssr: false, loading: TableLoading });
 const loadStarred = () => import("@/app/components/stars/StarredEverywhere").then((m) => m.StarredEverywhere);
 const StarredEverywhere = dynamic(loadStarred, { ssr: false });
 const ReorderPanel = dynamic(() => import("@/app/components/sort/ReorderPanel").then((m) => m.ReorderPanel), { ssr: false });
@@ -95,6 +97,7 @@ const never = () => false;
  */
 export default function ProjectPageView({ projectId }: { projectId: string }) {
   useWarm(loadTable);
+  useWarm(loadTimeline);
   useWarm(loadStarred);
   const toast = useToastController();
   const router = useRouter();
@@ -297,11 +300,12 @@ function ProjectBody(p: BodyProps) {
   const people = members.data ? [members.data.owner, ...members.data.members] : null;
   const shared = !isOwner || (members.data?.members.length ?? 0) > 0;
 
-  // FEAT-27: this project as a table; it opens in the view last used for it.
+  // FEAT-27, FEAT-33: this project as a table, or over time; it opens in the view last used for it.
   const router = useRouter();
   const param = useSearchParams()?.get("view");
-  const table = projectViewOf(param, readProjectView(me ?? "", summary.project_id)) === "table";
-  const setLayout = (to: ProjectsLayout) => {
+  const layout = projectViewOf(param, readProjectView(me ?? "", summary.project_id));
+  const table = layout === "table";
+  const setLayout = (to: ProjectsLayout | "timeline") => {
     if (to === "boards") return router.push(projectsHref(summary.status, "boards"));
     writeProjectView(me ?? "", summary.project_id, to);
     router.replace(projectHref(summary.project_id, to), { scroll: false });
@@ -310,10 +314,10 @@ function ProjectBody(p: BodyProps) {
   const pickable = shownOpen.filter((t) => t.status !== "Complete");
   const bulk = useBulkSelect({
     rows: [...shownRepeating, ...pickable],
-    enabled: tasksReady && !table && view !== "everywhere" && !reordering,
+    enabled: tasksReady && layout === "list" && view !== "everywhere" && !reordering,
     archived: summary.status === "archived",
   });
-  const layoutTabs = <ViewTabs value={table ? "table" : "list"} onChange={setLayout} />;
+  const layoutTabs = <ViewTabs<ProjectsLayout | "timeline"> value={layout} onChange={setLayout} timeline />;
   const others = people?.filter((x) => x.user_id !== me).map((x) => x.username) ?? [];
   const openCount = tasksReady ? tasks.filter(isOpenRow).length : summary.open;
 
@@ -414,10 +418,10 @@ function ProjectBody(p: BodyProps) {
             </Menu>
           </div>
         </div>
-        {table ? (
+        {layout !== "list" ? (
           <p className="-mt-2.5 text-secondary">
             <span className="max-md:hidden">{others.length ? `${sharedWith(others)} · ` : ""}</span>
-            <span className="md:hidden">Table · </span>
+            <span className={cn(table && "md:hidden")}>{table ? "Table" : "Timeline"} · </span>
             {openCount} open
           </p>
         ) : (
@@ -455,6 +459,14 @@ function ProjectBody(p: BodyProps) {
               </>
             }
           />
+        ) : (
+          <TableLoading />
+        )
+      ) : layout === "timeline" ? (
+        p.tasksState.status === "error" ? (
+          <LoadError widget="this project's tasks" failure={p.tasksState.failure} onRetry={p.onRetryTasks} retrying={p.tasksRetrying} />
+        ) : tasksReady ? (
+          <Timeline tasks={tasks} archived={summary.status === "archived"} shared={shared} toast={toast} lead={layoutTabs} onOpen={p.onEditTask} />
         ) : (
           <TableLoading />
         )

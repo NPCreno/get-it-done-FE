@@ -10,7 +10,7 @@ vi.mock("@/app/api/taskRequests", async (orig) => ({
 
 import { moveTask, setTaskAssignee, updateTaskApi, updateTaskStatus } from "@/app/api/taskRequests";
 import type { ITask } from "@/app/interface/ITask";
-import { BULK_AT_ONCE, deleteItem, doneItem, dueItem, moveItem, putBack, runBulk, starItem } from "../bulk";
+import { BULK_AT_ONCE, datesItem, deleteItem, doneItem, dueItem, moveItem, putBack, runBulk, starItem } from "../bulk";
 import { qk } from "../keys";
 import { ALL_TIME_WINDOW } from "../window";
 import { deferred, failResult, flush, okResult, testClient } from "./helpers";
@@ -93,6 +93,17 @@ describe("FEAT-28 one change", () => {
     expect(dueItem(task("a", { due_date: "2027-01-02T10:00:00Z" }), "2027-01-02T10:00:00.000Z")).toBeNull();
     expect(dueItem(task("a"), null)).toBeNull();
   });
+  it("FEAT-33: a task with a start keeps its length; one without is sent no start", () => {
+    const at = (d: number, h: number) => new Date(2027, 0, d, h).toISOString();
+    const bar = task("a", { start_date: at(4, 0), due_date: at(8, 17) });
+    expect(dueItem(bar, at(10, 17))!.patch).toMatchObject({ start_date: at(6, 0), due_date: at(10, 17) });
+    expect(dueItem(bar, null)!.patch).toMatchObject({ start_date: null, due_date: null });
+    const item = datesItem(bar, { start_date: null, due_date: at(8, 17) })!;
+    expect(item.patch).toMatchObject({ start_date: null });
+    expect(item.undo!(null)!.patch).toMatchObject({ start_date: at(4, 0), due_date: at(8, 17) });
+    expect(datesItem(bar, { start_date: at(4, 0), due_date: at(8, 17) })).toBeNull();
+  });
+
   it("an overdue task with a new date is pending again, and Undo makes it late", async () => {
     vi.mocked(updateTaskApi).mockResolvedValue(okResult({}) as never);
     const item = dueItem(task("a", { due_date: "2026-12-30T10:00:00Z", status: "Overdue" }), "2027-01-05T10:00:00Z")!;

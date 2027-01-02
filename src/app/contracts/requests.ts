@@ -210,6 +210,8 @@ export const UpdateTaskRequestSchema = z.object({
   priority: z.enum(TASK_PRIORITIES).optional(),
   status: z.enum(TASK_STATUSES).optional(),
   due_date: ApiDate.nullable().optional(),
+  /** FEAT-33: on or before the due date; null makes it one day again. */
+  start_date: ApiDate.nullable().optional(),
 });
 export type UpdateTaskRequest = z.infer<typeof UpdateTaskRequestSchema>;
 

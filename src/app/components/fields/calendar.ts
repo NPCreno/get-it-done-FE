@@ -30,7 +30,7 @@ export interface CalendarCell {
   outside: boolean;
   today: boolean;
   selected: boolean;
-  /** Before `minDate` (the pickers keep today's rule: no day before today). */
+  /** Before `minDate` (the pickers keep today's rule: no day before today) or after `maxDate`. */
   disabled: boolean;
 }
 
@@ -61,13 +61,14 @@ export function addMonths(year: number, month: number, delta: number): { year: n
 export function calendarMonth(
   year: number,
   month: number,
-  opts: { today: Date; selected?: Date | null; minDate?: Date | null }
+  opts: { today: Date; selected?: Date | null; minDate?: Date | null; maxDate?: Date | null }
 ): CalendarMonth {
   const first = new Date(year, month, 1);
   const last = new Date(year, month + 1, 0);
   const lead = (first.getDay() + 6) % 7; // Monday = 0
   const trail = 6 - ((last.getDay() + 6) % 7);
   const min = opts.minDate ? startOfDay(opts.minDate) : null;
+  const max = opts.maxDate ? startOfDay(opts.maxDate) : null;
   const cells: CalendarCell[] = [];
   for (let i = -lead; i < last.getDate() + trail; i++) {
     const date = new Date(year, month, 1 + i);
@@ -78,7 +79,7 @@ export function calendarMonth(
       outside: date.getMonth() !== first.getMonth(),
       today: sameDay(opts.today, date),
       selected: sameDay(opts.selected, date),
-      disabled: !!min && date < min,
+      disabled: (!!min && date < min) || (!!max && date > max),
     });
   }
   return { year: first.getFullYear(), month: first.getMonth(), label: `${MONTHS_LONG[first.getMonth()]} ${first.getFullYear()}`, cells };
