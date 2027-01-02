@@ -47,6 +47,9 @@ interface taskModalProps {
   /** FEAT-22 (editing only): the star at the end of the title line, and the line under it. */
   star?: React.ReactNode;
   starNote?: React.ReactNode;
+  /** FEAT-32 (editing only): what it comes after and before, under the title; and a word under Due. */
+  order?: React.ReactNode;
+  dueNote?: React.ReactNode;
   /** FEAT-25: the Repeat part, last in the form. */
   repeatField?: React.ReactNode;
   /** FEAT-29: the way to the task's comments, above the buttons. */
@@ -101,6 +104,8 @@ export default function TaskModal({
   tagsField,
   star,
   starNote,
+  order,
+  dueNote,
   repeatField,
   comments,
   preselectedProject,
@@ -228,6 +233,8 @@ export default function TaskModal({
             {starNote}
           </div>
 
+          {order}
+
           <div data-field="description">{descriptionField}</div>
 
           <div className={hasProjectField ? C.two : undefined}>
@@ -296,6 +303,7 @@ export default function TaskModal({
                 placeholder={F.due.placeholder}
                 error={formik.errors.due_date}
               />
+              {dueNote}
             </div>
           </div>
 

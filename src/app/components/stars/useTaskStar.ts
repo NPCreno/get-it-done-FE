@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useContext, type KeyboardEvent } from "react";
 import { openComments } from "@/lib/commentsPanel";
+import { openLinkPicker } from "@/lib/linksPanel";
 import { useSharingEnabled } from "@/lib/sharing";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import type { ITask } from "@/app/interface/ITask";
@@ -9,7 +10,7 @@ import { useSetTaskStar } from "@/lib/query/stars";
 import { failureOf } from "@/lib/query/unwrap";
 import { STAR_COPY, STAR_TOAST_MS, seriesOf } from "@/lib/stars";
 
-export type StarTask = Pick<ITask, "task_id" | "title" | "status" | "starred" | "template_id" | "repeat">;
+export type StarTask = Pick<ITask, "task_id" | "title" | "status" | "starred" | "template_id" | "repeat"> & Partial<Pick<ITask, "links" | "project_id">>;
 
 /**
  * What had the focus when a star was last changed. Starring moves its row in the list, and the browser drops the
@@ -22,7 +23,7 @@ export const starFocus: { el: HTMLElement | null } = { el: null };
 export function useTaskStar(task: StarTask, shown: boolean = !!task.starred) {
   const toast = useContext(TaskToastContext);
   const { mutateAsync } = useSetTaskStar(task.task_id);
-  const { task_id, status, title } = task;
+  const { task_id, status, title, links, project_id } = task;
   const comments = useSharingEnabled();
   const templateId = seriesOf(task);
 
@@ -57,19 +58,20 @@ export function useTaskStar(task: StarTask, shown: boolean = !!task.starred) {
 
   const toggle = useCallback(() => run(!shown), [run, shown]);
 
-  /** `S` (star) and `C` (FEAT-29 comments) anywhere on the row, except while typing or inside an open menu. */
+  /** `S` (star), `C` (FEAT-29 comments) and `L` (FEAT-32 links) anywhere on the row, except while typing or inside an open menu. */
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLElement>) => {
       const key = e.key.toLowerCase();
-      if ((key !== "s" && !(key === "c" && comments)) || e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return;
+      if ((key !== "s" && !((key === "c" || (key === "l" && !e.shiftKey)) && comments)) || e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return;
       const target = e.target as HTMLElement;
       if (!e.currentTarget.contains(target)) return; // a menu or dialog drawn elsewhere on the page
       if (target.closest("input, textarea, select, [contenteditable=true]")) return;
       e.preventDefault();
       if (key === "c") openComments({ taskId: task_id, title });
+      else if (key === "l") openLinkPicker([{ task_id, title, links, project_id }], "after");
       else toggle();
     },
-    [toggle, comments, task_id, title]
+    [toggle, comments, task_id, title, links, project_id]
   );
 
   return { starred: shown, toggle, onKeyDown };

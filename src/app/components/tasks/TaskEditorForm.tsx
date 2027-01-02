@@ -10,6 +10,8 @@ import { useSharingEnabled } from "@/lib/sharing";
 import { RepeatField } from "@/app/components/repeating/RepeatField";
 import { TagsField } from "@/app/components/tags/TagsField";
 import type { DescriptionHandle } from "@/app/components/richText/useDescription";
+import { DueAfterNote } from "@/app/components/links/DueAfterNote";
+import OrderBox from "@/app/components/links/OrderBox";
 import AssigneeSelect from "./AssigneeSelect";
 import { selectableProjects } from "./assignee";
 import { EditorDescription } from "./EditorDescription";
@@ -91,6 +93,15 @@ export default function TaskEditorForm({
           />
         ) : null
       }
+      order={
+        sharingEnabled && editor.task ? (
+          <div className="rounded-control border border-border p-3">
+            <p className="mb-2 text-sm font-bold leading-5 text-primary">Order</p>
+            <OrderBox task={editor.task} onLeave={uploading.close} />
+          </div>
+        ) : null
+      }
+      dueNote={editor.task ? <DueAfterNote taskId={editor.task.task_id} links={editor.task.links} due={values.due_date} onMove={(to) => setFieldValue("due_date", to)} /> : null}
       repeatField={editor.repeat ? <RepeatField {...editor.repeat} onChange={(d) => setFieldValue("repeat", d)} /> : null}
       comments={sharingEnabled && editor.task ? <EditorComments editor={editor} described={async () => (await description.current?.flush()) ?? true} /> : null}
       preselectedProject={preselectedProject}

@@ -45,6 +45,7 @@ export function resourceOf(key: readonly unknown[]): string {
     if (a === "comments") return "tasks.comments";
     if (a === "files") return "tasks.files";
     if (a === "my-files") return "tasks.myFiles";
+    if (a === "link-choices") return "tasks.linkChoices";
     return a === "upcoming" ? "tasks.upcoming" : a === "project" ? "tasks.project" : "unknown";
   }
   if (area === "analytics" && ["summary", "trend", "distribution", "streak", "today", "month", "review-month"].includes(a as string)) {
@@ -83,6 +84,8 @@ export const qk = {
   filesAll: (id: string) => [...u(id), "tasks", "files"] as const,
   files: (id: string, taskId: string) => [...u(id), "tasks", "files", taskId] as const,
   myFiles: (id: string) => [...u(id), "tasks", "my-files"] as const,
+  /** FEAT-32 what the link picker offers. Under `tasks`: a new link changes what would make a circle. */
+  linkChoices: (id: string, tasks: readonly string[], q: string) => [...u(id), "tasks", "link-choices", tasks.join(","), q] as const,
   /** FEAT-23 my sort of every list. Not under `tasks`: a task change doesn't touch it. */
   taskSorts: (id: string) => [...u(id), "task-sorts"] as const,
   /** FEAT-27 how I left every table. Not under `tasks` either. */

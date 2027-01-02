@@ -6,6 +6,8 @@ import { useSelect } from "@/app/components/bulk/useBulkSelect";
 import { CommentCount } from "@/app/components/comments/CommentLine";
 import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
 import { FileMark } from "@/app/components/files/FileMark";
+import { LinkMenuItems } from "@/app/components/links/LinkMenuItems";
+import { LinkTag } from "@/app/components/links/LinkTag";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { StarButton } from "@/app/components/stars/StarButton";
 import { TaskTags } from "@/app/components/tags/TaskTags";
@@ -150,8 +152,7 @@ function BoardRepeatRow({
   const subs = subtaskText({ subInstances: task.subInstances ?? [] });
   const finished = useFinishedMessage(repeatFinished(task));
   const toggle = () => {
-    if (!isDone) onTicked(task as ProjectTask);
-    doneHook.toggle();
+    doneHook.toggle(() => !isDone && onTicked(task as ProjectTask));
   };
   if (finished) return <RepeatFinished task={task} />;
   return (
@@ -186,6 +187,7 @@ function BoardRepeatRow({
           <FileMark files={task.files} />
           <TaskTags task={task} small />
           <CommentCount task={task} onOpenTask={actions.onEdit} />
+          {task.links ? <LinkTag task={task} now={new Date()} /> : null}
         </div>
       </div>
       {select.note}
@@ -202,6 +204,7 @@ function BoardRepeatRow({
         {select.menu}
         <MenuItem onSelect={actions.onEdit}>Edit</MenuItem>
         <CommentsMenuItem task={task} onOpenTask={actions.onEdit} />
+        <LinkMenuItems task={task} />
         <AddFileMenuItem task={task as ITask} onOpenTask={actions.onEdit} />
         {canDeleteTask(task) ? (
           <>

@@ -58,6 +58,7 @@ import {
 import { countTags, sameTags, tagKey, tagsOfRow } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import { openComments } from "@/lib/commentsPanel";
+import { openLinkPicker } from "@/lib/linksPanel";
 import { openFilesList } from "@/lib/filesPanel";
 import { useSharingEnabled } from "@/lib/sharing";
 import { AssigneeEditor, ChoiceList, DueEditor, PriorityEditor, ProjectEditor, type Choice, type TableProject } from "./TableEditors";
@@ -521,6 +522,9 @@ export function TaskTable(p: TaskTableProps) {
     } else if (pos.col === "subtasks" || pos.col === "repeat" || pos.col === "description") p.onOpen(task);
     else if (pos.col === "comments") showComments(task);
     else if (pos.col === "files") showFiles(task);
+    else if (pos.col === "after") {
+      if (sharing) openLinkPicker([task], "after");
+    }
     else cellEl(pos)?.querySelector("button")?.click();
   };
 

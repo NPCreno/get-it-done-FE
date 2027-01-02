@@ -1,8 +1,9 @@
 import type { FileSummary } from "../contracts/files";
+import type { LinkSummary } from "../contracts/linkRows";
 import type { CommentSummary, ProjectTask, RepeatInfo, SubTask, TaskListItem } from "../contracts/responses";
 
 /** Component-facing task: both the user list and the project list satisfy it. */
-export interface ITask extends Omit<ProjectTask, "project_id" | "position" | "subInstances" | "template_id" | "repeat" | "starred" | "starredAt" | "tags" | "comments" | "files"> {
+export interface ITask extends Omit<ProjectTask, "project_id" | "position" | "subInstances" | "template_id" | "repeat" | "starred" | "starredAt" | "tags" | "comments" | "files" | "links"> {
   project_id: string | null;
   /** FEAT-15: a board's manual order key; only project lists send it. */
   position?: string | null;
@@ -21,4 +22,6 @@ export interface ITask extends Omit<ProjectTask, "project_id" | "position" | "su
   comments?: CommentSummary | null;
   /** FEAT-31: null without files. */
   files?: FileSummary | null;
+  /** FEAT-32: null without links. */
+  links?: LinkSummary | null;
 }

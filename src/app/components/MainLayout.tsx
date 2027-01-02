@@ -11,6 +11,7 @@ import { useFocusQueueFlush } from "@/lib/useFocusQueueFlush";
 import ServerWakeBanner from "./ServerWakeBanner";
 import EmailVerifyBanner from "./verify/EmailVerifyBanner";
 import CommentsHost from "./comments/CommentsHost";
+import LinksHost from "./links/LinksHost";
 import FilesHost from "./files/FilesHost";
 import QuickAddProvider from "./quickAdd/QuickAddProvider";
 import AppShell from "./shell/AppShell";
@@ -87,6 +88,7 @@ export default function MainLayout({ children, wide = false }: { children: React
         <>
           <CommentsHost />
           <FilesHost />
+          <LinksHost />
         </>
       }
       onLogout={logOutAndLeave}

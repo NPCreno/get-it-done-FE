@@ -18,6 +18,7 @@ export const NOTIFICATION_ACTION_ROUTES: Record<NotificationType, string | null>
   projectProgress: null,
   comment: null,
   mention: null,
+  ready: null,
   info: null,
 };
 
@@ -32,7 +33,8 @@ const FIXED_TARGETS = new Set(["/dashboard", "/projects", "/profileSettings"]);
 /** A project id as the BE makes them (numeric or uuid), nothing that could escape the path. */
 const PROJECT_TARGET = /^\/projects\/([A-Za-z0-9-]{1,64})$/;
 
-/** FEAT-29: a task's comment. The ids are checked, then written into the href again. */
+/** FEAT-32: a task; FEAT-29: a task's comment. The ids are checked, then written into the href again. */
+const TASK_TARGET = /^(\/projects\/[A-Za-z0-9-]{1,64}|\/dashboard)\?task=([A-Za-z0-9-]{1,64})$/;
 const COMMENT_TARGET = /^(\/projects\/[A-Za-z0-9-]{1,64}|\/dashboard)\?task=([A-Za-z0-9-]{1,64})&comment=([0-9a-f-]{36})$/;
 
 /**
@@ -48,6 +50,8 @@ export function notificationHref(n: { type: string; actionTarget?: string | null
     if (m) return `/projects/${m[1]}`;
     const c = COMMENT_TARGET.exec(target);
     if (c) return `${c[1]}?task=${c[2]}&comment=${c[3]}`;
+    const t = TASK_TARGET.exec(target);
+    if (t) return `${t[1]}?task=${t[2]}`;
   }
   return routeForNotification(n.type);
 }

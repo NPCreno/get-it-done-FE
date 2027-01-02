@@ -8,8 +8,9 @@ import { Button } from "@/app/components/ui/button";
 import { DoneCheck } from "@/app/components/ui/DoneCheck";
 import { doneTitleClasses } from "@/app/components/ui/doneMoment";
 import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
-import { CommentLine } from "@/app/components/comments/CommentLine";
+import { TaskLine } from "@/app/components/links/TaskLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
+import { LinkMenuItems } from "@/app/components/links/LinkMenuItems";
 import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
 import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
@@ -80,8 +81,7 @@ export function OpenTaskRow({
         title={task.title}
         disabled={done.pending}
         onToggle={() => {
-          if (!done.done) onTicked(task.task_id);
-          done.toggle();
+          done.toggle(() => onTicked(task.task_id));
         }}
       />
       <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
@@ -98,7 +98,7 @@ export function OpenTaskRow({
           <TaskTags task={task} />
           {shared ? <AssigneeChip task={task} /> : null}
         </div>
-        <CommentLine task={task} onOpenTask={() => actions.onEdit(task)} />
+        <TaskLine task={task} onOpenTask={() => actions.onEdit(task)} />
       </div>
       {select.note}
       <Menu
@@ -111,6 +111,7 @@ export function OpenTaskRow({
         {select.menu}
         <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
         <CommentsMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
+        <LinkMenuItems task={task} />
         <AddFileMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
         <MenuItem onSelect={() => actions.onFocus(task)}>Focus on this task</MenuItem>
         {actions.onAssign ? <MenuItem onSelect={() => actions.onAssign?.(task)}>Assign</MenuItem> : null}
@@ -149,7 +150,7 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
     <li className={TASK_ROW} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
-      <DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={done.toggle} />
+      <DoneCheck done={done.done} title={task.title} disabled={done.pending} onToggle={() => done.toggle()} />
       <StarButton taskId={task.task_id} title={task.title} starred={star.starred} onToggle={star.toggle} />
       <div className="min-w-0 flex-1 py-1">
         <p className={cn("break-words", doneTitleClasses(done.done))}>{task.title}</p>
@@ -161,7 +162,7 @@ export function DoneTaskRow({ task, now, onStatusError }: { task: ITask; now: Da
           {ended ? <span>finished {progressText(ended)}</span> : null}
           <TaskTags task={task} />
         </div>
-        <CommentLine task={task} />
+        <TaskLine task={task} />
       </div>
     </li>
   );
