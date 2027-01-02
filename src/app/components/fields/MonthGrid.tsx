@@ -21,6 +21,9 @@ export function MonthGrid({
   onFocusKey: setFocusKey,
   onPick: pick,
   gridRef,
+  from = null,
+  min,
+  max = null,
 }: {
   now: Date
   selected: Date | null
@@ -29,11 +32,17 @@ export function MonthGrid({
   /** The day in the tab order (`dayKey`). */
   focusKey: string
   onFocusKey: (key: string) => void
-  onPick: (day: Date) => void
+  onPick: (day: Date, shift: boolean) => void
   gridRef: React.RefObject<HTMLDivElement | null>
+  /** FEAT-33: a first day; the days from it to `selected` are shaded. */
+  from?: Date | null
+  /** Null: any day. Left out, the pickers keep today's rule: no day before today. */
+  min?: Date | null
+  max?: Date | null
 }) {
-  // The pickers keep today's rule: no day before today.
-  const minDate = startOfDay(now)
+  const minDate = min === undefined ? startOfDay(now) : min
+  const first = from && selected && dayKey(from) < dayKey(selected) ? dayKey(from) : null
+  const last = first && selected ? dayKey(selected) : null
   const moveFocus = React.useRef(false)
 
   React.useEffect(() => {
@@ -42,7 +51,7 @@ export function MonthGrid({
     gridRef.current?.querySelector<HTMLButtonElement>(`[data-day="${focusKey}"]`)?.focus()
   }, [focusKey, view, gridRef])
 
-  const month = calendarMonth(view.year, view.month, { today: now, selected, minDate })
+  const month = calendarMonth(view.year, view.month, { today: now, selected, minDate, maxDate: max })
   // One day button is in the tab order: the focused one if shown, else the chosen day, today or the first.
   const tabbable =
     month.cells.find((c) => c.key === focusKey && !c.disabled) ??
@@ -93,25 +102,30 @@ export function MonthGrid({
             {d.short}
           </abbr>
         ))}
-        {month.cells.map((c) => (
+        {month.cells.map((c) => {
+          const end = c.selected || c.key === first
+          const inside = !!first && !!last && c.key > first && c.key < last
+          return (
           <button
             key={c.key}
             type="button"
             data-day={c.key}
             tabIndex={c === tabbable ? 0 : -1}
             disabled={c.disabled}
-            aria-label={dayName(c.date)}
-            aria-pressed={c.selected}
+            aria-label={c.key === first ? `${dayName(c.date)}, start` : dayName(c.date)}
+            aria-pressed={end || inside}
             aria-current={c.today ? "date" : undefined}
-            onClick={() => pick(c.date)}
+            onClick={(e) => pick(c.date, e.shiftKey)}
             onKeyDown={(e) => onGridKey(e, c.date)}
             className={cn(
-              "grid h-9 place-items-center rounded-full",
+              "grid h-9 place-items-center",
+              inside ? "rounded-control" : "rounded-full",
               "focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-              c.selected
+              end
                 ? "bg-accent-fill font-bold text-on-accent"
                 : cn(
                     "text-primary enabled:hover:bg-surface-sunken",
+                    inside && "bg-accent-subtle",
                     (c.outside || c.disabled) && "text-secondary opacity-60",
                     c.today && "shadow-[inset_0_0_0_1px_var(--border-strong)]"
                   ),
@@ -120,7 +134,8 @@ export function MonthGrid({
           >
             {c.day}
           </button>
-        ))}
+          )
+        })}
       </div>
     </>
   )

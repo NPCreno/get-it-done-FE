@@ -8,7 +8,8 @@ import { Button } from "@/app/components/ui/button"
 import { Popover, PopoverTrigger } from "@/app/components/shadcn/popover"
 import { FIELD_LABEL, FIELD_MENU, fieldControl, fieldTrigger } from "@/app/components/fields/fieldRules"
 import { MonthGrid } from "@/app/components/fields/MonthGrid"
-import { atTime, dayKey, parseTime, timeOf } from "@/app/components/fields/calendar"
+import { atTime, dayKey, parseTime, startOfDay, timeOf } from "@/app/components/fields/calendar"
+import { dayLabel, dayOf, daysText } from "@/lib/timeline"
 import { fieldDate, fieldDateTime } from "@/lib/whenLabel"
 
 /*
@@ -41,7 +42,14 @@ interface DatePickerProps {
   disabled?: boolean
 }
 
-interface CalendarFieldProps extends DatePickerProps {
+/** FEAT-33: the first day, in the same field as the due date. */
+export interface StartDay {
+  start?: Date | null
+  /** Left out: the field has one date only. */
+  setStart?: (start: Date | null) => void
+}
+
+interface CalendarFieldProps extends DatePickerProps, StartDay {
   withTime: boolean
   /** "Today" for the grid (tests and the dev preview pin it). Defaults to now. */
   today?: Date
@@ -56,7 +64,7 @@ export function DatePicker(props: DatePickerProps) {
 
 const NO_TIME = { hours: 0, minutes: 0 }
 
-export function CalendarField({ date, setDate, customClass, placeholder, id, labelId, errorId, invalid, disabled, withTime, today }: CalendarFieldProps) {
+export function CalendarField({ date, setDate, customClass, placeholder, id, labelId, errorId, invalid, disabled, withTime, today, start = null, setStart }: CalendarFieldProps) {
   const [open, setOpen] = React.useState(false)
   const pinned = React.useContext(CalendarTodayContext)
   const now = today ?? pinned ?? new Date()
@@ -65,6 +73,9 @@ export function CalendarField({ date, setDate, customClass, placeholder, id, lab
   const [focusKey, setFocusKey] = React.useState<string>(dayKey(date ?? now))
   const [timeText, setTimeText] = React.useState(date ? timeOf(date) : "00:00")
   const gridRef = React.useRef<HTMLDivElement>(null)
+  /** The next day picked is the first one. */
+  const [picking, setPicking] = React.useState(false)
+  const starts = setStart && date && start && dayOf(start) < dayOf(date) ? start : null
 
   // Each opening starts at the chosen day (or today) and its time.
   const onOpenChange = (next: boolean) => {
@@ -73,14 +84,20 @@ export function CalendarField({ date, setDate, customClass, placeholder, id, lab
       setView({ year: start.getFullYear(), month: start.getMonth() })
       setFocusKey(dayKey(start))
       setTimeText(date ? timeOf(date) : "00:00")
+      setPicking(false)
     }
     setOpen(next)
   }
 
-  const pick = (day: Date) => {
+  const pick = (day: Date, shift: boolean) => {
+    setFocusKey(dayKey(day))
+    if (setStart && date && (picking || shift)) {
+      if (dayOf(day) <= dayOf(date)) setStart(dayOf(day) === dayOf(date) ? null : startOfDay(day))
+      return setPicking(false)
+    }
     const time = withTime ? parseTime(timeText) ?? NO_TIME : NO_TIME
     setDate(atTime(day, time))
-    setFocusKey(dayKey(day))
+    if (starts && dayOf(day) <= dayOf(starts)) setStart?.(null)
     if (!withTime) setOpen(false)
   }
 
@@ -90,7 +107,7 @@ export function CalendarField({ date, setDate, customClass, placeholder, id, lab
     if (t && date) setDate(atTime(date, t))
   }
 
-  const label = date ? (withTime ? fieldDateTime(date) : fieldDate(date)) : null
+  const label = starts && date ? `${dayLabel(dayOf(starts))} → ${dayLabel(dayOf(date))}` : date ? (withTime ? fieldDateTime(date) : fieldDate(date)) : null
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
@@ -131,7 +148,8 @@ export function CalendarField({ date, setDate, customClass, placeholder, id, lab
             customClass
           )}
         >
-          <MonthGrid gridRef={gridRef} now={now} selected={date ?? null} view={view} onView={setView} focusKey={focusKey} onFocusKey={setFocusKey} onPick={pick} />
+          <MonthGrid gridRef={gridRef} now={now} selected={date ?? null} view={view} onView={setView} focusKey={focusKey} onFocusKey={setFocusKey} onPick={pick} from={starts} min={picking ? null : undefined} max={picking ? date : null} />
+          {setStart && date ? <StartRow start={starts} days={starts ? dayOf(date) - dayOf(starts) + 1 : 1} picking={picking} onPicking={setPicking} onClear={() => setStart(null)} /> : null}
           {withTime ? (
             <div className="flex items-center gap-2 border-t border-border pt-3">
               <label htmlFor={`${id}-time`} className={cn(FIELD_LABEL, "flex-1")}>
@@ -159,5 +177,28 @@ export function CalendarField({ date, setDate, customClass, placeholder, id, lab
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>
     </Popover>
+  )
+}
+
+/** "Add start day", or the day it starts and a way to take that away. */
+function StartRow({ start, days, picking, onPicking, onClear }: { start: Date | null; days: number; picking: boolean; onPicking: (on: boolean) => void; onClear: () => void }) {
+  return (
+    <div className="flex min-h-9 items-center justify-between gap-2 border-t border-border pt-3 font-body text-sm leading-5">
+      <Button variant="secondary" size="sm" aria-pressed={picking} className={cn(picking && "bg-accent-subtle")} onClick={() => onPicking(!picking)}>
+        {start ? `Start: ${dayLabel(dayOf(start))}` : "Add start day"}
+      </Button>
+      {picking ? (
+        <span role="status" className="text-right text-secondary">
+          Pick the first day
+        </span>
+      ) : start ? (
+        <>
+          <span className="mr-auto text-secondary">{daysText(days)}</span>
+          <Button variant="text" onClick={onClear}>
+            No start
+          </Button>
+        </>
+      ) : null}
+    </div>
   )
 }

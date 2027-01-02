@@ -300,6 +300,8 @@ export default function TaskModal({
                 label={F.due.label}
                 value={dateValue(formik.values.due_date)}
                 onChange={(e) => formik.setFieldValue("due_date", isoOrNull(e.target.value))}
+                start={formik.values.start_date}
+                onStart={formik.values.repeat.choice === "never" ? (start) => formik.setFieldValue("start_date", start) : undefined}
                 placeholder={F.due.placeholder}
                 error={formik.errors.due_date}
               />

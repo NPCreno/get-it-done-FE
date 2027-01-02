@@ -72,6 +72,7 @@ export function taskView(store: DemoStore, t: TaskRow) {
     priority: t.priority,
     status: t.status,
     due_date: t.due === null ? null : iso(t.due),
+    start_date: t.start == null ? null : iso(t.start),
     createdAt: iso(t.createdAt),
     updatedAt: iso(t.updatedAt),
     deletedAt: null,
@@ -235,6 +236,7 @@ export function createTask(store: DemoStore, clock: Clock, body: unknown): Out<R
     priority: v.priority,
     status: "Pending",
     due: due === undefined ? null : Date.parse(due),
+    start: !v.isRecurring && v.start_date ? Date.parse(v.start_date) : null,
     createdAt: now,
     updatedAt: now,
     completedAt: null,
@@ -262,6 +264,8 @@ export function updateTask(store: DemoStore, clock: Clock, taskId: string, body:
   if (v.description !== undefined) row.description = v.description === "" ? null : v.description;
   if (v.priority !== undefined) row.priority = v.priority;
   if (v.due_date !== undefined) row.due = v.due_date === null ? null : Date.parse(v.due_date);
+  if (v.start_date !== undefined) row.start = v.start_date === null ? null : Date.parse(v.start_date);
+  if (row.start != null && (row.due === null || row.due < row.start)) row.start = null;
   if (v.status !== undefined) setStatus(row, v.status, now);
   row.updatedAt = now;
   return good(taskView(store, row), "Task updated successfully");

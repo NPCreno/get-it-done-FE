@@ -163,6 +163,14 @@ export function activityWords(a: TaskActivity, me: string, now: Date, tz?: strin
     case "due":
       if (a.to == null) return say("removed the due date");
       return to(a.from == null ? "set due date to" : "moved due date to", dueWord(a.to, now, tz));
+    case "dates": {
+      // FEAT-33: {start, due}, or null without a due date.
+      if (!isObj(a.to)) return say("removed the dates");
+      const [start, due] = [str(a.to.start), str(a.to.due)];
+      if (!due) return say("changed the dates");
+      if (!start) return to("removed the start day; due", dueWord(due, now, tz));
+      return to("set this for", `${dueWord(start, now, tz)} – ${dueWord(due, now, tz)}`);
+    }
     case "assignee": {
       if (!isObj(a.to)) return say("left this to nobody");
       if (a.to.user_id === a.user_id) return say("took this on");

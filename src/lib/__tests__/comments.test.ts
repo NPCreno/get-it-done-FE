@@ -110,6 +110,11 @@ describe("FEAT-29 text", () => {
     expect(words({ kind: "created", user_id: ME })).toBe("You created this");
     expect(words({ kind: "due", from: at(1), to: "2027-01-08T09:00:00.000Z" })).toBe("Sam moved due date to Fri, Jan 8");
     expect(words({ kind: "due", to: null })).toBe("Sam removed the due date");
+    // FEAT-33
+    const dates = { start: "2027-01-04T09:00:00.000Z", due: "2027-01-08T09:00:00.000Z" };
+    expect(words({ kind: "dates", to: dates })).toBe("Sam set this for Mon, Jan 4 – Fri, Jan 8");
+    expect(words({ kind: "dates", from: dates, to: { ...dates, start: null } })).toBe("Sam removed the start day; due Fri, Jan 8");
+    expect(words({ kind: "dates", from: dates, to: null })).toBe("Sam removed the dates");
     expect(words({ kind: "assignee", to: { user_id: ME, username: "Lee" } })).toBe("Sam assigned this to you");
     expect(words({ kind: "assignee", to: { user_id: "sam", username: "Sam" } })).toBe("Sam took this on");
     expect(words({ kind: "project", to: { project_id: null, title: null } })).toBe("Sam moved this to another project");

@@ -6,8 +6,8 @@ import { TABLE_COPY } from "@/lib/tableView";
 
 const TAB = "px-[14px] max-sm:px-2.5";
 
-/** FEAT-27 List | Boards | Table. */
-export function ViewTabs({ value, onChange }: { value: ProjectsLayout; onChange: (v: ProjectsLayout) => void }) {
+/** FEAT-27 List | Boards | Table; inside one project also Timeline (FEAT-33). */
+export function ViewTabs<T extends ProjectsLayout | "timeline" = ProjectsLayout>({ value, onChange, timeline = false }: { value: T; onChange: (v: T) => void; timeline?: boolean }) {
   return (
     <Tabs
       label="Show projects as"
@@ -15,10 +15,11 @@ export function ViewTabs({ value, onChange }: { value: ProjectsLayout; onChange:
         { value: "list", label: BOARD_COPY.listTab },
         { value: "boards", label: BOARD_COPY.boardsTab },
         { value: "table", label: TABLE_COPY.tab },
+        ...(timeline ? [{ value: "timeline", label: "Timeline" }] : []),
       ]}
       value={value}
       onValueChange={(v) => {
-        if (v !== value) onChange(v as ProjectsLayout);
+        if (v !== value) onChange(v as T);
       }}
       tabClassName={TAB}
     />

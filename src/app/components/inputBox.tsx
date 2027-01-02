@@ -25,6 +25,9 @@ interface InputBoxProps {
   onChange?: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
   /** Dropdowns: receives the chosen option directly (no synthetic event). */
   onSelect?: (option: DropdownOption) => void;
+  /** FEAT-33, `datewithtime` only: a first day in the same field. */
+  start?: string | null;
+  onStart?: (start: string | null) => void;
   type?: "text" | "textarea" | "date" | "dropdown" | "datewithtime" | 'password' | 'email';
   error?: string;
   disabled?: boolean;
@@ -56,6 +59,8 @@ export default function InputBox({
   value,
   onChange,
   onSelect,
+  start,
+  onStart,
   type = "text",
   error,
   disabled,
@@ -157,6 +162,8 @@ export default function InputBox({
         <DatePickerWithTime
           date={value.name ? new Date(value.name) : undefined}
           setDate={dateChange}
+          start={start ? new Date(start) : null}
+          setStart={onStart && ((d) => onStart(d?.toISOString() ?? null))}
           placeholder={placeholder}
           customClass={customClass}
           id={id}

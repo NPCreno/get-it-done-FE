@@ -18,6 +18,8 @@ export interface TaskFormValues {
   priority: string;
   status: string;
   due_date: IsoDate | null;
+  /** FEAT-33: its first day, shown in the Due field. Never on a repeating task. */
+  start_date?: IsoDate | null;
   /** FEAT-25: how it repeats. A repeating task starts on the due date's day (today without one). */
   repeat: RepeatDraft;
   task_id?: string;
