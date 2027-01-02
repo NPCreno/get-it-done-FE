@@ -7,12 +7,15 @@ import { Button } from "@/app/components/ui/button";
 import { LAYER } from "@/app/components/ui/layers";
 import { useTags } from "@/lib/query/tags";
 import { useGlobalSearch } from "@/lib/query/search";
+import { claim, isCovered, useKeyText, useKeys } from "@/lib/shortcutStore";
+import { ariaKey } from "@/lib/shortcuts";
 import { cn } from "@/lib/utils";
 import {
   GROUP_LABELS,
   SEARCH_PAGES,
   SEARCH_RULES,
   buildItems,
+  isAlwaysSearch,
   isOpenShortcut,
   moveIndex,
   normalizeQuery,
@@ -52,13 +55,17 @@ export default function GlobalSearch() {
   const [active, setActive] = React.useState(0);
   const [hint, setHint] = React.useState("Ctrl K");
   const inputRef = React.useRef<HTMLInputElement>(null);
+  const { keys, shortcuts } = useKeys();
+  const ownKey = useKeyText("search");
   const { query, q, enabled } = useGlobalSearch(open ? raw : "");
 
   React.useEffect(() => {
     setHint(shortcutHint(navigator.platform || navigator.userAgent));
     const onKey = (e: KeyboardEvent) => {
-      if (!isOpenShortcut(e)) return;
-      e.preventDefault();
+      if (e.defaultPrevented || !isOpenShortcut(e)) return;
+      if (isAlwaysSearch(e)) e.preventDefault();
+      else if (isCovered()) return;
+      else claim(e, "search");
       setOpen(true);
     };
     window.addEventListener("keydown", onKey);
@@ -117,7 +124,8 @@ export default function GlobalSearch() {
         size="icon"
         className="desk:w-auto desk:gap-2 desk:px-3"
         aria-label={SEARCH_COPY.open}
-        aria-keyshortcuts="Control+K Meta+K /"
+        data-key="search"
+        aria-keyshortcuts={`Control+K Meta+K${shortcuts.single && keys.search ? ` ${ariaKey(keys.search)}` : ""}`}
         onClick={() => setOpen(true)}
       >
         <Search aria-hidden="true" strokeWidth={2} />
@@ -125,7 +133,7 @@ export default function GlobalSearch() {
           {SEARCH_COPY.button}
         </span>
         <kbd aria-hidden="true" className="hidden rounded-[6px] border border-border px-1.5 font-body text-xs leading-5 text-secondary desk:inline">
-          {hint}
+          {ownKey ?? hint}
         </kbd>
       </Button>
 

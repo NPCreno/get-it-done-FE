@@ -3,11 +3,11 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import type { ITask } from "@/app/interface/ITask";
 import type { ToastController } from "@/hooks/toastController";
-import { ACTION_KEYS, BULK_COPY, rangeOf, selectedText, type BulkAction } from "@/lib/bulkSelect";
+import { claim, isCovered, keysNow, pressed } from "@/lib/shortcutStore";
+import { BULK_COPY, BULK_KEYS, MORE_BULK_KEYS, rangeOf, selectedText, type BulkAction } from "@/lib/bulkSelect";
 
-/** Something is open over the page: the keys belong to it. */
-const OVERLAY = '[role="dialog"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"], [role="listbox"]';
 const TYPING = "input:not([type=checkbox]):not([type=radio]), textarea, select, [contenteditable=true]";
+const TYPED_CELL = "[data-col=title], [data-col=due]";
 const LIVE_IDLE_MS = 400;
 
 /** Beside a row after an action: "Not saved", or the lock of a task that can't be deleted. */
@@ -193,7 +193,7 @@ export function useBulkSelect({ rows, enabled = true, archived = false, toast: o
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (e.defaultPrevented || e.isComposing || !target?.closest || target.closest(TYPING) || document.querySelector(OVERLAY)) return;
+      if (e.defaultPrevented || e.isComposing || !target?.closest || target.closest(TYPING) || isCovered()) return;
       const { api: a, table: grid } = now.current;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const mine = () => {
@@ -202,10 +202,17 @@ export function useBulkSelect({ rows, enabled = true, archived = false, toast: o
       };
       const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
       if (!a.on) {
-        // On a row S is its star, and in the table a letter starts an edit.
-        if (key !== "s" || !plain || e.shiftKey || e.repeat || target.closest("[data-task-id], [role=grid]") || !a.rows.length) return;
-        mine();
-        a.start();
+        const id = a.rows.length ? pressed(e) : null;
+        // In the table a letter on a title or a date starts an edit, and the grid picks its own rows.
+        if (id === "select" && !target.closest(TYPED_CELL)) {
+          claim(e, id);
+          a.start();
+        } else if (id === "pick" && !target.closest("[role=grid]")) {
+          const at = target.closest<HTMLElement>("[data-task-id]")?.dataset.taskId;
+          if (!at || !a.selectable(at)) return;
+          claim(e, id);
+          a.start(at);
+        }
         return;
       }
       if (key === "Escape") {
@@ -219,24 +226,38 @@ export function useBulkSelect({ rows, enabled = true, archived = false, toast: o
         return;
       }
       if (e.altKey && key.startsWith("Arrow") && target.closest("[data-task-id]")) return mine();
-      if (!plain) return;
-      if (key === "s" && !e.repeat) {
-        mine();
+      const own = pressed(e);
+      if (own === "select") {
+        claim(e, own);
         a.stop();
         return;
       }
-      const action = ACTION_KEYS[key];
+      // The timeline’s keys mean nothing here.
+      const free = !own || own.startsWith("tl");
+      const action = free ? (plain && keysNow().shortcuts.single ? MORE_BULK_KEYS[key] : undefined) : BULK_KEYS[own];
       if (action) {
-        mine();
+        if (!free) claim(e, own);
+        else mine();
         if (!e.repeat) a.bar.current?.(action);
         return;
       }
-      if (grid) return;
+      if (grid && own !== "pick") return;
+      if (grid) {
+        const line = target.closest<HTMLElement>("[data-line]")?.dataset.line;
+        if (!line || !a.selectable(line)) return;
+        claim(e, "pick");
+        a.toggle(line, e.shiftKey);
+        return;
+      }
+      // A task's own keys wait.
+      if (own === "rename" || own === "comment" || own === "move") return mine();
+      if (!plain) return;
       const row = target.closest<HTMLElement>("[data-select-row]");
       const id = row?.querySelector<HTMLElement>("[data-select-box]")?.dataset.selectBox;
       if (!row || !id) return;
-      if (key === "x" || (key === " " && target === row)) {
-        mine();
+      if (own === "pick" || ((key === " " || key === "Enter") && target === row)) {
+        if (own) claim(e, own);
+        else mine();
         a.toggle(id, e.shiftKey);
       } else if (key === "ArrowDown" || key === "ArrowUp") {
         mine();
@@ -247,7 +268,7 @@ export function useBulkSelect({ rows, enabled = true, archived = false, toast: o
           if (next?.dataset.selectBox) a.extendTo(next.dataset.selectBox, id);
         }
         next?.focus();
-      } else if (["m", "Delete", "Backspace"].includes(key)) mine(); // a card's own keys
+      } else if (["Delete", "Backspace"].includes(key)) mine(); // a card's own keys
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);

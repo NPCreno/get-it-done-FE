@@ -1,7 +1,7 @@
 "use client";
-import { useCallback, useContext, type KeyboardEvent } from "react";
-import { openComments } from "@/lib/commentsPanel";
-import { openLinkPicker } from "@/lib/linksPanel";
+import { useCallback, useContext, useEffect, useRef, type KeyboardEvent } from "react";
+import { onRowKey } from "@/app/components/shortcuts/rowKeys";
+import type { DeskTask } from "@/lib/shortcutStore";
 import { useSharingEnabled } from "@/lib/sharing";
 import { TaskToastContext } from "@/app/components/tasks/useTaskDone";
 import type { ITask } from "@/app/interface/ITask";
@@ -20,11 +20,11 @@ export type StarTask = Pick<ITask, "task_id" | "title" | "status" | "starred" | 
 export const starFocus: { el: HTMLElement | null } = { el: null };
 
 /** Star or unstar a task: it shows at once, the page's toast says so with Undo, and a failure offers Retry. */
-export function useTaskStar(task: StarTask, shown: boolean = !!task.starred) {
+export function useTaskStar(task: StarTask, shown: boolean = !!task.starred, open?: () => void) {
   const toast = useContext(TaskToastContext);
   const { mutateAsync } = useSetTaskStar(task.task_id);
-  const { task_id, status, title, links, project_id } = task;
-  const comments = useSharingEnabled();
+  const { task_id, status } = task;
+  const sharing = useSharingEnabled();
   const templateId = seriesOf(task);
 
   const run = useCallback(
@@ -58,20 +58,18 @@ export function useTaskStar(task: StarTask, shown: boolean = !!task.starred) {
 
   const toggle = useCallback(() => run(!shown), [run, shown]);
 
-  /** `S` (star), `C` (FEAT-29 comments) and `L` (FEAT-32 links) anywhere on the row, except while typing or inside an open menu. */
+  /** FEAT-34: my keys for a task, anywhere on its row. `open` is for a row whose title isn't a button. */
+  const latest = useRef({ task, open });
+  useEffect(() => {
+    latest.current = { task, open };
+  });
   const onKeyDown = useCallback(
     (e: KeyboardEvent<HTMLElement>) => {
-      const key = e.key.toLowerCase();
-      if ((key !== "s" && !((key === "c" || (key === "l" && !e.shiftKey)) && comments)) || e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return;
-      const target = e.target as HTMLElement;
-      if (!e.currentTarget.contains(target)) return; // a menu or dialog drawn elsewhere on the page
-      if (target.closest("input, textarea, select, [contenteditable=true]")) return;
-      e.preventDefault();
-      if (key === "c") openComments({ taskId: task_id, title });
-      else if (key === "l") openLinkPicker([{ task_id, title, links, project_id }], "after");
-      else toggle();
+      // Another key may take the row away: the star has no say in where the focus goes then.
+      starFocus.el = null;
+      onRowKey(e, latest.current.task as DeskTask, { star: toggle, open: latest.current.open, sharing });
     },
-    [toggle, comments, task_id, title, links, project_id]
+    [toggle, sharing]
   );
 
   return { starred: shown, toggle, onKeyDown };

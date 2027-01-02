@@ -1,3 +1,4 @@
+import { pressed } from "@/lib/shortcutStore";
 import { TAGS_PER_TASK, TAG_NAME_MAX } from "@/app/contracts/enums";
 import type { CreateTaskDraft } from "@/app/contracts/mappers";
 import { tagKey } from "@/lib/tags";
@@ -574,16 +575,15 @@ interface KeyLike {
   metaKey: boolean;
   ctrlKey: boolean;
   altKey: boolean;
+  shiftKey?: boolean;
   repeat: boolean;
   defaultPrevented: boolean;
   target: EventTarget | null;
 }
 
-/** N on its own, outside a text field. */
+/** N (or the key it was changed to), outside a text field. */
 export function isQuickAddKey(e: KeyLike): boolean {
-  if (e.key.toLowerCase() !== "n" || e.metaKey || e.ctrlKey || e.altKey || e.repeat || e.defaultPrevented) return false;
-  const el = e.target as { tagName?: string; isContentEditable?: boolean } | null;
-  return !el?.isContentEditable && !/^(INPUT|TEXTAREA|SELECT)$/i.test(el?.tagName ?? "");
+  return !e.defaultPrevented && pressed(e) === "new";
 }
 
 /** How long a closed pop-up keeps what was typed. */

@@ -17,6 +17,8 @@ import { useShowLinks } from "@/lib/boardLinks";
 import { LINK_COPY, edgesOf } from "@/lib/links";
 import { openLinkPicker } from "@/lib/linksPanel";
 import { useSharingEnabled } from "@/lib/sharing";
+import { runTaskKey } from "@/app/components/shortcuts/rowKeys";
+import { claim, pressed } from "@/lib/shortcutStore";
 import {
   GROUPS, GROUP_LABELS, MONTHS_LONG, ZOOM_LABELS, barName, byDate, columnWidth, datesOf, dayLabel, dayNumber, dayOf, firstOfMonth, homeDay, isOldDone, isPoint,
   laterDays, lateBy, lateText, lengthOf, mondayOf, monthDay, monthOf, pulled, rangeOf, readTimelineView, rowsOf, sameSpan, shifted, spanOf, spokenSpan, startsTooEarly,
@@ -282,14 +284,21 @@ export function Timeline({ tasks, archived, shared, toast, lead, onOpen }: {
     e.stopPropagation();
   };
   const onRootKey = (e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest("input, textarea, select, [role=dialog]")) return;
-    const z = ({ "1": phone ? "weeks" : "days", "2": "weeks", "3": "months" } as Record<string, Zoom>)[e.key];
+    if (e.defaultPrevented || (e.target as Element).closest("input, textarea, select, [role=dialog]")) return;
+    const id = pressed(e.nativeEvent);
+    const z = id && ({ tlDays: phone ? "weeks" : "days", tlWeeks: "weeks", tlMonths: "months" } as Partial<Record<typeof id, Zoom>>)[id];
     if (z) setZoom(z);
-    else if (e.key.toLowerCase() === "t" && !e.shiftKey) goTo(home);
-    else if (e.key === "/") search.current?.focus();
-    else return;
-    e.preventDefault();
-    e.stopPropagation();
+    else if (id === "tlToday") goTo(home);
+    else if (id === "search") search.current?.focus();
+    else {
+      // The keys of a task, on its bar.
+      const at = (e.target as Element).closest<HTMLElement>("[data-bar], [data-chip]");
+      const task = at && current.current.get(at.dataset.bar ?? at.dataset.chip ?? "");
+      if (!id || !task || (archived && id !== "comment")) return;
+      if (id === "due") openDates(task.task_id);
+      else if (!runTaskKey(id, task, sharing)) return;
+    }
+    if (id) claim(e, id);
   };
 
   // ------------------------------------------------------------------- drawing
@@ -381,7 +390,7 @@ export function Timeline({ tasks, archived, shared, toast, lead, onOpen }: {
               className="min-h-11 pl-9 text-sm md:min-h-9 md:w-40"
             />
           </div>
-          <Button variant="secondary" className={TOOL} title="T" onClick={() => goTo(home)}>
+          <Button variant="secondary" className={TOOL} data-key="tlToday" data-key-text="Go to today" onClick={() => goTo(home)}>
             Today
           </Button>
           <Popover open={groupOpen} onOpenChange={setGroupOpen}>

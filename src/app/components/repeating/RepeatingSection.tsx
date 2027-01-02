@@ -12,6 +12,7 @@ import { Menu, MenuItem, MenuSeparator } from "@/app/components/ui/menu";
 import { TaskLine } from "@/app/components/links/TaskLine";
 import { CommentsMenuItem } from "@/app/components/comments/CommentsMenuItem";
 import { LinkMenuItems } from "@/app/components/links/LinkMenuItems";
+import { TaskKeyItems } from "@/app/components/shortcuts/TaskKeyItems";
 import { AddFileMenuItem } from "@/app/components/files/AddFileMenuItem";
 import { FileMark } from "@/app/components/files/FileMark";
 import { DescriptionMark } from "@/app/components/richText/DescriptionMark";
@@ -165,7 +166,7 @@ export function RepeatTaskRow({
   actions: RepeatRowActions;
 }) {
   const done = useTaskDone(task, { onError: (m) => toast?.error("Something Went Wrong", m) });
-  const star = useTaskStar(task);
+  const star = useTaskStar(task, undefined, () => actions.onEdit(task));
   const select = useSelectRow(task);
   const [open, setOpen] = useState(false);
   const due = task.repeat.due_today;
@@ -180,8 +181,8 @@ export function RepeatTaskRow({
   if (finished) return <RepeatFinished task={task} />;
 
   return (
-    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- `S` is a shortcut for the star button in the row
-    <li {...select.props} className={cn("border-t border-border first:border-t-0", select.className, PICKED_CORNERS)} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys of a task work anywhere on its row
+    <li {...select.props} tabIndex={-1} className={cn("border-t border-border first:border-t-0 focus-visible:[outline-style:solid] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring", select.className, PICKED_CORNERS)} data-task-id={task.task_id} onKeyDown={star.onKeyDown}>
       <div className={ROW}>
         {select.box}
         {due ? (
@@ -243,6 +244,7 @@ export function RepeatTaskRow({
         >
           {select.menu}
           <MenuItem onSelect={() => actions.onEdit(task)}>Edit</MenuItem>
+          <TaskKeyItems task={task} />
           <CommentsMenuItem task={task} onOpenTask={() => actions.onEdit(task)} />
           <LinkMenuItems task={task} />
           <AddFileMenuItem task={task as ITask} onOpenTask={() => actions.onEdit(task)} />
@@ -251,7 +253,7 @@ export function RepeatTaskRow({
           {canDeleteTask(task) ? (
             <>
               <MenuSeparator />
-              <MenuItem destructive onSelect={() => actions.onDelete(task)}>
+              <MenuItem destructive shortcut="trash" onSelect={() => actions.onDelete(task)}>
                 Delete
               </MenuItem>
             </>

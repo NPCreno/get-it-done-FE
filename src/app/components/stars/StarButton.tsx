@@ -60,6 +60,8 @@ export function StarButton({
     <button
       type="button"
       data-star={taskId}
+      data-key="star"
+      data-key-text={starred ? "Unstar" : "Star"}
       tabIndex={tabIndex}
       aria-pressed={starred}
       aria-label={starLabel(starred, title)}

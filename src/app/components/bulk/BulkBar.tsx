@@ -40,7 +40,8 @@ import { useProjectsOverview, useSessionUserId } from "@/lib/query/queries";
 import { useTags } from "@/lib/query/tags";
 import { failureOf } from "@/lib/query/unwrap";
 import { useSharingEnabled } from "@/lib/sharing";
-import { selectedText } from "@/lib/bulkSelect";
+import { KEY_OF_BULK, MORE_BULK_KEYS, selectedText } from "@/lib/bulkSelect";
+import { keyText, keysNow } from "@/lib/shortcutStore";
 import { tasksText } from "@/lib/tags";
 import { cn } from "@/lib/utils";
 import { AssignPanel, DuePanel, MovePanel, PriorityPanel, TagsPanel } from "./BulkPanels";
@@ -56,6 +57,14 @@ const isPanel = (a: BulkAction): a is Exclude<Panel, "more"> => a !== "done" && 
 /** How much fits: every action, all but two, the first three, or two and a second line. */
 type Tier = "full" | "wide" | "mid" | "small";
 const IN_BAR: Record<Tier, readonly BulkAction[]> = { full: BULK_ACTIONS, wide: BULK_ACTIONS.filter((a) => a !== "star" && a !== "order"), mid: ["done", "due", "priority"], small: ["done", "due"] };
+/** The key of an action now; P and T only while none of mine has them. */
+function bulkKey(a: BulkAction): string | undefined {
+  const mine = KEY_OF_BULK[a];
+  if (mine) return keyText(mine) ?? undefined;
+  const own = Object.entries(MORE_BULK_KEYS).find(([, x]) => x === a)?.[0].toUpperCase();
+  const { keys, shortcuts, keyboard } = keysNow();
+  return own && keyboard && shortcuts.single && !Object.entries(keys).some(([id, k]) => k === own && !id.startsWith("tl")) ? own : undefined;
+}
 const PANEL = "max-h-[var(--radix-popover-content-available-height)] overflow-y-auto rounded-card border-border bg-surface-raised p-1.5 text-primary shadow-overlay";
 
 /** FEAT-28: the action bar in place of the list's header while tasks are being selected. */
@@ -275,6 +284,7 @@ export default function BulkBar({ api }: { api: BulkApi }) {
                 return {
                   key: a,
                   danger: a === "delete",
+                  hint: bulkKey(a),
                   label: (
                     <>
                       <Icon aria-hidden="true" strokeWidth={2} className="size-4 shrink-0" />
@@ -318,6 +328,8 @@ export default function BulkBar({ api }: { api: BulkApi }) {
         aria-expanded={isPanel(a) ? panel === a : undefined}
         aria-haspopup={isPanel(a) ? "dialog" : undefined}
         title={!n ? BULK_COPY.selectFirst : a === "assign" && target.why ? target.why : undefined}
+        data-key={n ? KEY_OF_BULK[a] : undefined}
+        data-key-text={ACTION_LABELS[a]}
         onClick={(e) => act(a, e.currentTarget)}
         className={cn(button, a === "delete" && "text-error", panel === a && "bg-surface-sunken")}
       >

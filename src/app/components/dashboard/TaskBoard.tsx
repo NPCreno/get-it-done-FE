@@ -5,6 +5,7 @@ import { ChevronDown, Plus } from "lucide-react";
 import LoadError from "@/app/components/LoadError";
 import { SelectBar, SelectButton, SelectGroup, SelectScope, useSelectRow } from "@/app/components/bulk/SelectParts";
 import { useBulkSelect } from "@/app/components/bulk/useBulkSelect";
+import { EmptyHint } from "@/app/components/shortcuts/EmptyHint";
 import { TaskItem } from "@/app/components/taskItem";
 import { PinnedList } from "@/app/components/stars/PinnedList";
 import { SortControl } from "@/app/components/sort/SortControl";
@@ -230,6 +231,7 @@ export default function TaskBoard({
         <div className="flex flex-1 flex-col items-center justify-center gap-2.5 px-2.5 py-10 text-center">
           <h3 className="text-xl font-bold leading-[26px] text-th-ink-hd [font-family:var(--dash-f-body)]">{DASH_COPY.recent.emptyTitle}</h3>
           <p className="text-[15px] leading-5 text-th-ink-sub">{sort.picked ? SORT_COPY.empty : DASH_COPY.recent.emptyBody}</p>
+          <EmptyHint className="text-th-ink-sub" />
         </div>
       ) : (
         <>

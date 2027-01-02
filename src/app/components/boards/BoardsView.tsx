@@ -55,6 +55,7 @@ import { boardTagList } from "@/lib/tags";
 import { STAR_COPY, pinStarred } from "@/lib/stars";
 import { browserTimeZone } from "@/lib/whenLabel";
 import { useSharingEnabled } from "@/lib/sharing";
+import { useKeyText } from "@/lib/shortcutStore";
 import { cn } from "@/lib/utils";
 import { BoardColumn, type BoardMeta } from "./BoardColumn";
 import { CardFace, KEY_HINT_ID } from "./BoardCard";
@@ -245,6 +246,7 @@ export default function BoardsView({
 
   const dragEnabledFor = (task: ProjectTask) => !bulk.on && !phone && !archived && byId.get(task.project_id)?.filters.sort === "manual";
 
+  const helpKey = useKeyText("help");
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 250, tolerance: 6 } })
@@ -299,7 +301,7 @@ export default function BoardsView({
           Boards
         </h2>
         <p id={KEY_HINT_ID} className="sr-only">
-          Alt plus Up or Down moves the card. M moves it to another board. E edits it. S stars it. L links it to another task. Shift plus L shows or hides the links. Delete deletes it.
+          Up and Down go to the next card, Enter opens it, Alt plus Up or Down moves it.{helpKey ? ` ${helpKey} shows every shortcut.` : ""}
         </p>
         <div aria-live="polite" className="sr-only">
           {announce}
